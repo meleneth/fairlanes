@@ -69,7 +69,9 @@ EncounterData& EncounterBuilder::thump_it_out() {
 
   auto& encounter_data = ctx_.party_data().create_encounter();
 
-  const auto enemy_count = floor ? floor->monster_count : kEnemyPartySize;
+  constexpr std::size_t chaos_enemy_count = 6;
+  const auto enemy_count = floor ? floor->monster_count :
+      (mode_ == EncounterMode::ChaosAttractor ? chaos_enemy_count : kEnemyPartySize);
   for (std::size_t i = 0; i < enemy_count; ++i) {
     if (floor) {
       const auto entity = add_enemy_kind(floor->monsters[i]);
