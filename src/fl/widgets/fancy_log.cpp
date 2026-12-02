@@ -86,6 +86,9 @@ FancyLog::FancyLog(Options opt) : opts(opt) {
                {"bravo", fl::lospec500::at(29)},
                {"hint", dim},
                {"black", fl::lospec500::at(0)}};
+  for (std::size_t i = 0; i < fl::lospec500::raw_colors().size(); ++i) {
+    style_map.emplace("palette_" + std::to_string(i), fl::lospec500::at(i));
+  }
 }
 
 // ---- append ---------------------------------------------------------------

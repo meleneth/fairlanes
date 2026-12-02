@@ -1,6 +1,5 @@
 #include "fl/ecs/systems/loot_drop.hpp"
 
-#include <ftxui/dom/elements.hpp>
 
 #include "fl/ecs/components/equipment.hpp"
 #include "fl/generated/gear_content.hpp"
@@ -8,10 +7,9 @@
 #include "fl/generated/production_content.hpp"
 #include "fl/loot/global_loot_table.hpp"
 #include "fl/loot/unique_items.hpp"
-#include "fl/lospec500.hpp"
 #include "fl/primitives/party_data.hpp"
 #include "fl/primitives/account_data.hpp"
-#include "fl/widgets/equipment_label.hpp"
+#include "fl/presentation/equipment_description.hpp"
 #include "fl/widgets/fancy_log.hpp"
 
 namespace fl::ecs::systems {
@@ -22,10 +20,7 @@ bool grant_builder(fl::context::PartyCtx& ctx, const fl::loot::EquipmentBuilder&
     return false;
   const auto item = builder.create(ctx.reg());
   const auto& equipment = ctx.reg().get<fl::ecs::components::Equipment>(item);
-  ctx.log().append(ftxui::hbox({
-      ftxui::text("Loot found: ") | fl::lospec500::at(19),
-      fl::widgets::equipment_name_label(equipment),
-  }));
+  ctx.log().append_markup("[ok](Loot found: )" + fl::presentation::equipment_log_markup(equipment));
   party.add_item(item);
   return true;
 }
