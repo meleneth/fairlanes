@@ -182,4 +182,89 @@ struct TowersRegions {
   out.back = regions_1[2];
   return out;
 }
+struct VillageRegions {
+  Rect summary{}, commands{}, back{};
+};
+[[nodiscard]] constexpr VillageRegions village_portrait(Rect bounds) noexcept {
+  VillageRegions out;
+  const auto regions_1 = arrange(bounds, Axis::Vertical, std::array{Track{48, 0}, Track{250, 1}, Track{40, 0}}, 4);
+  out.summary = regions_1[0];
+  out.commands = regions_1[1];
+  out.back = regions_1[2];
+  return out;
+}
+[[nodiscard]] constexpr VillageRegions village_wide(Rect bounds) noexcept {
+  VillageRegions out;
+  const auto regions_1 = arrange(bounds, Axis::Vertical, std::array{Track{48, 0}, Track{250, 1}, Track{40, 0}}, 4);
+  out.summary = regions_1[0];
+  out.commands = regions_1[1];
+  out.back = regions_1[2];
+  return out;
+}
+struct DialogueRegions {
+  Rect summary{}, text{}, items{}, pages{}, back{};
+};
+[[nodiscard]] constexpr DialogueRegions dialogue_portrait(Rect bounds) noexcept {
+  DialogueRegions out;
+  const auto regions_1 = arrange(bounds, Axis::Vertical, std::array{Track{40, 0}, Track{60, 0}, Track{300, 1}, Track{40, 0}, Track{40, 0}}, 4);
+  out.summary = regions_1[0];
+  out.text = regions_1[1];
+  out.items = regions_1[2];
+  out.pages = regions_1[3];
+  out.back = regions_1[4];
+  return out;
+}
+[[nodiscard]] constexpr DialogueRegions dialogue_wide(Rect bounds) noexcept {
+  DialogueRegions out;
+  const auto regions_1 = arrange(bounds, Axis::Vertical, std::array{Track{40, 0}, Track{300, 1}, Track{40, 0}, Track{40, 0}}, 4);
+  out.summary = regions_1[0];
+  const auto regions_2 = arrange(regions_1[1], Axis::Horizontal, std::array{Track{240, 1}, Track{340, 2}}, 8);
+  out.text = regions_2[0];
+  out.items = regions_2[1];
+  out.pages = regions_1[2];
+  out.back = regions_1[3];
+  return out;
+}
+struct RecruitmentRegions {
+  Rect summary{}, items{}, pages{}, back{};
+};
+[[nodiscard]] constexpr RecruitmentRegions recruitment_portrait(Rect bounds) noexcept {
+  RecruitmentRegions out;
+  const auto regions_1 = arrange(bounds, Axis::Vertical, std::array{Track{40, 0}, Track{360, 1}, Track{40, 0}, Track{40, 0}}, 4);
+  out.summary = regions_1[0];
+  out.items = regions_1[1];
+  out.pages = regions_1[2];
+  out.back = regions_1[3];
+  return out;
+}
+[[nodiscard]] constexpr RecruitmentRegions recruitment_wide(Rect bounds) noexcept {
+  RecruitmentRegions out;
+  const auto regions_1 = arrange(bounds, Axis::Vertical, std::array{Track{40, 0}, Track{360, 1}, Track{40, 0}, Track{40, 0}}, 4);
+  out.summary = regions_1[0];
+  out.items = regions_1[1];
+  out.pages = regions_1[2];
+  out.back = regions_1[3];
+  return out;
+}
+struct ObjectivesRegions {
+  Rect summary{}, items{}, pages{}, back{};
+};
+[[nodiscard]] constexpr ObjectivesRegions objectives_portrait(Rect bounds) noexcept {
+  ObjectivesRegions out;
+  const auto regions_1 = arrange(bounds, Axis::Vertical, std::array{Track{40, 0}, Track{360, 1}, Track{40, 0}, Track{40, 0}}, 4);
+  out.summary = regions_1[0];
+  out.items = regions_1[1];
+  out.pages = regions_1[2];
+  out.back = regions_1[3];
+  return out;
+}
+[[nodiscard]] constexpr ObjectivesRegions objectives_wide(Rect bounds) noexcept {
+  ObjectivesRegions out;
+  const auto regions_1 = arrange(bounds, Axis::Vertical, std::array{Track{40, 0}, Track{360, 1}, Track{40, 0}, Track{40, 0}}, 4);
+  out.summary = regions_1[0];
+  out.items = regions_1[1];
+  out.pages = regions_1[2];
+  out.back = regions_1[3];
+  return out;
+}
 } // namespace fl::mobile::generated
