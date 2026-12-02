@@ -151,3 +151,34 @@ screen :settings, components: %i[title speed_summary speeds note update feedback
     end
   end
 end
+
+screen :towers, components: %i[summary biomes destination floor_step floor_presets confirm feedback back] do
+  layout :portrait do
+    column gap: 4 do
+      component :summary, min: 40
+      component :biomes, min: 260, flex: 1
+      component :destination, min: 20
+      component :floor_step, min: 44
+      component :floor_presets, min: 44
+      component :confirm, min: 44
+      component :feedback, min: 20
+      component :back, min: 40
+    end
+  end
+  layout :wide do
+    column gap: 4 do
+      component :summary, min: 40
+      row min: 280, flex: 1, gap: 8 do
+        component :biomes, min: 330, flex: 1
+        column min: 330, flex: 1, gap: 4 do
+          component :destination, min: 20
+          component :floor_step, min: 44
+          component :floor_presets, min: 44
+          component :confirm, min: 44
+          component :feedback, min: 20, flex: 1
+        end
+      end
+      component :back, min: 40
+    end
+  end
+end
