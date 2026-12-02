@@ -94,9 +94,8 @@ public:
       return;
     }
 
-    const auto now = fl::ecs::components::DecalEffect::Clock::now();
     for (const auto& prepared : prepared_) {
-      auto frame = prepared.animation->render(prepared.effect.simulation_start ? prepared.effect.simulation_progress(simulation_now_) : prepared.effect.progress_at(now));
+      auto frame = prepared.animation->render(prepared.effect.simulation_progress(simulation_now_));
       const int decal_y_min = box_.y_max - frame.height + 1;
       for (int y = 0; y < frame.height; ++y) {
         const int screen_y = decal_y_min + y;
