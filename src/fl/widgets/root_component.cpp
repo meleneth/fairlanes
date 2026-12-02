@@ -29,7 +29,7 @@ namespace generated = fl::generated::ftxer;
 
 RootComponent::RootComponent(fl::context::AccountCtx ctx,
                              std::deque<fl::primitives::AccountData>& accounts,
-                             FancyLog& console_log, fl::primitives::WorldClock& world_clock,
+                             fl::presentation::CombatLog& console_log, fl::primitives::WorldClock& world_clock,
                              const fl::primitives::DiscoveryJournal* discoveries,
                              fl::events::AchievementBus* achievements,
                              fl::primitives::ObjectiveSystem* objectives)

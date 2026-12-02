@@ -225,7 +225,7 @@ std::string combatant_debug_line(entt::registry& reg, std::string_view role, ent
 } // namespace
 
 UiCommandController::UiCommandController(std::deque<fl::primitives::AccountData>& accounts,
-                                         FancyLog& output_log,
+                                         fl::presentation::CombatLog& output_log,
                                          fl::primitives::WorldClock& world_clock)
     : accounts_(&accounts), output_log_(&output_log), world_clock_(&world_clock) {}
 
