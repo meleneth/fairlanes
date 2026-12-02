@@ -71,7 +71,7 @@ void draw_combat(SDL_Renderer* renderer, const fl::context::AccountCtx& account,
       combatant(renderer, account.reg(), entity, c.enemies[index++], true);
     }
   }
-  button(renderer, c.log, "Combat log");
+  draw_log_panel(renderer, c.log, party.log());
   draw_autoplay(renderer, c.autoplay, autoplay);
   label(renderer, c.footer.x, c.footer.y,
         "World beat: " + std::to_string(elapsed_beats) + " / " + std::to_string(overdrive) + "x");
