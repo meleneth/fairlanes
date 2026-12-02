@@ -175,7 +175,7 @@ TEST_CASE("Manual progression control waits while showing autotree advice",
   REQUIRE_FALSE(party.has_encounter());
 }
 
-TEST_CASE("Previous farm focus is exposed for full-control display", "[farming][control]") {
+TEST_CASE("Party advice retains the previous farm focus", "[farming][control]") {
   fl::GrandCentral gc{1, 1, 1};
   auto party_ctx = gc.account_context(0).party_context(0);
   auto& party = party_ctx.party_data();
