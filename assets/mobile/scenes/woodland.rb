@@ -113,6 +113,114 @@ monster_model :mire_squish, of: :slime
 monster_model :poison_toad, of: :toad
 monster_model :bark_smack, of: :barkling
 
+# Arthropods: shared abdomen, joints, legs and eyes; scorpions add claws and tail.
+{
+  spider: [[0.39,0.29,0.46], [0.30,0.22,0.28], [0.30,0.22,0.18], false],
+  scorpion: [[0.35,0.26,0.50], [0.30,0.22,0.28], [0.78,0.57,0.29], true],
+  tarantula: [[0.47,0.36,0.53], [0.37,0.28,0.32], [0.52,0.34,0.21], false],
+  glass_scorpion: [[0.35,0.26,0.50], [0.30,0.22,0.28], [0.47,0.88,1], true]
+}.each do |name, (body, head, color, claws)|
+  model name do
+    part :abdomen, shape: :oval, mesh: :torso, at: [0,0.49,-0.22], size: body, material: :cloth, tint: color
+    part :cephalothorax, shape: :oval, mesh: :head, at: [0,0.43,0.33], size: head, material: :cloth, tint: color
+    [-1,1].each_with_index do |sign,i|
+      4.times do |leg|
+        z = -0.48 + leg*0.28
+        reach = 0.63 + (leg == 1 || leg == 2 ? 0.10 : 0)
+        part :"leg_#{i}_#{leg}_upper", shape: :oval, mesh: :arm, at: [sign*0.45,0.44,z], size: [0.29,0.07,0.10], material: :cloth, tint: color
+        part :"leg_#{i}_#{leg}_joint", shape: :oval, mesh: :head, at: [sign*reach,0.39,z], size: [0.10,0.11,0.10], material: :cloth, tint: color
+        part :"leg_#{i}_#{leg}_lower", shape: :oval, mesh: :arm, at: [sign*(reach+0.05),0.20,z], size: [0.09,0.23,0.09], material: :cloth, tint: color
+      end
+      part :"eye_#{i}", shape: :oval, mesh: :eye, at: [sign*0.15,0.52,0.56], size: [0.075,0.09,0.06], material: :cloth, tint: [1,0.25,0.10]
+      if claws
+        part :"claw_arm_#{i}", shape: :oval, mesh: :arm, at: [sign*0.43,0.39,0.56], size: [0.17,0.10,0.27], material: :cloth, tint: color
+        part :"pincer_#{i}", shape: :oval, mesh: sign == -1 ? :pincer_left : :pincer_right, at: [sign*0.52,0.40,0.84], size: [0.23,0.13,0.20], material: :metal, tint: color
+      else
+        part :"fang_#{i}", shape: :oval, mesh: :horn, at: [sign*0.12,0.27,0.59], size: [0.07,0.13,0.09], material: :metal, tint: [0.84,0.76,0.60]
+      end
+    end
+    if claws
+      [[0,0.57,-0.64],[0,0.80,-0.80],[0,1.05,-0.80],[0,1.26,-0.62]].each_with_index do |pos,i|
+        part :"tail_segment_#{i}", shape: :oval, mesh: :torso, at: pos, size: [0.15,0.20,0.16], material: :metal, tint: color
+      end
+      part :stinger, shape: :oval, mesh: :stinger, at: [0,1.42,-0.47], size: [0.15,0.22,0.15], material: :metal, tint: [0.83,0.27,0.16]
+    end
+  end
+end
+
+# Flying families share detachable mirrored wings.
+{
+  bat: [[0.31,0.42,0.25], [0.34,0.30,0.29], [0.37,0.28,0.43], [0.65,0.34,0.53]],
+  moth: [[0.25,0.42,0.26], [0.25,0.23,0.22], [0.77,0.72,0.51], [0.86,0.78,0.46]],
+  drake: [[0.43,0.47,0.63], [0.38,0.34,0.37], [0.91,0.31,0.15], [0.85,0.48,0.20]]
+}.each do |name, (body, head, color, wing)|
+  model name do
+    part :body, shape: :oval, mesh: :torso, at: [0,0.95,0], size: body, material: :cloth, tint: color
+    part :head, shape: :oval, mesh: :head, at: [0,1.24,body[2]*0.70], size: head, material: :cloth, tint: color
+    [-1,1].each_with_index do |sign,i|
+      part :"wing_#{i}", shape: :oval, mesh: sign == -1 ? :wing_left : :wing_right, at: [sign*0.65,1.12,-0.12], size: [0.66,0.50,0.12], material: :cloth, tint: wing
+      part :"horn_#{i}", shape: :oval, mesh: :horn, at: [sign*0.20,1.61,body[2]*0.65], size: [0.12,0.24,0.12], material: :metal, tint: [0.84,0.74,0.55]
+      part :"eye_#{i}", shape: :oval, mesh: :eye, at: [sign*0.17,1.29,body[2]*0.70+head[2]*0.83], size: [0.075,0.09,0.05], material: :cloth, tint: [1,0.70,0.19]
+      part :"foot_#{i}", shape: :oval, mesh: :boot, at: [sign*0.20,0.59,0.12], size: [0.15,0.18,0.21], material: :cloth, tint: color
+    end
+    if name == :drake
+      part :muzzle, shape: :oval, mesh: :head, at: [0,1.13,0.79], size: [0.28,0.16,0.27], material: :cloth, tint: [1,0.54,0.22]
+      3.times do |i|
+        part :"tail_#{i}", shape: :oval, mesh: :arm, at: [0,0.87-i*0.08,-0.55-i*0.21], size: [0.18-i*0.04,0.17-i*0.03,0.20], material: :cloth, tint: color
+      end
+    end
+  end
+end
+
+{
+  snail: [[0.60,0.44,0.53], [0.60,0.42,0.23]],
+  lantern_snail: [[0.63,0.53,0.55], [0.93,0.74,0.26]]
+}.each do |name, (shell, color)|
+  model name do
+    part :foot, shape: :oval, mesh: :torso, at: [0,0.19,0.12], size: [0.40,0.20,0.76], material: :cloth, tint: [0.57,0.78,0.38]
+    part :shell, shape: :oval, mesh: :head, at: [0,0.61,-0.16], size: shell, material: :cloth, tint: color
+    part :shell_ridge, shape: :oval, mesh: :shell_ridge, at: [0,0.78,-0.22], size: [0.37,0.43,0.40], material: :metal, tint: [0.84,0.67,0.36]
+    part :head, shape: :oval, mesh: :head, at: [0,0.36,0.59], size: [0.29,0.28,0.26], material: :cloth, tint: [0.67,0.86,0.43]
+    [-1,1].each_with_index do |sign,i|
+      part :"stalk_#{i}", shape: :oval, mesh: :arm, at: [sign*0.19,0.67,0.65], size: [0.06,0.30,0.06], material: :cloth, tint: [0.67,0.86,0.43]
+      part :"eye_#{i}", shape: :oval, mesh: :eye, at: [sign*0.19,0.94,0.69], size: [0.09,0.10,0.08], material: :cloth, tint: [0.15,0.12,0.09]
+    end
+    if name == :lantern_snail
+      part :lantern, shape: :oval, mesh: :focus, at: [0,1.24,-0.16], size: [0.22,0.30,0.22], material: :metal, tint: [1,0.93,0.37]
+    end
+  end
+end
+
+{
+  wisp: [0.62,0.84,1],
+  null_wisp: [0.53,0.24,0.86],
+  ice_wisp: [0.77,0.95,1]
+}.each do |name,color|
+  model name do
+    part :core, shape: :oval, mesh: :focus, at: [0,1.07,0], size: [0.37,0.48,0.37], material: :metal, tint: color
+    part :crown, shape: :oval, mesh: :horn, at: [0,1.59,0], size: [0.22,0.43,0.20], material: :metal, tint: color
+    [-1,1].each_with_index do |sign,i|
+      part :"satellite_#{i}", shape: :oval, mesh: :focus, at: [sign*0.54,0.92,0], size: [0.15,0.22,0.15], material: :metal, tint: color
+      part :"eye_#{i}", shape: :oval, mesh: :eye, at: [sign*0.13,1.14,0.33], size: [0.07,0.09,0.04], material: :cloth, tint: [0.12,0.12,0.24]
+    end
+    part :trail, shape: :oval, mesh: :stinger, at: [0,0.49,0], size: [0.20,0.33,0.20], material: :metal, tint: color
+  end
+end
+
+monster_model :webling_spider, of: :spider
+monster_model :tarantula_nomad, of: :tarantula
+monster_model :blind_scorpion, of: :scorpion
+monster_model :sand_scorpion, of: :scorpion
+monster_model :glass_scorpion, of: :glass_scorpion
+monster_model :cave_bat, of: :bat
+monster_model :echo_moth, of: :moth
+monster_model :fire_drake, of: :drake
+monster_model :bog_snail, of: :snail
+monster_model :snail_lantern, of: :lantern_snail
+monster_model :choir_wisp, of: :wisp
+monster_model :null_mote, of: :null_wisp
+monster_model :ice_mote, of: :ice_wisp
+
 scene :woodland_clearing do
   part :terrain, shape: :plane, at: [0,0,0], size: [14,1,14], material: :ground, repeat: 7
   [-1,1].each do |side|
