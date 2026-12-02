@@ -792,6 +792,7 @@ endif()
 
 add_library(fairlanes_engine INTERFACE)
 add_library(Fairlanes::Engine ALIAS fairlanes_engine)
+target_compile_features(fairlanes_engine INTERFACE cxx_std_20)
 target_link_libraries(fairlanes_engine INTERFACE ${FAIRLANES_STATIC_LINK_LIBRARIES})
 target_link_libraries(fl_regression PUBLIC Fairlanes::Engine)
 set(FAIRLANES_LIBRARIES fl_core fl_skills fl_monsters fl fl_regression)
