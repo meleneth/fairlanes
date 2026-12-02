@@ -1,5 +1,6 @@
 #pragma once
 #include <boost/sml.hpp>
+#include <type_traits>
 #include "layout.hpp"
 
 namespace fl::mobile {
@@ -9,6 +10,10 @@ template<Screen value> struct Route {};
 template<Screen value> struct Open {};
 struct Back {};
 struct Reset {};
+template<class T> struct RouteTraits;
+template<Screen value> struct RouteTraits<Route<value>> {
+  static constexpr Screen screen = value;
+};
 struct Table {
   auto operator()() const {
     using namespace sml;
@@ -63,19 +68,20 @@ public:
     return back() ? BackResult::Navigated : BackResult::AtRoot;
   }
   void reset() { (void)machine_.process_event(navigation::Reset{}); }
-  [[nodiscard]] Screen current() const {
-    if (machine_.is(boost::sml::state<navigation::Route<Screen::Character>>)) return Screen::Character;
-    if (machine_.is(boost::sml::state<navigation::Route<Screen::Equipment>>)) return Screen::Equipment;
-    if (machine_.is(boost::sml::state<navigation::Route<Screen::Skills>>)) return Screen::Skills;
-    if (machine_.is(boost::sml::state<navigation::Route<Screen::Settings>>)) return Screen::Settings;
-    if (machine_.is(boost::sml::state<navigation::Route<Screen::Towers>>)) return Screen::Towers;
-    if (machine_.is(boost::sml::state<navigation::Route<Screen::Log>>)) return Screen::Log;
-    if (machine_.is(boost::sml::state<navigation::Route<Screen::Village>>)) return Screen::Village;
-    if (machine_.is(boost::sml::state<navigation::Route<Screen::Dialogue>>)) return Screen::Dialogue;
-    if (machine_.is(boost::sml::state<navigation::Route<Screen::Recruitment>>)) return Screen::Recruitment;
-    if (machine_.is(boost::sml::state<navigation::Route<Screen::Objectives>>)) return Screen::Objectives;
-    return Screen::Combat;
+  // Dispatch presentation work from the authoritative SML state, not a second route table.
+  template<class Visitor>
+  void visit(Visitor&& visitor) const {
+    machine_.visit_current_states([&](auto state) {
+      using RouteType = typename decltype(state)::type;
+      visitor(std::integral_constant<Screen, navigation::RouteTraits<RouteType>::screen>{});
+    });
   }
+  [[nodiscard]] Screen current() const {
+    Screen result = Screen::Combat;
+    visit([&](auto screen) { result = screen; });
+    return result;
+  }
+
 private:
   boost::sml::sm<navigation::Table> machine_;
 };
