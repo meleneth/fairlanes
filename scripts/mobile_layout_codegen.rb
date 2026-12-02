@@ -10,19 +10,20 @@ class MobileLayoutCompiler
   def initialize
     @layouts = {}
     @screens = {}
+    @compositions = {}
     @components = COMPONENTS
   end
 
-  def screen(name, components:, &block)
+  def screen(name, components: nil, &block)
     raise ArgumentError, "invalid or duplicate screen" unless name.is_a?(Symbol) && name.to_s.match?(/\A[a-z][a-z0-9_]*\z/) && name != :combat && !@screens.key?(name)
-    raise ArgumentError, "invalid components" unless components.any? && components.uniq == components && components.all? { |c| c.is_a?(Symbol) && c.to_s.match?(/\A[a-z][a-z0-9_]*\z/) }
+    raise ArgumentError, "invalid components" if components && !valid_components?(components)
     raise ArgumentError, "nested screen" if @stack || @inside_screen
     previous_layouts, previous_components = @layouts, @components
     @inside_screen = true
     @layouts, @components = {}, components
     instance_eval(&block)
     raise ArgumentError, "both layouts required" unless @layouts.keys.sort == LAYOUTS.sort
-    @screens[name] = [components, @layouts]
+    @screens[name] = [@components, @layouts]
   ensure
     if previous_layouts
       @layouts, @components = previous_layouts, previous_components
@@ -38,6 +39,8 @@ class MobileLayoutCompiler
     root = @stack.first.first
     raise ArgumentError, "layout root must be a container" if root.kind == :component
     names = leaves(root)
+    raise ArgumentError, "duplicate component identity" unless names.uniq == names
+    @components ||= names
     raise ArgumentError, "layout must contain each component exactly once" unless names.sort == @components.sort
     @layouts[name] = root
   ensure
@@ -53,8 +56,34 @@ class MobileLayoutCompiler
   end
 
   def component(name, min: 0, flex: 0)
-    raise ArgumentError, "unknown component #{name}" unless @components.include?(name)
+    raise ArgumentError, "invalid component #{name}" unless valid_name?(name)
     add(Node.new(kind: :component, name: name, minimum: number(min), flex: number(flex), gap: 0, children: []))
+  end
+
+  # Definitions are expanded by value; every instance gets its own region names.
+  # Only previously declared compositions may be referenced, preventing cycles.
+  def composition(name, &block)
+    raise ArgumentError, "invalid or duplicate composition" unless valid_name?(name) && !@compositions.key?(name)
+    raise ArgumentError, "nested composition definition" if @stack || @inside_screen
+    owns_stack = true
+    @stack = [[]]
+    instance_eval(&block)
+    raise ArgumentError, "composition needs exactly one container root" unless @stack.first.size == 1 && @stack.first.first.kind != :component
+    root = @stack.first.first
+    names = leaves(root)
+    raise ArgumentError, "duplicate component identity" unless names.uniq == names
+    @compositions[name] = root
+  ensure
+    @stack = nil if owns_stack
+  end
+
+  def instance(name, of:, min: 0, flex: 0)
+    raise ArgumentError, "invalid instance name" unless valid_name?(name)
+    definition = @compositions.fetch(of) { raise ArgumentError, "unknown composition #{of}" }
+    root = qualify(definition, name.to_s)
+    root.minimum = number(min)
+    root.flex = number(flex)
+    add(root)
   end
 
   def generate
@@ -84,6 +113,24 @@ class MobileLayoutCompiler
   end
 
   private
+
+  def valid_name?(name)
+    name.is_a?(Symbol) && name.to_s.match?(/\A[a-z][a-z0-9_]*\z/)
+  end
+
+  def valid_components?(components)
+    components.any? && components.uniq == components && components.all? { |name| valid_name?(name) }
+  end
+
+  def qualify(node, prefix)
+    copy = node.dup
+    if node.kind == :component
+      copy.name = :"#{prefix}_#{node.name}"
+    else
+      copy.children = node.children.map { |child| qualify(child, prefix) }
+    end
+    copy
+  end
 
   def number(value)
     raise ArgumentError, "expected nonnegative integer" unless value.is_a?(Integer) && value.between?(0, 10_000)
