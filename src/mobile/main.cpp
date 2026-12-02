@@ -12,6 +12,7 @@
 
 #include "layout.hpp"
 #include "combat_view.hpp"
+#include "viewport.hpp"
 
 namespace {
 using namespace fl::mobile;
@@ -37,20 +38,25 @@ int run(SDL_Renderer* renderer) {
     }
   };
   while (running) {
+    bool canvas_ready = configure_canvas(renderer);
     SDL_Event event{};
     while (SDL_PollEvent(&event)) {
       switch (event.type) {
       case SDL_EVENT_QUIT: running = false; break;
+      case SDL_EVENT_WINDOW_RESIZED:
+      case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
+      case SDL_EVENT_WINDOW_SAFE_AREA_CHANGED:
+        canvas_ready = configure_canvas(renderer); break;
       case SDL_EVENT_WILL_ENTER_BACKGROUND: paused = true; pending = 0; break;
       case SDL_EVENT_DID_ENTER_FOREGROUND: paused = false; previous = Clock::now(); break;
       case SDL_EVENT_MOUSE_BUTTON_DOWN:
-        if (!paused && event.button.button == SDL_BUTTON_LEFT &&
+        if (canvas_ready && !paused && event.button.button == SDL_BUTTON_LEFT &&
             event.button.which != SDL_TOUCH_MOUSEID &&
             SDL_ConvertEventToRenderCoordinates(renderer, &event))
           activate(event.button.x, event.button.y);
         break;
       case SDL_EVENT_FINGER_DOWN:
-        if (!paused && event.tfinger.touchID != SDL_MOUSE_TOUCHID &&
+        if (canvas_ready && !paused && event.tfinger.touchID != SDL_MOUSE_TOUCHID &&
             SDL_ConvertEventToRenderCoordinates(renderer, &event))
           activate(event.tfinger.x, event.tfinger.y);
         break;
@@ -68,7 +74,7 @@ int run(SDL_Renderer* renderer) {
         pending -= interval;
       }
       game.resolve_visuals_for_render();
-      draw_combat(renderer, account, selected, game.world_clock().elapsed_beats(),
+      if (canvas_ready) draw_combat(renderer, account, selected, game.world_clock().elapsed_beats(),
            game.objectives() && game.objectives()->autoplay_enabled());
     }
     previous = now;
@@ -91,7 +97,6 @@ int main(int, char**) {
     SDL_Quit();
     return 1;
   }
-  SDL_SetRenderLogicalPresentation(renderer, width, height, SDL_LOGICAL_PRESENTATION_LETTERBOX);
   int status = 1;
   try { status = run(renderer); }
   catch (const std::exception& error) { SDL_Log("Fairlanes: %s", error.what()); }

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <cstddef>
 #include <optional>
 
@@ -15,6 +16,21 @@ struct Rect {
     return px >= x && py >= y && px < x + w && py < y + h;
   }
 };
+// Fit the fixed logical canvas inside a physical-pixel safe area.
+[[nodiscard]] constexpr Rect fit_canvas(Rect safe) noexcept {
+  if (safe.w <= 0 || safe.h <= 0) return {safe.x, safe.y, 0, 0};
+  const float scale = std::min(safe.w / static_cast<float>(width),
+                               safe.h / static_cast<float>(height));
+  const float w = static_cast<float>(width) * scale;
+  const float h = static_cast<float>(height) * scale;
+  return {safe.x + (safe.w - w) / 2, safe.y + (safe.h - h) / 2, w, h};
+}
+struct Point { float x, y; };
+[[nodiscard]] constexpr std::optional<Point> canvas_point(Rect canvas, float x, float y) noexcept {
+  if (!canvas.contains(x, y)) return std::nullopt;
+  return Point{(x - canvas.x) * static_cast<float>(width) / canvas.w,
+               (y - canvas.y) * static_cast<float>(height) / canvas.h};
+}
 inline constexpr Rect autoplay_button{8, 574, 344, 40};
 [[nodiscard]] constexpr Rect party_tab(std::size_t index) noexcept {
   return {static_cast<float>(index) * tab_width + 2, 33, tab_width - 4, 38};

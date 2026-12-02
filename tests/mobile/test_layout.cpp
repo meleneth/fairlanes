@@ -18,3 +18,16 @@ TEST_CASE("Mobile autoplay action uses the rendered button bounds") {
   REQUIRE_FALSE(hit_test(8, 614, 1));
   REQUIRE_FALSE(hit_test(8, 573, 1));
 }
+
+TEST_CASE("Mobile canvas fits within safe area without stretching") {
+  const auto canvas = fit_canvas({10, 20, 720, 1400});
+  REQUIRE(canvas.x == 10);
+  REQUIRE(canvas.y == 80);
+  REQUIRE(canvas.w == 720);
+  REQUIRE(canvas.h == 1280);
+  REQUIRE_FALSE(canvas_point(canvas, 10, 79));
+  REQUIRE_FALSE(canvas_point(canvas, 730, 80));
+  REQUIRE(canvas_point(canvas, 370, 720)->x == 180);
+  REQUIRE(canvas_point(canvas, 370, 720)->y == 320);
+  REQUIRE_FALSE(canvas_point(fit_canvas({0, 0, 0, 0}), 0, 0));
+}
