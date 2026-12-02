@@ -22,6 +22,7 @@
 #include "character_view.hpp"
 #include "equipment_view.hpp"
 #include "tower_view.hpp"
+#include "tower_management.hpp"
 #include "log_view.hpp"
 #include "progression_view.hpp"
 #include "fl/primitives/objective_system.hpp"
@@ -52,10 +53,8 @@ int run(SDL_Renderer* renderer) {
   };
   Pagination story_pages;
   CharacterManagement character;
-  std::string feedback;
   std::string update_feedback;
-  std::size_t tower = 0;
-  int floor = 1;
+  TowerManagement towers;
   LogHistory history;
   StoryState story;
   std::vector<std::string> displayed_recruits;
@@ -107,6 +106,7 @@ int run(SDL_Renderer* renderer) {
                  pagination->visible(), pagination->has_previous(), pagination->has_next());
     if (!action) return;
     if (character.handle(*action, account, selected, navigation, first)) return;
+    if (towers.handle(*action, account, selected, navigation)) return;
     switch (action->kind) {
     case ActionKind::OpenSkills:
     case ActionKind::ChooseSkill:
@@ -160,50 +160,12 @@ int run(SDL_Renderer* renderer) {
     case ActionKind::LogNewer: scroll_log(-static_cast<int>(log_visible_rows)); break;
     case ActionKind::LogLive: history.live(); break;
     case ActionKind::OpenTowers:
-      if (selected < parties.size()) {
-        tower = 0;
-        floor = 1;
-        const auto route = parties[selected].tower_route();
-        if (route) {
-          const auto& ids = fl::primitives::PartyData::kOriginBiomeIds;
-          const auto it = std::find(ids.begin(), ids.end(), route->biome_id);
-          if (it != ids.end()) tower = static_cast<std::size_t>(it - ids.begin());
-          floor = route->floor;
-        }
-        feedback.clear();
-        navigation.open<Screen::Towers>();
-      }
-      break;
     case ActionKind::ChooseTower:
-      if (selected < parties.size()) {
-        const auto biome = fl::primitives::PartyData::kOriginBiomeIds[action->party];
-        if (parties[selected].biome_unlocked(biome)) {
-          tower = action->party;
-          floor = parties[selected].latest_tower_floor(biome);
-          feedback.clear();
-        }
-      }
-      break;
-    case ActionKind::FloorMinus: floor = std::max(1, floor - 1); break;
-    case ActionKind::FloorFirst: floor = 1; break;
+    case ActionKind::FloorMinus:
+    case ActionKind::FloorFirst:
     case ActionKind::FloorPlus:
     case ActionKind::FloorLatest:
-      if (selected < parties.size()) {
-        const int latest = parties[selected].latest_tower_floor(
-            fl::primitives::PartyData::kOriginBiomeIds[tower]);
-        floor = std::max(1, action->kind == ActionKind::FloorLatest ? latest :
-            std::min(latest, floor + 1));
-      }
-      break;
-    case ActionKind::ConfirmTower:
-      if (selected < parties.size()) {
-        auto& party = account.account_data().party(selected);
-        const bool queued = party.has_encounter();
-        if (party.select_tower(fl::primitives::PartyData::kOriginBiomeIds[tower], floor))
-          feedback = queued ? "Queued for next encounter." : "Destination selected.";
-        else feedback = "Destination rejected.";
-      }
-      break;
+    case ActionKind::ConfirmTower: break;
     case ActionKind::OpenSettings:
       update_feedback.clear();
       navigation.open<Screen::Settings>();
@@ -346,7 +308,7 @@ int run(SDL_Renderer* renderer) {
         } else if (navigation.current() == Screen::Log) {
           draw_log(renderer, parties[selected].log(), history);
         } else if (navigation.current() == Screen::Towers) {
-          draw_towers(renderer, parties[selected], tower, floor, feedback);
+          draw_towers(renderer, parties[selected], towers.tower, towers.floor, towers.feedback);
         } else if (navigation.current() == Screen::Settings) {
           draw_settings(renderer, game.world_clock().beat_rate_multiplier(), update_feedback);
         } else if (navigation.current() == Screen::Equipment) {
