@@ -9,6 +9,7 @@
 #include "png_material.hpp"
 #include "battlefield_content.hpp"
 #include "battlefield_roster.hpp"
+#include "battlefield_decal_geometry.hpp"
 #include <optional>
 #include "ground_png.hpp"
 #include "cloth_png.hpp"
@@ -37,6 +38,8 @@ class BattlefieldScene {
   SDL_GPUTexture* depth_{};
   int w_{}, h_{};
   std::string error_;
+  struct FloatingNumber { Point position; int amount; Color color; };
+  std::vector<FloatingNumber> floating_numbers_;
   std::optional<BattlefieldRoster> roster_;
   std::optional<std::size_t> gallery_index_;
   float gallery_radius_{1.0F}, gallery_center_y_{}, gallery_angle_{};
@@ -44,6 +47,7 @@ class BattlefieldScene {
   static constexpr auto depth_format = SDL_GPU_TEXTUREFORMAT_D16_UNORM;
   std::vector<Vertex> geometry(const BattlefieldRoster& roster,std::optional<std::size_t> gallery_index,float angle) {
     std::array<std::vector<Vertex>,material_count> groups;
+    floating_numbers_.clear();
     const auto triangle = [&](Point a,Point b,Point c,Point tint,Material material,
                               std::array<float,2> uv_a,std::array<float,2> uv_b,std::array<float,2> uv_c) {
       const Point ab{b[0]-a[0],b[1]-a[1],b[2]-a[2]}, ac{c[0]-a[0],c[1]-a[1],c[2]-a[2]};
@@ -127,7 +131,21 @@ class BattlefieldScene {
         if(!anchor.id.starts_with(prefix)) continue;
         if(slot>=side.size()) break;
         const auto member=side[slot++];
-        if(member.entity==entt::null || !member.alive) continue;
+        if(member.entity==entt::null) continue;
+        const Point effect_anchor{anchor.at[0],anchor.at[1]+anchor.size[1],anchor.at[2]};
+        std::size_t number_index=0;
+        for(const auto& decal:member.visual.decals) {
+          if(decal.kind==fl::presentation::DecalAnimationKind::HitpointNumber) {
+            const auto c=decal.color;
+            floating_numbers_.push_back({{effect_anchor[0]+0.18F*static_cast<float>(number_index++),
+              effect_anchor[1]+1.6F+decal.progress*1.2F,effect_anchor[2]},decal.hitpoints,{c.red,c.green,c.blue}});
+          } else {
+            sample_battlefield_decal(decal,effect_anchor,[&](Point pos,Point size,Point tint) {
+              box(pos[0],pos[1],pos[2],size[0],size[1],size[2],tint,Material::Metal);
+            });
+          }
+        }
+        if(!member.alive) continue;
         const auto appearance=member.appearance;
         const auto& visual=member.visual;
         const float phase=angle*3.0F+static_cast<float>(slot)*1.31F;
@@ -375,7 +393,19 @@ public:
     SDL_EndGPURenderPass(pass);
     if (!SDL_SubmitGPUCommandBuffer(commands)) return fail("Frame submit");
     const SDL_FRect dest{bounds.x,bounds.y,bounds.w,bounds.h};
-    return SDL_RenderTexture(renderer,image_,nullptr,&dest) || fail("Composite");
+    if(!SDL_RenderTexture(renderer,image_,nullptr,&dest)) return fail("Composite");
+    for(const auto& number:floating_numbers_) {
+      const auto& p=number.position;
+      const float x=bounds.x+bounds.w*(0.5F+0.5F*p[0]*camera[0]);
+      const float y=bounds.y+bounds.h*(0.5F-0.5F*(p[1]*0.82F+p[2]*0.57F-0.7F)*camera[1]);
+      const auto value=std::to_string(number.amount);
+      const float left=x-static_cast<float>(value.size())*theme::glyph_width*0.5F;
+      if(bounds.contains(left,y) && bounds.contains(left+static_cast<float>(value.size())*theme::glyph_width,y+8)) {
+        label(renderer,left+1,y+1,value,{0,0,0});
+        label(renderer,left,y,value,number.color);
+      }
+    }
+    return true;
   }
   const std::string& error() const { return error_; }
 };
