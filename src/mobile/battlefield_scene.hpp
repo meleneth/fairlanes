@@ -163,20 +163,73 @@ class BattlefieldScene {
     };
     backdrop_quad({-100,-40,52},{100,-40,52},{100,0,52},{-100,0,52},horizon,horizon);
     backdrop_quad({-100,0,52},{100,0,52},{100,65,52},{-100,65,52},horizon,zenith);
-    // Layered irregular silhouettes break up the horizon behind the arena.
-    for(int layer=0;layer<2;++layer) {
-      const float z=44.0F-static_cast<float>(layer)*12.0F;
+    // Stable arena-specific silhouettes: no gameplay RNG and no shared hill profile.
+    unsigned backdrop_seed=0;
+    for(const char ch:id) backdrop_seed=backdrop_seed*31U+static_cast<unsigned char>(ch);
+    const float shift=static_cast<float>(backdrop_seed%997U)*0.071F;
+    const bool woodland=id.starts_with("woodland");
+    const bool plains=id.starts_with("plains");
+    const bool swamp=id.starts_with("swamp");
+    const bool caves=id.starts_with("caves");
+    const bool canyon=id=="desert_rocky_canyon";
+    const bool temple=id=="desert_buried_temple";
+    for(int layer=0;layer<3;++layer) {
+      const float depth=44.0F-static_cast<float>(layer)*8.0F;
+      const float band=static_cast<float>(layer);
       Point shade{};
       for(std::size_t axis=0;axis<3;++axis)
-        shade[axis]=distant[axis]*(0.78F+0.22F*static_cast<float>(layer))
-          +horizon[axis]*(layer==0 ? 0.14F : 0.0F);
-      for(int i=-12;i<12;++i) {
-        const float x=static_cast<float>(i)*8.0F;
-        const auto ridge_height=[&](float p) {
-          return 2.0F+2.2F*std::sin(p*0.17F+static_cast<float>(layer))
-            +1.5F*std::sin(p*0.43F+2.0F*static_cast<float>(layer));
-        };
-        backdrop_quad({x,-18,z},{x+8,-18,z},{x+8,ridge_height(x+8),z},{x,ridge_height(x),z},shade,shade);
+        shade[axis]=distant[axis]*(0.74F+0.13F*band)+horizon[axis]*(0.24F-0.12F*band);
+      const auto profile=[&](float x) {
+        const float p=x+shift+band*11.7F;
+        const float slow=std::sin(p*0.095F);
+        const float fast=std::sin(p*0.37F);
+        if(woodland) return 2.5F+1.4F*slow+1.1F*fast;
+        if(plains) return 0.7F+0.8F*slow+0.35F*std::sin(p*0.18F);
+        if(swamp) return 0.4F+0.5F*slow+0.3F*fast;
+        if(caves) return 3.2F+2.6F*std::abs(fast)+1.8F*slow;
+        if(canyon) return 3.0F+3.7F*std::clamp(slow*2.5F,-0.4F,1.0F)+0.4F*fast;
+        if(temple) return 1.2F+2.1F*std::max(0.0F,slow)+0.4F*fast;
+        return 1.8F+1.6F*slow+0.8F*std::sin(p*0.17F+band);
+      };
+      const float step=canyon || caves ? 2.0F : 4.0F;
+      for(int i=-50;i<50;++i) {
+        const float x=static_cast<float>(i)*step;
+        backdrop_quad({x,-18,depth},{x+step,-18,depth},
+          {x+step,profile(x+step),depth},{x,profile(x),depth},shade,shade);
+      }
+      // Forest canopy and swamp snags break up the skyline, rather than
+      // recoloring a mountain range. Keep these behind the authored props.
+      if(woodland || swamp) {
+        for(int i=-25;i<=25;++i) {
+          const float n=static_cast<float>(i);
+          const float p=n*2.37F+shift+band*9.0F;
+          if(swamp && std::sin(p)<0.35F) continue;
+          const float x=n*4.1F+0.9F*std::sin(p);
+          const float base=profile(x)-0.5F;
+          const float tall=woodland ? 2.1F+1.2F*std::abs(std::sin(p*1.7F))
+            : 1.6F+2.0F*std::abs(std::sin(p*1.7F));
+          const float width=woodland ? 1.0F : 0.17F;
+          backdrop_triangle({x-width,base,depth-0.1F},{x+width,base,depth-0.1F},
+            {x+0.3F*std::sin(p),base+tall,depth-0.1F},shade,shade,shade);
+          if(swamp) {
+            backdrop_triangle({x,base+tall*0.5F,depth-0.1F},
+              {x+0.15F,base+tall*0.68F,depth-0.1F},
+              {x+0.95F*std::cos(p),base+tall*0.95F,depth-0.1F},shade,shade,shade);
+          }
+        }
+      }
+      // A cavern has an overhead rock silhouette instead of an open sky.
+      if(caves) {
+        for(int i=-35;i<35;++i) {
+          const float x=static_cast<float>(i)*3.0F;
+          const float p=x*0.31F+shift+band;
+          const float bottom=10.5F+2.0F*std::sin(p);
+          backdrop_quad({x,bottom,depth-0.2F},{x+3.0F,10.5F+2.0F*std::sin(p+0.93F),depth-0.2F},
+            {x+3.0F,65,depth-0.2F},{x,65,depth-0.2F},shade,shade);
+          if(std::cos(p)>0.1F)
+            backdrop_triangle({x,bottom+0.4F,depth-0.3F},{x+1.7F,bottom+0.4F,depth-0.3F},
+              {x+0.8F,bottom-1.5F-2.2F*std::abs(std::sin(p)),depth-0.3F},shade,shade,shade);
+        }
       }
     }
     // Continuous ground fades into the distant silhouettes, instead of a
