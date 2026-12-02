@@ -6,6 +6,7 @@
 #include "fl/ecs/components/is_party.hpp"
 #include "fl/ecs/components/party_member.hpp"
 #include "fl/ecs/components/stats.hpp"
+#include "fl/ecs/components/observing.hpp"
 #include "fl/ecs/components/track_xp.hpp"
 #include "fl/ecs/components/visual_effects.hpp"
 #include "fl/ecs/systems/combat_status_system.hpp"
@@ -68,6 +69,7 @@ int TakeDamage::commit(fl::context::AttackCtx& ctx, fl::presentation::RgbColor d
             fl::presentation::DecalAnimationKind::HitpointNumber, config, 2});
   }
   if (!defender_stats.is_alive() && was_alive) {
+    ctx.reg().remove<fl::ecs::components::Observing>(ctx.defender());
     fl::presentation::record_combat_visual_event(ctx.reg(),
         fl::presentation::CombatantDied{ctx.defender()});
     auto party_member = ctx.reg().try_get<fl::ecs::components::PartyMember>(ctx.attacker());

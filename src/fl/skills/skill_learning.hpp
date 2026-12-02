@@ -13,6 +13,7 @@ enum class LearnObservedSkillResult {
   SameEntity,
   MissingObserver,
   ObserverDead,
+  NotObserving,
   AlreadyKnown,
   NoObserveEquipped,
   InsufficientObserveRank,

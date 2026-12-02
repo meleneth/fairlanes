@@ -1,4 +1,5 @@
 #include "fl/skills/skill_learning.hpp"
+#include "fl/ecs/components/observing.hpp"
 
 #include <fmt/format.h>
 
@@ -98,6 +99,7 @@ void append_blocked_learning_log(fl::context::PartyCtx& party_ctx,
   case LearnObservedSkillResult::StudyRequired:
   case LearnObservedSkillResult::SameEntity:
   case LearnObservedSkillResult::MissingObserver:
+  case LearnObservedSkillResult::NotObserving:
   case LearnObservedSkillResult::ObserverDead:
   case LearnObservedSkillResult::AlreadyKnown:
   case LearnObservedSkillResult::RollFailed: return;
@@ -122,6 +124,9 @@ LearnObservedSkillResult evaluate_observed_skill_learning(const ObserveLearningC
     return LearnObservedSkillResult::AlreadyKnown;
   }
 
+  if (!ctx.party_ctx.reg().all_of<fl::ecs::components::Observing>(ctx.observer)) {
+    return LearnObservedSkillResult::NotObserving;
+  }
   const bool observes_observe = ctx.skill.base == SkillId::Observe;
   const auto observe_rank = highest_equipped_observe_rank(*ctx.party_member);
   if (!observe_rank.has_value()) {
@@ -209,6 +214,8 @@ bool learn_observed_skill_with_roll(fl::context::PartyCtx& party_ctx, entt::enti
 
 bool maybe_teach_observed_skill(fl::context::PartyCtx& party_ctx, entt::entity observer,
                                 entt::entity user, SkillKey skill) {
+  if (!party_ctx.reg().valid(observer) || observer == user ||
+      !party_ctx.reg().all_of<fl::ecs::components::Observing>(observer)) return false;
   auto rs = party_ctx.rng().stream("encounter/learn-skill",
                                    static_cast<std::underlying_type_t<entt::entity>>(observer));
   return learn_observed_skill_with_roll(party_ctx, observer, user, skill,

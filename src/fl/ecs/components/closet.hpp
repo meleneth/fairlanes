@@ -34,7 +34,17 @@ struct Closet {
 
   std::array<std::optional<fl::skills::SkillKey>, kSkillSlotCount> skill_slots;
 
+  std::array<bool, kSkillSlotCount> skill_locks{};
+
   Closet();
+  bool set_skill_lock(std::size_t slot, bool locked) noexcept {
+    if (slot == 0 || slot >= skill_slots.size() || !skill_slots[slot]) return false;
+    skill_locks[slot] = locked;
+    return true;
+  }
+  [[nodiscard]] bool skill_locked(std::size_t slot) const noexcept {
+    return slot < skill_locks.size() && skill_locks[slot];
+  }
 
   [[nodiscard]] bool has_equipped_skill(fl::skills::SkillKey skill) const noexcept;
   [[nodiscard]] bool has_open_skill_slot() const noexcept;

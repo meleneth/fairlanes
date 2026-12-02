@@ -1,4 +1,5 @@
 #include "fl/skills/skill_sequence.hpp"
+#include "fl/ecs/components/observing.hpp"
 #include <entt/entity/handle.hpp>
 
 #include <fmt/format.h>
@@ -545,6 +546,11 @@ void SkillSequencer::schedule(entt::entity attacker, entt::entity target, SkillK
       !target_meets_skill_requirements(party_ctx_.reg(), target, skill)) {
     finish_turn_(attacker);
     return;
+  }
+  if (skill.base == SkillId::Observe) {
+    party_ctx_.reg().emplace_or_replace<fl::ecs::components::Observing>(attacker);
+  } else {
+    party_ctx_.reg().remove<fl::ecs::components::Observing>(attacker);
   }
   party_ctx_.bus().emit(fl::events::PartyEvent{fl::events::SkillWitnessed{attacker, skill}});
   switch (skill_definition.execution) {

@@ -56,7 +56,7 @@ bool Closet::has_equipped_skill(fl::skills::SkillKey skill) const noexcept {
 
 bool Closet::has_open_skill_slot() const noexcept {
   for (std::size_t index = 1; index < skill_slots.size(); ++index) {
-    if (!skill_slots[index].has_value()) {
+    if (!skill_slots[index].has_value() && !skill_locked(index)) {
       return true;
     }
   }
@@ -74,7 +74,7 @@ bool Closet::equip_skill(fl::skills::SkillKey skill) noexcept {
   }
 
   for (std::size_t index = 1; index < skill_slots.size(); ++index) {
-    if (!skill_slots[index].has_value()) {
+    if (!skill_slots[index].has_value() && !skill_locked(index)) {
       skill_slots[index] = skill;
       return true;
     }
@@ -89,6 +89,7 @@ bool Closet::unequip_skill(fl::skills::SkillKey skill) noexcept {
   for (std::size_t index = begin; index < end; ++index) {
     if (skill_slots[index] == skill) {
       skill_slots[index].reset();
+      skill_locks[index] = false;
       return true;
     }
   }

@@ -1,4 +1,5 @@
 #include "fl/ecs/systems/combatant_status_visuals.hpp"
+#include "fl/ecs/components/observing.hpp"
 
 #include <algorithm>
 #include <chrono>
@@ -73,8 +74,7 @@ bool is_custom_underlay_status(const CombatStatusEffect& effect) {
 }
 
 bool has_active_observe(entt::registry& reg, entt::entity entity) {
-  const auto* member = reg.try_get<fl::ecs::components::PartyMember>(entity);
-  return member != nullptr && member->closet().has_equipped_skill(fl::skills::SkillId::Observe);
+  return reg.all_of<fl::ecs::components::Observing>(entity);
 }
 
 void append_observe_visual(std::vector<CombatantStatusVisual>& out) {

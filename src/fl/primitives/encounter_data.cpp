@@ -1,4 +1,5 @@
 #include "fl/primitives/encounter_data.hpp"
+#include "fl/ecs/components/observing.hpp"
 
 #include <entt/entity/handle.hpp>
 #include <fmt/format.h>
@@ -86,6 +87,7 @@ void EncounterData::innervate_event_system() {
         if (const auto potion =
                 fl::ecs::systems::ConsumableSystem::choose_combat_potion(context_, attacker)) {
           if (fl::ecs::systems::ConsumableSystem::use_potion(context_, attacker, *potion)) {
+            context_.reg().remove<fl::ecs::components::Observing>(attacker);
             atb_in().emit(seerin::AtbInEvent{seerin::FinishedTurn{attacker}});
             return;
           }
@@ -243,6 +245,7 @@ void EncounterData::finalize() {
   auto finish_casts = [this](const auto& team) {
     for (const auto combatant : team.members()) {
       if (context_.reg().valid(combatant)) {
+        context_.reg().remove<fl::ecs::components::Observing>(combatant);
         fl::ecs::systems::CombatResourceSystem::finish_skill(context_.reg(), combatant);
         combatant_bus(combatant).emit(
             fl::events::CombatantEvent{fl::events::SkillCastFinished{combatant}});
