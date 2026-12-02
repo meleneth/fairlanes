@@ -36,7 +36,7 @@ struct RegressionCtx {
   std::function<void()> start;
 };
 
-int party_size_for(std::string_view fixture);
+std::uint8_t party_size_for(std::string_view fixture);
 
 class Session {
 public:

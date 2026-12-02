@@ -97,9 +97,12 @@ Read behavior in this order:
 2. Flow: FSM / Seerin / PartyLoop.
 3. Signals: event buses, dispatchers, and listeners.
 
-GrandCentral owns the world and drives the main loop, but normal code must not
-reach for it. Treat it as the root owner only. If code wants GrandCentral, it
-probably needs a narrower context instead.
+GrandCentral is exclusively the world composition root. Only its own implementation
+and executable bootstrap translation units may name it. Consumers must receive
+narrow contexts or explicit capabilities, never the root itself (including forward
+declarations, members, arguments, and return values). Tests may construct their
+fixture worlds at the test composition boundary. The mandatory
+`fairlanes_architecture_check` target enforces the production source boundary.
 
 Context objects are central, intentionally subtle API objects. They are not just
 bundles of convenience references. They encode what a piece of code is allowed

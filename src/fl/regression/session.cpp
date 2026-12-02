@@ -10,6 +10,7 @@
 #include <vector>
 
 #include <entt/entity/entity.hpp>
+#include <entt/entity/registry.hpp>
 #include <fmt/format.h>
 #include <nlohmann/json.hpp>
 
@@ -115,9 +116,12 @@ Json statuses_for(entt::registry& reg, entt::entity actor) {
 
 } // namespace
 
-int party_size_for(std::string_view fixture) {
+std::uint8_t party_size_for(std::string_view fixture) {
   const auto* scenario = generated_content::find(fixture);
-  return scenario ? static_cast<int>(scenario->party.size()) : 1;
+  if (!scenario) return 1;
+  if (scenario->party.size() > 255)
+    throw std::invalid_argument("regression fixture exceeds party size representation");
+  return static_cast<std::uint8_t>(scenario->party.size());
 }
 
 struct Session::Impl {

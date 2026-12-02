@@ -954,7 +954,16 @@ if(WIN32)
   target_compile_definitions(fairlanes PRIVATE UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN)
 endif()
 
+add_custom_target(fairlanes_architecture_check ALL
+  COMMAND "${CMAKE_COMMAND}" "-DSOURCE_ROOT=${CMAKE_SOURCE_DIR}"
+          -P "${CMAKE_SOURCE_DIR}/cmake/check_composition_root.cmake"
+  VERBATIM)
+add_dependencies(fl_core fairlanes_architecture_check)
+
 if(FL_BUILD_TESTS)
+  add_test(NAME fairlanes_composition_root_boundary
+    COMMAND "${CMAKE_COMMAND}" "-DSOURCE_ROOT=${CMAKE_SOURCE_DIR}"
+            -P "${CMAKE_SOURCE_DIR}/cmake/check_composition_root.cmake")
   file(GLOB_RECURSE TEST_SOURCES CONFIGURE_DEPENDS
     ${CMAKE_SOURCE_DIR}/tests/*.cpp
   )
