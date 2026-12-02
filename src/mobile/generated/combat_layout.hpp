@@ -117,4 +117,38 @@ struct SkillsRegions {
   out.back = regions_1[4];
   return out;
 }
+struct SettingsRegions {
+  Rect title{}, speed_summary{}, speeds{}, note{}, update{}, feedback{}, debug{}, diagnostics{}, back{};
+};
+[[nodiscard]] constexpr SettingsRegions settings_portrait(Rect bounds) noexcept {
+  SettingsRegions out;
+  const auto regions_1 = arrange(bounds, Axis::Vertical, std::array{Track{32, 0}, Track{40, 0}, Track{100, 1}, Track{24, 0}, Track{40, 0}, Track{24, 0}, Track{40, 0}, Track{130, 1}, Track{40, 0}}, 4);
+  out.title = regions_1[0];
+  out.speed_summary = regions_1[1];
+  out.speeds = regions_1[2];
+  out.note = regions_1[3];
+  out.update = regions_1[4];
+  out.feedback = regions_1[5];
+  out.debug = regions_1[6];
+  out.diagnostics = regions_1[7];
+  out.back = regions_1[8];
+  return out;
+}
+[[nodiscard]] constexpr SettingsRegions settings_wide(Rect bounds) noexcept {
+  SettingsRegions out;
+  const auto regions_1 = arrange(bounds, Axis::Vertical, std::array{Track{32, 0}, Track{320, 1}, Track{40, 0}}, 4);
+  out.title = regions_1[0];
+  const auto regions_2 = arrange(regions_1[1], Axis::Horizontal, std::array{Track{0, 1}, Track{0, 1}}, 8);
+  const auto regions_3 = arrange(regions_2[0], Axis::Vertical, std::array{Track{40, 0}, Track{100, 1}, Track{24, 0}}, 4);
+  out.speed_summary = regions_3[0];
+  out.speeds = regions_3[1];
+  out.note = regions_3[2];
+  const auto regions_4 = arrange(regions_2[1], Axis::Vertical, std::array{Track{40, 0}, Track{24, 0}, Track{40, 0}, Track{130, 1}}, 4);
+  out.update = regions_4[0];
+  out.feedback = regions_4[1];
+  out.debug = regions_4[2];
+  out.diagnostics = regions_4[3];
+  out.back = regions_1[2];
+  return out;
+}
 } // namespace fl::mobile::generated
