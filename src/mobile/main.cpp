@@ -109,20 +109,27 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe,
   const auto start_journey = [&] {
     selection_intents.publish(JourneyRequested{});
   };
-  const auto request_back = [&] {
-    const auto result = navigation.request_back(log.active(), [&] { log.cancel(); });
-    if (result == BackResult::AtRoot && chaos_game) { start_journey(); return; }
-    if (result != BackResult::Navigated) return;
+  BackBus back_events;
+  const BackIntents back{back_events};
+  BackWiring back_wiring{back_events, navigation, log};
+  auto exit_chaos = back_events.subscribe<BackAtRoot>([&](const auto&) {
+    if (chaos_game) start_journey();
+  });
+  const auto view_changed = [&] {
+    active_game().events.publish(fl::events::SimulationViewPaused{
+        navigation.current() == Screen::Bestiary});
+    log.cancel();
     if (navigation.current() == Screen::Combat) {
       character.inspected = entt::null;
       log.live();
     }
     character.clear_lists();
     story.clear_lists();
+    return configure();
   };
   const auto activate = [&](float x, float y) {
     if (navigation.current() == Screen::Bestiary) {
-      if (bestiary.activate(logical_canvas,x,y)) request_back();
+      if (bestiary.activate(logical_canvas,x,y)) back.publish(BackRequested{});
       return;
     }
     if (navigation.current() == Screen::Combat) {
@@ -212,7 +219,7 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe,
       if (action->kind == ActionKind::PreviousPage) pagination->previous();
       else pagination->next();
       break;
-    case ActionKind::Back: request_back(); break;
+    case ActionKind::Back: back.publish(BackRequested{}); break;
     case ActionKind::ToggleAutoplay:
       game.events.publish(fl::events::SimulationAutoplayToggleRequested{});
       previous=Clock::now();
@@ -223,12 +230,12 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe,
     bool canvas_ready = configure();
     SDL_Event event{};
     while (SDL_PollEvent(&event)) {
-      const auto previous_screen = navigation.current();
+      const auto previous_revision = navigation.lifecycle().revision;
       switch (event.type) {
       case SDL_EVENT_QUIT: running = false; break;
       case SDL_EVENT_KEY_DOWN:
         if (!paused && !event.key.repeat &&
-            (event.key.key == SDLK_ESCAPE || event.key.key == SDLK_AC_BACK)) request_back();
+            (event.key.key == SDLK_ESCAPE || event.key.key == SDLK_AC_BACK)) back.publish(BackRequested{});
         break;
       case SDL_EVENT_WINDOW_RESIZED:
       case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
@@ -280,11 +287,8 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe,
         break;
       default: break;
       }
-      if (previous_screen != navigation.current()) {
-        active_game().events.publish(fl::events::SimulationViewPaused{navigation.current() == Screen::Bestiary});
-        log.cancel();
-        canvas_ready = configure();
-      }
+      if (previous_revision != navigation.lifecycle().revision)
+        canvas_ready = view_changed();
     }
     if (!running) break;
     const auto now = Clock::now();
@@ -296,7 +300,7 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe,
       game.events.publish(fl::events::WallTimeElapsed{frame_seconds});
       game.events.publish(fl::events::RenderPreparationRequested{});
       if (canvas_ready) {
-        const auto before_validation = navigation.current();
+        const auto before_validation = navigation.lifecycle().revision;
         const auto& parties = account.account_data().parties();
         if ((navigation.current() == Screen::Character || navigation.current() == Screen::Equipment || navigation.current() == Screen::Skills) &&
             (selected >= parties.size() || !account.reg().valid(character.inspected) ||
@@ -306,10 +310,8 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe,
         }
         if ((navigation.current() == Screen::Log || navigation.current() == Screen::Towers) && selected >= parties.size())
           navigation.reset();
-        if (before_validation != navigation.current()) {
-          log.cancel();
-          if (!configure()) continue;
-        }
+        if (before_validation != navigation.lifecycle().revision && !view_changed())
+          continue;
         if (navigation.current() == Screen::Bestiary) {
           bestiary.draw(renderer,logical_canvas,battlefield);
         } else if (navigation.current() == Screen::Skills) {

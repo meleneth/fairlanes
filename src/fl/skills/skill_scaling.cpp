@@ -10,7 +10,7 @@
 
 namespace fl::skills {
 namespace {
-bool affinity_matches(entt::registry& reg, entt::entity actor,
+bool affinity_matches(const entt::registry& reg, entt::entity actor,
                       fl::primitives::CombatAffinity affinity) {
   if (affinity == fl::primitives::CombatAffinity::Neutral) return false;
   if (const auto* active = reg.try_get<fl::ecs::components::ActiveCombatAffinity>(actor))
@@ -21,7 +21,7 @@ bool affinity_matches(entt::registry& reg, entt::entity actor,
 }
 } // namespace
 
-SkillScalingResult evaluate_scaling(entt::registry& reg, entt::entity actor,
+SkillScalingResult evaluate_scaling(const entt::registry& reg, entt::entity actor,
                                     const SkillScalingRule& rule, int base,
                                     std::optional<SkillKey> skill) noexcept {
   SkillScalingResult result{.base = base};

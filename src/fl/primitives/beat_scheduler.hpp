@@ -14,24 +14,26 @@ public:
       : clock_(clock), beat_(std::move(beat)) {}
   void elapsed(double seconds) {
     if (suspended_ || view_paused_ || !autoplay_ || !std::isfinite(seconds) || seconds < 0.0) return;
-    pending_ += seconds;
-    const double interval = 1.0 / clock_.effective_beats_per_wall_second();
-    for (int i = 0; i < kMaxBeatsPerInput && pending_ >= interval; ++i) {
+    pending_beats_ += static_cast<long double>(seconds) * clock_.effective_beats_per_wall_second();
+    // Wall-time inputs are doubles, so equivalent partitions may differ by
+    // rounding at a beat boundary. Retain the fractional carry between inputs.
+    constexpr long double boundary_tolerance = 1e-12L;
+    for (int i = 0; i < kMaxBeatsPerInput && pending_beats_ >= 1 - boundary_tolerance; ++i) {
+      pending_beats_ -= 1;
       beat_();
-      pending_ -= interval;
     }
   }
   void view_paused(bool paused) noexcept { view_paused_ = paused; }
   void toggle_autoplay() noexcept { autoplay_ = !autoplay_; reset(); }
   [[nodiscard]] bool autoplay() const noexcept { return autoplay_; }
-  void reset() noexcept { pending_ = 0.0; }
+  void reset() noexcept { pending_beats_ = 0; }
   void suspend() noexcept { suspended_ = true; reset(); }
   void resume() noexcept { suspended_ = false; reset(); }
 private:
   static constexpr int kMaxBeatsPerInput = 32;
   const WorldClock& clock_;
   std::function<void()> beat_;
-  double pending_{};
+  long double pending_beats_{};
   bool suspended_{};
   bool view_paused_{};
   bool autoplay_{true};

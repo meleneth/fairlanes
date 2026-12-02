@@ -41,7 +41,7 @@ struct SkillScalingResult {
   int total{0};
 };
 
-SkillScalingResult evaluate_scaling(entt::registry& reg, entt::entity actor,
+SkillScalingResult evaluate_scaling(const entt::registry& reg, entt::entity actor,
                                     const SkillScalingRule& rule, int base,
                                     std::optional<SkillKey> skill = std::nullopt) noexcept;
 std::string describe_scaling(const SkillScalingRule& rule);

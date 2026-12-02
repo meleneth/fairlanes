@@ -3,6 +3,8 @@
 #include <type_traits>
 #include <cstdint>
 #include "layout.hpp"
+#include "fl/events/event_capability.hpp"
+#include "sr/variant_bus.hpp"
 
 namespace fl::mobile {
 namespace navigation {
@@ -103,6 +105,8 @@ struct Table {
   }
 };
 }
+struct BackRequested {};
+struct BackAtRoot {};
 enum class BackResult { CancelledGesture, Navigated, AtRoot };
 class Navigation {
 public:
@@ -143,5 +147,21 @@ public:
 private:
   navigation::Lifecycle lifecycle_;
   boost::sml::sm<navigation::Table> machine_;
+};
+using BackBus = seerin::VariantBus<std::variant<BackRequested, BackAtRoot>>;
+using BackIntents = fl::events::EventPublisher<BackBus, BackRequested>;
+
+class BackWiring {
+public:
+  template<class Gesture>
+  BackWiring(BackBus& bus, Navigation& navigation, Gesture& gesture)
+      : request_(bus.subscribe<BackRequested>([&bus, &navigation, &gesture](const auto&) {
+          if (navigation.request_back(gesture.active(), [&gesture] { gesture.cancel(); }) ==
+              BackResult::AtRoot)
+            bus.emit(BackAtRoot{});
+        })) {}
+
+private:
+  BackBus::Subscription<BackRequested> request_;
 };
 } // namespace fl::mobile

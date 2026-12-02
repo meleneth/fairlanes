@@ -73,3 +73,31 @@ TEST_CASE("Party intent and outcome capabilities use production listeners",
   intents.publish(EquipmentEquipRequested{hero, fl::loot::EquipmentSlot::mainhand, entt::null});
   CHECK(replies == 1);
 }
+
+TEST_CASE("Wall-time partition and overdrive preserve production combat at equal beats",
+          "[clock][events][architecture]") {
+  fl::GrandCentral coarse{1, 1, 1, false, false, 42};
+  fl::GrandCentral fine{1, 1, 1, false, false, 42};
+  coarse.innervate_event_system(false);
+  fine.innervate_event_system(false);
+  const SessionIntents coarse_input{coarse.session_bus()};
+  const SessionIntents fine_input{fine.session_bus()};
+  fine_input.publish(SimulationRateRequested{4});
+  coarse_input.publish(WallTimeElapsed{24.0});
+  for (int i = 0; i < 600; ++i)
+    fine_input.publish(WallTimeElapsed{0.01});
+  for (int i = 0; i < 100; ++i)
+    coarse_input.publish(WallTimeElapsed{0.0});
+  CHECK(coarse.world_clock().elapsed_beats() ==
+        24 * fl::primitives::WorldClock::kBeatsPerSecond);
+  CHECK(coarse.world_clock().elapsed_beats() == fine.world_clock().elapsed_beats());
+
+  const auto a = coarse.account_context(0);
+  const auto b = fine.account_context(0);
+  const auto& a_log = a.account_data().party(0).log().entries();
+  const auto& b_log = b.account_data().party(0).log().entries();
+  REQUIRE_FALSE(a_log.empty());
+  REQUIRE(a_log.size() == b_log.size());
+  for (std::size_t i = 0; i < a_log.size(); ++i)
+    CHECK(a_log[i].text == b_log[i].text);
+}

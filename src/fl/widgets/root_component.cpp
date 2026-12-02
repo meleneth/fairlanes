@@ -271,7 +271,15 @@ ftxui::Component RootComponent::make_keybind_help_overlay() {
   return keybind_help_;
 }
 ftxui::Component RootComponent::make_character_management_overlay() {
-  character_management_ = ftxui::Make<CharacterOverlay>(ctx_, commands_.party_index());
+  const auto index = commands_.party_index();
+  auto& account = ctx_.account_data();
+  fl::presentation::PartyInteraction events;
+  if (index < account.parties().size()) {
+    auto& bus = account.party(index).party_bus();
+    events = {fl::presentation::PartyIntents{bus}, fl::presentation::PartyOutcomes{bus}};
+  }
+  character_management_ = ftxui::Make<CharacterOverlay>(
+      fl::context::AccountReadCtx{ctx_.reg(), account}, index, events);
   return character_management_;
 }
 

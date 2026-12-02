@@ -139,3 +139,32 @@ TEST_CASE("SML visitation exposes the current compile-time screen identity") {
   REQUIRE(nav.back());
   check(Screen::Village);
 }
+
+TEST_CASE("Native back intents cancel a gesture before navigating or resolving at root",
+          "[mobile][navigation][events]") {
+  using namespace fl::mobile;
+  struct Gesture {
+    bool held{true};
+    bool active() const { return held; }
+    void cancel() { held = false; }
+  } gesture;
+  Navigation navigation;
+  BackBus bus;
+  const BackIntents back{bus};
+  int root_count = 0;
+  auto root = bus.subscribe<BackAtRoot>([&](const auto&) { ++root_count; });
+  REQUIRE(navigation.open<Screen::Character>());
+  {
+    BackWiring wiring{bus, navigation, gesture};
+    back.publish(BackRequested{});
+    CHECK_FALSE(gesture.active());
+    CHECK(navigation.current() == Screen::Character);
+    back.publish(BackRequested{});
+    CHECK(navigation.current() == Screen::Combat);
+    CHECK(root_count == 0);
+    back.publish(BackRequested{});
+    CHECK(root_count == 1);
+  }
+  back.publish(BackRequested{});
+  CHECK(root_count == 1);
+}

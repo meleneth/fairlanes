@@ -21,7 +21,7 @@
 
 namespace fl::mobile {
 namespace {
-void combatant(SDL_Renderer* renderer, entt::registry& registry,
+void combatant(SDL_Renderer* renderer, const entt::registry& registry,
                entt::entity entity, Rect bounds, bool hostile) {
   if (!registry.valid(entity)) return;
   const auto* stats = registry.try_get<fl::ecs::components::Stats>(entity);

@@ -20,6 +20,13 @@ struct Cancel {};
 struct Elapsed {};
 struct Die {};
 struct Revive {};
+struct Timing {
+  std::uint64_t event_beat{};
+  std::uint64_t entered{};
+};
+struct StampEntry {
+  void operator()(Timing& timing) const { timing.entered = timing.event_beat; }
+};
 struct Table {
   auto operator()() const {
     using namespace boost::sml;
@@ -35,7 +42,12 @@ struct Table {
       state<Windup> + event<Die> = state<Dead>,
       state<Strike> + event<Die> = state<Dead>,
       state<Recovery> + event<Die> = state<Dead>,
-      state<Dead> + event<Revive> = state<Idle>
+      state<Dead> + event<Revive> = state<Idle>,
+      state<Idle> + on_entry<_> / StampEntry{},
+      state<Windup> + on_entry<_> / StampEntry{},
+      state<Strike> + on_entry<_> / StampEntry{},
+      state<Recovery> + on_entry<_> / StampEntry{},
+      state<Dead> + on_entry<_> / StampEntry{}
     );
   }
 };
@@ -45,16 +57,17 @@ struct CombatPose { float lift{}, forward{}, swing{}, collapse{}; bool operator=
 class CombatAnimationTimeline {
   using Beat=std::uint64_t;
   struct Actor {
-    boost::sml::sm<pose::Table> machine;
-    Beat entered{};
+    pose::Timing timing;
+    boost::sml::sm<pose::Table> machine{timing};
     fl::skills::SkillVisualArchetype archetype{fl::skills::SkillVisualArchetype::Impact};
     template<class S> bool is() const { return machine.is(boost::sml::state<S>); }
     template<class E> void send(E event,Beat beat) {
-      if(machine.process_event(event)) entered=beat;
+      timing.event_beat = beat;
+      machine.process_event(event);
     }
     void advance(Beat now) {
-      if(is<pose::Strike>() && now>=entered+2) send(pose::Elapsed{},entered+2);
-      if(is<pose::Recovery>() && now>=entered+4) send(pose::Elapsed{},entered+4);
+      if(is<pose::Strike>() && now>=timing.entered+2) send(pose::Elapsed{},timing.entered+2);
+      if(is<pose::Recovery>() && now>=timing.entered+4) send(pose::Elapsed{},timing.entered+4);
     }
   };
   std::map<entt::entity,std::unique_ptr<Actor>> actors_;
@@ -110,7 +123,7 @@ public:
     const auto it=actors_.find(id);
     if(it==actors_.end()) return {};
     const auto& a=*it->second;
-    const float age=static_cast<float>(now_-a.entered);
+    const float age=static_cast<float>(now_-a.timing.entered);
     using A=fl::skills::SkillVisualArchetype;
     const auto performance=[&](float p,bool windup) -> CombatPose {
       switch(a.archetype) {

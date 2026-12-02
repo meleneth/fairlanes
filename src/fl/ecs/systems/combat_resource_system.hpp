@@ -21,7 +21,7 @@ struct SkillResourceEligibility {
 
 class CombatResourceSystem {
 public:
-  static SkillResourceEligibility eligibility(entt::registry& reg, entt::entity actor,
+  static SkillResourceEligibility eligibility(const entt::registry& reg, entt::entity actor,
                                               fl::skills::SkillKey skill);
   static bool begin_skill(fl::context::EncounterCtx& ctx, entt::entity actor,
                           fl::skills::SkillKey skill);

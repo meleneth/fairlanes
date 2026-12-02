@@ -13,7 +13,6 @@
 #include "fl/ecs/components/timed_buffs.hpp"
 #include "fl/ecs/components/party_member.hpp"
 #include "fl/ecs/components/track_xp.hpp"
-#include "fl/ecs/systems/change_combat_affinity.hpp"
 #include "fl/ecs/systems/effective_combat_stats.hpp"
 #include "fl/ecs/systems/combat_resource_system.hpp"
 #include "fl/loot/equipment_slot.hpp"
@@ -28,8 +27,26 @@
 
 namespace fl::widgets {
 
-CharacterOverlay::CharacterOverlay(fl::context::AccountCtx ctx, std::size_t party_index)
-    : ctx_(std::move(ctx)), party_index_(party_index) {}
+CharacterOverlay::CharacterOverlay(fl::context::AccountReadCtx ctx, std::size_t party_index,
+                                   fl::presentation::PartyInteraction events)
+    : ctx_(ctx), party_index_(party_index), intents_(events.intents),
+      affinity_outcome_(events.outcomes.subscribe<fl::events::CombatAffinityResolved>(
+          [this](const auto& result) {
+            const auto& members = ctx_.account_data().party(party_index_).members();
+            if (member_index_ >= members.size() || result.member != members[member_index_].member_id())
+              return;
+            using Outcome = fl::events::CombatAffinityOutcome;
+            switch (result.outcome) {
+            case Outcome::Changed:
+              message_ = "Affinity changed; compatible inventory was reevaluated.";
+              break;
+            case Outcome::NotInTown:
+              message_ = "Town only: affinity cannot change during an active encounter or raid.";
+              break;
+            case Outcome::Unchanged: message_ = "That affinity is already active."; break;
+            case Outcome::NotAMember: message_ = "Affinity change is unavailable for this character."; break;
+            }
+          })) {}
 
 bool CharacterOverlay::OnEvent(ftxui::Event event) {
   auto& parties = ctx_.account_data().parties();
@@ -52,16 +69,9 @@ bool CharacterOverlay::OnEvent(ftxui::Event event) {
     affinity = fl::primitives::CombatAffinity::Plate;
   else
     return true;
+  member_index_ = std::min(member_index_, party.members().size() - 1);
   const auto member = party.members()[member_index_].member_id();
-  const auto result =
-      fl::ecs::systems::ChangeCombatAffinity::commit(party.party_ctx(), member, affinity);
-  message_ = result == fl::ecs::systems::AffinityChangeResult::Changed
-                 ? "Affinity changed; compatible inventory was reevaluated."
-             : result == fl::ecs::systems::AffinityChangeResult::NotInTown
-                 ? "Town only: affinity cannot change during an active encounter or raid."
-             : result == fl::ecs::systems::AffinityChangeResult::Unchanged
-                 ? "That affinity is already active."
-                 : "Affinity change is unavailable for this character.";
+  intents_.publish(fl::events::CombatAffinityRequested{member, affinity});
   return true;
 }
 

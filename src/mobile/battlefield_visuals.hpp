@@ -38,7 +38,7 @@ struct BattlefieldVisual {
   std::vector<BattlefieldStatusLabel> statuses;
   bool operator==(const BattlefieldVisual&) const = default;
 };
-inline BattlefieldVisual battlefield_visual(entt::registry& reg,entt::entity entity,
+inline BattlefieldVisual battlefield_visual(const entt::registry& reg,entt::entity entity,
     seerin::uWu now) {
   using namespace fl::ecs::components;
   BattlefieldVisual result;

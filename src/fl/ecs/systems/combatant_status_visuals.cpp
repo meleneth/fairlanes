@@ -73,7 +73,7 @@ bool is_custom_underlay_status(const CombatStatusEffect& effect) {
   return effect.kind == CombatStatusKind::Haste && effect.name == "Starfire Drift";
 }
 
-bool has_active_observe(entt::registry& reg, entt::entity entity) {
+bool has_active_observe(const entt::registry& reg, entt::entity entity) {
   return reg.all_of<fl::ecs::components::Observing>(entity);
 }
 
@@ -129,7 +129,7 @@ void append_shared_status_visuals(std::vector<CombatantStatusVisual>& out,
   }
 }
 
-void append_existing_underlays(std::vector<CombatantStatusVisual>& out, entt::registry& reg,
+void append_existing_underlays(std::vector<CombatantStatusVisual>& out, const entt::registry& reg,
                                entt::entity entity) {
   const auto* underlays = reg.try_get<fl::ecs::components::CombatantUnderlayDecals>(entity);
   if (underlays == nullptr) {
@@ -166,7 +166,7 @@ void sort_visuals(std::vector<CombatantStatusVisual>& visuals) {
 
 } // namespace
 
-std::vector<CombatantStatusVisual> combatant_status_visuals(entt::registry& reg,
+std::vector<CombatantStatusVisual> combatant_status_visuals(const entt::registry& reg,
                                                             entt::entity entity) {
   std::vector<CombatantStatusVisual> visuals;
   if (!reg.valid(entity)) {
@@ -201,7 +201,7 @@ std::vector<CombatantStatusVisual> combatant_status_visuals(entt::registry& reg,
   return visuals;
 }
 
-std::vector<CombatantStatusVisual> combatant_status_visuals_for(entt::registry& reg,
+std::vector<CombatantStatusVisual> combatant_status_visuals_for(const entt::registry& reg,
                                                                 entt::entity entity,
                                                                 CombatantVisualLayer layer,
                                                                 CombatantVisualRegion region) {

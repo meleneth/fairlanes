@@ -119,20 +119,6 @@ int max_visible_for(const BattleRenderBudget& budget) noexcept {
   return 1;
 }
 
-std::chrono::steady_clock::time_point
-looped_start_time(std::chrono::steady_clock::time_point origin,
-                  std::chrono::milliseconds duration) {
-  const auto now = std::chrono::steady_clock::now();
-  if (duration.count() <= 0) {
-    return now;
-  }
-
-  const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(now - origin);
-  const auto duration_count = duration.count();
-  const auto elapsed_count = elapsed.count();
-  const auto looped = ((elapsed_count % duration_count) + duration_count) % duration_count;
-  return now - std::chrono::milliseconds{looped};
-}
 
 ftxui::Element label_row(const EffectGalleryLabels& labels,
                          const EffectGalleryBackgroundLabels& background_labels,
@@ -383,7 +369,12 @@ void EffectGalleryView::apply_selected_effect_to_samples() {
   using namespace fl::ecs::components;
 
   const auto duration = std::chrono::milliseconds{kGalleryFrameMilliseconds};
-  const auto started_at = looped_start_time(animation_started_at_, duration);
+  const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
+      std::chrono::steady_clock::now() - animation_started_at_);
+  const auto phase = elapsed.count() % duration.count();
+  auto& clock = registry_.ctx().contains<DecalClock>() ? registry_.ctx().get<DecalClock>()
+                                                      : registry_.ctx().emplace<DecalClock>();
+  clock.now = seerin::uWu{phase * seerin::UWU_PER_BEAT.v * seerin::BEATS_PER_SEC / 1000};
   const auto kind = effect_kind_at(state_.current_effect_index);
 
   for (std::size_t i = 0; i < samples_.size(); ++i) {
@@ -397,7 +388,7 @@ void EffectGalleryView::apply_selected_effect_to_samples() {
     config.hitpoints = 42 + static_cast<int>(i) * 7;
 
     CombatantDecals decals;
-    decals.effects.emplace_back(seerin::uWu{0}, started_at, duration, kind, config, 2);
+    decals.effects.emplace_back(seerin::uWu{0}, seerin::uWu{0}, duration, kind, config, 2);
     registry_.emplace_or_replace<CombatantDecals>(entity, std::move(decals));
   }
 }

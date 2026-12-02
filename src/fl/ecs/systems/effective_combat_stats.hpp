@@ -22,7 +22,7 @@ struct EffectiveCombatStats {
   int atb_charge_rate_percent{100};
 };
 
-inline EffectiveCombatStats effective_combat_stats(entt::registry& reg, entt::entity actor) {
+inline EffectiveCombatStats effective_combat_stats(const entt::registry& reg, entt::entity actor) {
   const auto& base = reg.get<fl::ecs::components::Stats>(actor);
   EffectiveCombatStats result{base.attack_, base.armor_, base.max_hp_, base.resistances_, 100};
   if (const auto* buffs = reg.try_get<fl::ecs::components::TimedBuffs>(actor)) {

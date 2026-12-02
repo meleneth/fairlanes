@@ -12,7 +12,7 @@
 
 namespace fl::ecs::systems {
 
-SkillResourceEligibility CombatResourceSystem::eligibility(entt::registry& reg,
+SkillResourceEligibility CombatResourceSystem::eligibility(const entt::registry& reg,
                                                             entt::entity actor,
                                                             fl::skills::SkillKey skill) {
   const auto& policy = fl::skills::definition(skill).resources;
