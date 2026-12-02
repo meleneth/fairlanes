@@ -70,21 +70,21 @@ void sample_battlefield_decal(const BattlefieldDecal& decal,EffectPoint anchor,E
       const float age=passed/0.85F;
       const float cooling=std::exp(-1.35F*age)*(1-age);
       const float phase=static_cast<float>(i)*2.39996F;
-      const float height=(0.8F+1.9F*cooling)*(0.8F+0.2F*std::sin(phase+p*24));
+      const float effect_height=(0.8F+1.9F*cooling)*(0.8F+0.2F*std::sin(phase+p*24));
       const float x=(u-0.5F)*2.6F;
       for(int j=0;j<layers;++j) {
         const float v=static_cast<float>(j)/static_cast<float>(layers-1);
-        const float y=height*v;
+        const float y=effect_height*v;
         const float curl=0.18F*v*std::sin(phase+v*7+p*20);
-        const float width=(0.29F-0.20F*v)*std::sqrt(cooling);
+        const float flame_width=(0.29F-0.20F*v)*std::sqrt(cooling);
         const auto rgb=heat_color(std::clamp(age+v*0.13F,0.0F,1.0F));
         for(float side:{-1.0F,1.0F})
           particle(x+curl,y,side*(0.58F+0.16F*std::sin(phase+v*3)),
-            {width,0.16F+0.32F*cooling*(1-v),width},rgb);
+            {flame_width,0.16F+0.32F*cooling*(1-v),flame_width},rgb);
       }
       if(age>0.25F) {
         const float ember=std::sin(phase+p*13);
-        particle(x+0.27F*ember,height+0.55F*age,0.65F,
+        particle(x+0.27F*ember,effect_height+0.55F*age,0.65F,
           {0.07F*cooling+0.025F,0.12F*cooling+0.03F,0.06F},heat_color(age));
       }
     }
@@ -175,16 +175,16 @@ void sample_battlefield_decal(const BattlefieldDecal& decal,EffectPoint anchor,E
     const float u=static_cast<float>(i)/static_cast<float>(style.count);
     const float a=2.0F*std::numbers::pi_v<float>*u;
     float radius=style.radius*(0.15F+0.85F*p);
-    float height=0.55F+style.lift*p;
+    float effect_height=0.55F+style.lift*p;
     EffectPoint size{0.16F*fade+0.035F,0.16F*fade+0.035F,0.16F*fade+0.035F};
     switch(style.shape) {
-    case EffectShape::Spark: height+=0.25F*std::sin(a*3.0F); break;
-    case EffectShape::Ring: height=0.15F+style.lift*p; break;
-    case EffectShape::Pillar: radius*=0.7F; height+=0.3F*std::sin(a); size[1]*=4.5F; break;
-    case EffectShape::Arc: height+=0.5F*std::sin(a); size[0]*=2.5F; break;
+    case EffectShape::Spark: effect_height+=0.25F*std::sin(a*3.0F); break;
+    case EffectShape::Ring: effect_height=0.15F+style.lift*p; break;
+    case EffectShape::Pillar: radius*=0.7F; effect_height+=0.3F*std::sin(a); size[1]*=4.5F; break;
+    case EffectShape::Arc: effect_height+=0.5F*std::sin(a); size[0]*=2.5F; break;
     case EffectShape::Cloud: radius*=0.8F; size={0.16F*fade+0.04F,0.12F*fade+0.04F,0.16F*fade+0.04F}; break;
     }
-    emit(EffectPoint{anchor[0]+radius*std::cos(a),anchor[1]+height,anchor[2]+radius*std::sin(a)},size,tint);
+    emit(EffectPoint{anchor[0]+radius*std::cos(a),anchor[1]+effect_height,anchor[2]+radius*std::sin(a)},size,tint);
   }
 }
 } // namespace fl::mobile
