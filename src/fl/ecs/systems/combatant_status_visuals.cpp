@@ -29,7 +29,7 @@ constexpr int kExistingUnderlayPriority = 300;
 
 DecalEffect persistent_decal(DecalAnimationKind kind) {
   return DecalEffect{seerin::uWu{std::numeric_limits<int64_t>::max()},
-                     DecalEffect::Clock::time_point{}, std::chrono::milliseconds{2000}, kind};
+                     seerin::uWu{}, std::chrono::milliseconds{2000}, kind};
 }
 
 CombatantStatusVisual status_row(std::string label, fl::presentation::RgbColor color, int priority,
