@@ -169,11 +169,11 @@ class BattlefieldScene {
           +horizon[axis]*(layer==0 ? 0.14F : 0.0F);
       for(int i=-12;i<12;++i) {
         const float x=static_cast<float>(i)*8.0F;
-        const auto height=[&](float p) {
+        const auto ridge_height=[&](float p) {
           return 2.0F+2.2F*std::sin(p*0.17F+static_cast<float>(layer))
             +1.5F*std::sin(p*0.43F+2.0F*static_cast<float>(layer));
         };
-        backdrop_quad({x,-18,z},{x+8,-18,z},{x+8,height(x+8),z},{x,height(x),z},shade,shade);
+        backdrop_quad({x,-18,z},{x+8,-18,z},{x+8,ridge_height(x+8),z},{x,ridge_height(x),z},shade,shade);
       }
     }
     // Continuous ground fades into the distant silhouettes, instead of a
