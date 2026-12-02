@@ -9,12 +9,10 @@ struct GpuProbeResult {
   std::string detail;
 };
 
-// Startup only: the GPU owns the swapchain exclusively until this returns.
-// The normal SDL renderer is created afterwards, including on probe failure.
-inline GpuProbeResult probe_gpu(SDL_Window* window) {
+inline SDL_GPUDevice* create_mobile_gpu_device() {
   // The MVP does not require these optional Vulkan capabilities.
   const auto properties = SDL_CreateProperties();
-  if (!properties) return {"GPU: properties failed", SDL_GetError()};
+  if (!properties) return nullptr;
   const bool configured =
       SDL_SetStringProperty(properties, SDL_PROP_GPU_DEVICE_CREATE_NAME_STRING, "vulkan") &&
       SDL_SetBooleanProperty(properties, SDL_PROP_GPU_DEVICE_CREATE_SHADERS_SPIRV_BOOLEAN, true) &&
@@ -26,12 +24,21 @@ inline GpuProbeResult probe_gpu(SDL_Window* window) {
   if (!configured) {
     const std::string detail = SDL_GetError();
     SDL_DestroyProperties(properties);
-    return {"GPU: properties failed", detail};
+    SDL_SetError("%s", detail.c_str());
+    return nullptr;
   }
   auto* device = SDL_CreateGPUDeviceWithProperties(properties);
   const std::string device_error = device ? "" : SDL_GetError();
   SDL_DestroyProperties(properties);
-  if (!device) return {"GPU: device failed", device_error};
+  if (!device) SDL_SetError("%s", device_error.c_str());
+  return device;
+}
+
+// Startup only: the GPU owns the swapchain exclusively until this returns.
+// The normal SDL renderer is created afterwards, including on probe failure.
+inline GpuProbeResult probe_gpu(SDL_Window* window) {
+  auto* device = create_mobile_gpu_device();
+  if (!device) return {"GPU: device failed", SDL_GetError()};
   GpuProbeResult result{"GPU: device ready", SDL_GetGPUDeviceDriver(device)};
   if (!SDL_ClaimWindowForGPUDevice(device, window)) {
     result = {"GPU: claim failed", SDL_GetError()};

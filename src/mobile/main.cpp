@@ -30,6 +30,7 @@
 #include "viewport.hpp"
 #include "viewport_debug.hpp"
 #include "gpu_probe.hpp"
+#include "battlefield_scene.hpp"
 #include "component_registry.hpp"
 
 namespace {
@@ -45,6 +46,7 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe) {
   bool paused = false;
   std::size_t selected = 0;
   Navigation navigation;
+  BattlefieldScene battlefield;
   Rect logical_canvas{0, 0, static_cast<float>(width), static_cast<float>(height)};
   auto combat_layout = compose_combat(logical_canvas);
   auto management_layout = compose_management(logical_canvas);
@@ -275,6 +277,13 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe) {
           draw_combat(renderer, account, selected, game.world_clock().elapsed_beats(),
                       game.objectives() && game.objectives()->autoplay_enabled(),
                       game.world_clock().beat_rate_multiplier(), combat_layout);
+        if (navigation.current() == Screen::Combat) {
+          const auto region = combat_layout.log;
+          if (battlefield.draw(renderer, region))
+            label(renderer, region.x + 4, region.y + 4, "3D preview / tap for log");
+          else if (!battlefield.error().empty())
+            label(renderer, region.x + 4, region.y + 4, "3D unavailable / tap for log");
+        }
         viewport_debug.draw(renderer, navigation.current(), logical_canvas, settings_layout);
         SDL_RenderPresent(renderer);
       }
@@ -300,7 +309,14 @@ int main(int, char**) {
   }
   const auto gpu_probe = fl::mobile::probe_gpu(window);
   SDL_Log("Fairlanes %s: %s", gpu_probe.status.c_str(), gpu_probe.detail.c_str());
-  auto* renderer = SDL_CreateRenderer(window, nullptr);
+  auto* device = fl::mobile::create_mobile_gpu_device();
+  auto* renderer = device ? SDL_CreateGPURenderer(device, window) : nullptr;
+  if (!renderer) {
+    SDL_Log("GPU renderer unavailable: %s", SDL_GetError());
+    if (device) SDL_DestroyGPUDevice(device);
+    device = nullptr;
+    renderer = SDL_CreateRenderer(window, nullptr);
+  }
   if (!renderer) {
     SDL_Log("Create renderer after GPU probe: %s", SDL_GetError());
     SDL_DestroyWindow(window);
@@ -312,6 +328,7 @@ int main(int, char**) {
   catch (const std::exception& error) { SDL_Log("Fairlanes: %s", error.what()); }
   catch (...) { SDL_Log("Fairlanes: unknown exception"); }
   SDL_DestroyRenderer(renderer);
+  if (device) SDL_DestroyGPUDevice(device);
   SDL_DestroyWindow(window);
   SDL_Quit();
   return status;

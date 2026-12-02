@@ -6,7 +6,7 @@ ENV ANDROID_SDK_ROOT=/opt/android-sdk
 ENV JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
 ENV PATH=/opt/android-sdk/cmdline-tools/latest/bin:/opt/android-sdk/platform-tools:$PATH
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    openjdk-21-jdk-headless ca-certificates curl unzip git ruby build-essential ninja-build cmake pkg-config \
+    openjdk-21-jdk-headless ca-certificates curl unzip git ruby build-essential ninja-build cmake pkg-config glslang-tools \
     && rm -rf /var/lib/apt/lists/*
 RUN mkdir -p "$ANDROID_HOME/cmdline-tools" \
     && curl -fsSL "https://dl.google.com/android/repository/commandlinetools-linux-${ANDROID_TOOLS_VERSION}_latest.zip" -o /tmp/tools.zip \

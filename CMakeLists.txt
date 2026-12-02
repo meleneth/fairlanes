@@ -928,6 +928,19 @@ if(ANDROID OR FAIRLANES_BUILD_SDL)
   else()
     add_executable(fairlanes_mobile src/mobile/main.cpp src/mobile/combat_view.cpp src/mobile/character_view.cpp src/mobile/equipment_view.cpp src/mobile/tower_view.cpp src/mobile/log_view.cpp src/mobile/progression_view.cpp)
   endif()
+  find_program(FAIRLANES_GLSLANG glslangValidator REQUIRED)
+  set(scene_shader_dir "${CMAKE_CURRENT_BINARY_DIR}/mobile_shaders")
+  file(MAKE_DIRECTORY "${scene_shader_dir}")
+  foreach(stage vert frag)
+    add_custom_command(
+      OUTPUT "${scene_shader_dir}/battlefield_${stage}.hpp"
+      COMMAND "${FAIRLANES_GLSLANG}" -V "${CMAKE_CURRENT_SOURCE_DIR}/src/mobile/shaders/battlefield.${stage}" -o "${scene_shader_dir}/battlefield.${stage}.spv"
+      COMMAND "${CMAKE_COMMAND}" -DINPUT=${scene_shader_dir}/battlefield.${stage}.spv -DOUTPUT=${scene_shader_dir}/battlefield_${stage}.hpp -DNAME=battlefield_${stage} -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_shader.cmake"
+      DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/mobile/shaders/battlefield.${stage}" "${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_shader.cmake"
+      VERBATIM)
+    target_sources(fairlanes_mobile PRIVATE "${scene_shader_dir}/battlefield_${stage}.hpp")
+  endforeach()
+  target_include_directories(fairlanes_mobile PRIVATE "${scene_shader_dir}")
   add_dependencies(fairlanes_mobile fairlanes_content_check)
   if(TARGET fairlanes_mobile_layout_check)
     add_dependencies(fairlanes_mobile fairlanes_mobile_layout_check)
