@@ -20,7 +20,7 @@ using fl::ecs::components::CombatStatusEffect;
 using fl::ecs::components::CombatStatuses;
 using fl::ecs::components::CombatStatusKind;
 using fl::ecs::components::DecalEffect;
-using fl::widgets::effects::DecalAnimationKind;
+using fl::presentation::DecalAnimationKind;
 
 constexpr int kLegacyStatusPriority = 100;
 constexpr int kObserveUnderlayPriority = 150;
@@ -142,7 +142,7 @@ void append_existing_underlays(std::vector<CombatantStatusVisual>& out, entt::re
     visual.layer = CombatantVisualLayer::Underlay;
     visual.region = CombatantVisualRegion::WholeCombatant;
     visual.priority = kExistingUnderlayPriority + index;
-    visual.label = std::string{fl::widgets::effects::name(effect.animation_kind)};
+    visual.label = std::string{fl::presentation::name(effect.animation_kind)};
     visual.decal = effect;
     out.push_back(std::move(visual));
     ++index;

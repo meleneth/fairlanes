@@ -1,5 +1,5 @@
 #pragma once
-#include "fl/widgets/effects/decal_animation_kind.hpp"
+#include "fl/presentation/decal_animation_kind.hpp"
 
 #include <array>
 #include <cstdint>
@@ -10,7 +10,7 @@
 #include "fl/presentation/rgb_color.hpp"
 
 
-namespace fl::widgets::effects {
+namespace fl::presentation {
 
 inline constexpr std::array<DecalAnimationKind, 23> kAvailableDecalAnimationKinds{
     DecalAnimationKind::FlameWave,  DecalAnimationKind::Shock,
@@ -72,4 +72,4 @@ struct DecalConfig {
   return "Unknown";
 }
 
-} // namespace fl::widgets::effects
+} // namespace fl::presentation

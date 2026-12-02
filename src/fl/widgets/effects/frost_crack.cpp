@@ -38,12 +38,12 @@ struct FrostCrack::Impl {
 
   int width = 0;
   int height = 0;
-  DecalConfig config;
+  fl::presentation::DecalConfig config;
   std::vector<CrackPoint> cracks;
   std::vector<Frost> frost;
 };
 
-FrostCrack::FrostCrack(int width, int height, DecalConfig config) {
+FrostCrack::FrostCrack(int width, int height, fl::presentation::DecalConfig config) {
   auto impl = std::make_shared<Impl>();
   impl->width = width;
   impl->height = height;
@@ -124,8 +124,8 @@ std::string_view FrostCrack::name() const {
   return "FrostCrack";
 }
 
-DecalAnimationKind FrostCrack::kind() const {
-  return DecalAnimationKind::FrostCrack;
+fl::presentation::DecalAnimationKind FrostCrack::kind() const {
+  return fl::presentation::DecalAnimationKind::FrostCrack;
 }
 
 } // namespace fl::widgets::effects

@@ -38,18 +38,18 @@ struct DecalEffect {
   seerin::uWu expires_at{};
   Clock::time_point started_at = Clock::now();
   std::chrono::milliseconds duration{1000};
-  fl::widgets::effects::DecalAnimationKind animation_kind{
-      fl::widgets::effects::DecalAnimationKind::FlameWave};
-  fl::widgets::effects::DecalConfig config{};
+  fl::presentation::DecalAnimationKind animation_kind{
+      fl::presentation::DecalAnimationKind::FlameWave};
+  fl::presentation::DecalConfig config{};
   int extra_height = 0;
 
   DecalEffect() = default;
 
   DecalEffect(seerin::uWu expires, Clock::time_point started,
               std::chrono::milliseconds effect_duration,
-              fl::widgets::effects::DecalAnimationKind kind =
-                  fl::widgets::effects::DecalAnimationKind::FlameWave,
-              fl::widgets::effects::DecalConfig effect_config = {}, int overscan_lines = 0)
+              fl::presentation::DecalAnimationKind kind =
+                  fl::presentation::DecalAnimationKind::FlameWave,
+              fl::presentation::DecalConfig effect_config = {}, int overscan_lines = 0)
       : expires_at(expires), started_at(started), duration(effect_duration), animation_kind(kind),
         config(std::move(effect_config)), extra_height(overscan_lines) {}
 

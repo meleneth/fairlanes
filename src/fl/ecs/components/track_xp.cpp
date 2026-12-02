@@ -6,7 +6,7 @@
 #include "fl/ecs/components/stats.hpp"
 #include "fl/events/party_bus.hpp"
 #include "fl/primitives/member_data.hpp"
-#include "fl/widgets/fancy_log.hpp"
+#include "fl/presentation/combat_log.hpp"
 #include "track_xp.hpp"
 
 namespace fl::ecs::components {

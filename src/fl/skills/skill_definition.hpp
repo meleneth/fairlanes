@@ -8,7 +8,7 @@
 #include "fl/ecs/components/combat_status_kind.hpp"
 #include "fl/skills/skill.hpp"
 #include "fl/skills/skill_scaling.hpp"
-#include "fl/widgets/effects/decal_animation_kind.hpp"
+#include "fl/presentation/decal_animation_kind.hpp"
 
 namespace fl::skills {
 
@@ -34,7 +34,7 @@ struct SkillDefinition {
   int learn_chance_percent;
   int flee_success_percent;
   SkillExecutionKind execution;
-  std::optional<fl::widgets::effects::DecalAnimationKind> decal_animation;
+  std::optional<fl::presentation::DecalAnimationKind> decal_animation;
   std::string_view description;
   std::optional<fl::ecs::components::CombatStatusKind> consumes_status{};
   int effect_damage{0};

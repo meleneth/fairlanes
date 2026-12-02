@@ -55,7 +55,7 @@ std::string_view background_name(GalleryBackground background) noexcept {
 }
 
 std::size_t effect_count() noexcept {
-  return effects::available_decal_animation_kinds().size();
+  return fl::presentation::available_decal_animation_kinds().size();
 }
 
 std::size_t wrapped_index(std::size_t index) noexcept {
@@ -79,16 +79,16 @@ GalleryBackground background_at(std::size_t index) noexcept {
   return kGalleryBackgrounds[wrapped_background_index(index)];
 }
 
-effects::DecalAnimationKind effect_kind_at(std::size_t index) noexcept {
-  const auto& catalog = effects::available_decal_animation_kinds();
+fl::presentation::DecalAnimationKind effect_kind_at(std::size_t index) noexcept {
+  const auto& catalog = fl::presentation::available_decal_animation_kinds();
   if (catalog.empty()) {
-    return effects::DecalAnimationKind::FlameWave;
+    return fl::presentation::DecalAnimationKind::FlameWave;
   }
   return catalog[wrapped_index(index)];
 }
 
 std::string_view effect_name_at(std::size_t index) noexcept {
-  return effects::name(effect_kind_at(index));
+  return fl::presentation::name(effect_kind_at(index));
 }
 
 int columns_for(const BattleRenderBudget& budget, int count) noexcept {
@@ -390,7 +390,7 @@ void EffectGalleryView::apply_selected_effect_to_samples() {
     const auto entity = samples_[i];
     registry_.remove<CombatantDecals>(entity);
 
-    effects::DecalConfig config{};
+    fl::presentation::DecalConfig config{};
     config.duration_seconds = static_cast<float>(duration.count()) / 1000.0F;
     config.seed = 0xA17CE5EDu ^ static_cast<std::uint32_t>(i * 2654435761u) ^
                   static_cast<std::uint32_t>(state_.current_effect_index);

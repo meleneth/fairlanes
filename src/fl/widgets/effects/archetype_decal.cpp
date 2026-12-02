@@ -78,31 +78,31 @@ std::uint32_t mix(std::uint32_t value) {
   return value;
 }
 
-bool is_archetype_kind(DecalAnimationKind kind) {
+bool is_archetype_kind(fl::presentation::DecalAnimationKind kind) {
   switch (kind) {
-  case DecalAnimationKind::Impact:
-  case DecalAnimationKind::Slash:
-  case DecalAnimationKind::Bite:
-  case DecalAnimationKind::Projectile:
-  case DecalAnimationKind::Sweep:
-  case DecalAnimationKind::Burst:
-  case DecalAnimationKind::Beam:
-  case DecalAnimationKind::Heal:
-  case DecalAnimationKind::Cleanse:
-  case DecalAnimationKind::Glitch:
-  case DecalAnimationKind::Aura:
-  case DecalAnimationKind::Field:
-  case DecalAnimationKind::Observe: return true;
-  case DecalAnimationKind::FlameWave:
-  case DecalAnimationKind::Shock:
-  case DecalAnimationKind::RocksFall:
-  case DecalAnimationKind::PoisonCloud:
-  case DecalAnimationKind::HolyNova:
-  case DecalAnimationKind::BloodBloom:
-  case DecalAnimationKind::FrostCrack:
-  case DecalAnimationKind::VoidRipple:
-  case DecalAnimationKind::Starfire:
-  case DecalAnimationKind::HitpointNumber: return false;
+  case fl::presentation::DecalAnimationKind::Impact:
+  case fl::presentation::DecalAnimationKind::Slash:
+  case fl::presentation::DecalAnimationKind::Bite:
+  case fl::presentation::DecalAnimationKind::Projectile:
+  case fl::presentation::DecalAnimationKind::Sweep:
+  case fl::presentation::DecalAnimationKind::Burst:
+  case fl::presentation::DecalAnimationKind::Beam:
+  case fl::presentation::DecalAnimationKind::Heal:
+  case fl::presentation::DecalAnimationKind::Cleanse:
+  case fl::presentation::DecalAnimationKind::Glitch:
+  case fl::presentation::DecalAnimationKind::Aura:
+  case fl::presentation::DecalAnimationKind::Field:
+  case fl::presentation::DecalAnimationKind::Observe: return true;
+  case fl::presentation::DecalAnimationKind::FlameWave:
+  case fl::presentation::DecalAnimationKind::Shock:
+  case fl::presentation::DecalAnimationKind::RocksFall:
+  case fl::presentation::DecalAnimationKind::PoisonCloud:
+  case fl::presentation::DecalAnimationKind::HolyNova:
+  case fl::presentation::DecalAnimationKind::BloodBloom:
+  case fl::presentation::DecalAnimationKind::FrostCrack:
+  case fl::presentation::DecalAnimationKind::VoidRipple:
+  case fl::presentation::DecalAnimationKind::Starfire:
+  case fl::presentation::DecalAnimationKind::HitpointNumber: return false;
   }
   return false;
 }
@@ -264,7 +264,7 @@ void render_burst(Frame& frame, float t) {
             0.9f * (1.0f - t * 0.35f));
 }
 
-void render_beam(Frame& frame, float t, DecalConfig const& config) {
+void render_beam(Frame& frame, float t, fl::presentation::DecalConfig const& config) {
   const int y = frame.height / 2;
   const auto span = beam_span_for_progress(frame.width, t);
   const auto core = fl::widgets::terminal_color(config.color.value_or(fl::presentation::color_at(41)));
@@ -296,7 +296,7 @@ void render_heal(Frame& frame, float t) {
   apply_cell(frame, iround(cx), iround(cy), '+', gold, green, 0.95f);
 }
 
-void render_cleanse(Frame& frame, float t, DecalConfig const& config) {
+void render_cleanse(Frame& frame, float t, fl::presentation::DecalConfig const& config) {
   const auto blue = fl::widgets::terminal_color(config.color.value_or(fl::presentation::color_at(27)));
   const auto white = palette(41);
   const char beam_glyph = config.glyph.value_or('|');
@@ -449,10 +449,10 @@ void render_observe(Frame& frame, float t, std::uint32_t seed) {
   }
 }
 
-float duration_multiplier_for(DecalAnimationKind kind) {
+float duration_multiplier_for(fl::presentation::DecalAnimationKind kind) {
   switch (kind) {
-  case DecalAnimationKind::Sweep:
-  case DecalAnimationKind::Cleanse: return 2.0f;
+  case fl::presentation::DecalAnimationKind::Sweep:
+  case fl::presentation::DecalAnimationKind::Cleanse: return 2.0f;
   default: return 1.0f;
   }
 }
@@ -489,8 +489,8 @@ int projectile_head_x_for_progress(int width, float progress) noexcept {
                     -kShaftLength, projectile_embed_x(safe_width));
 }
 
-ArchetypeDecal::ArchetypeDecal(DecalAnimationKind kind, int width, int height, DecalConfig config)
-    : kind_{is_archetype_kind(kind) ? kind : DecalAnimationKind::Impact}, width_{width},
+ArchetypeDecal::ArchetypeDecal(fl::presentation::DecalAnimationKind kind, int width, int height, fl::presentation::DecalConfig config)
+    : kind_{is_archetype_kind(kind) ? kind : fl::presentation::DecalAnimationKind::Impact}, width_{width},
       height_{height}, config_{config} {}
 
 Frame ArchetypeDecal::render(float progress) const {
@@ -501,29 +501,29 @@ Frame ArchetypeDecal::render(float progress) const {
 
   const float t = clamp_progress(progress);
   switch (kind_) {
-  case DecalAnimationKind::Impact: render_impact(frame, t); break;
-  case DecalAnimationKind::Slash: render_slash(frame, t); break;
-  case DecalAnimationKind::Bite: render_bite(frame, t); break;
-  case DecalAnimationKind::Projectile: render_projectile(frame, t); break;
-  case DecalAnimationKind::Sweep: render_sweep(frame, t); break;
-  case DecalAnimationKind::Burst: render_burst(frame, t); break;
-  case DecalAnimationKind::Beam: render_beam(frame, t, config_); break;
-  case DecalAnimationKind::Heal: render_heal(frame, t); break;
-  case DecalAnimationKind::Cleanse: render_cleanse(frame, t, config_); break;
-  case DecalAnimationKind::Glitch: render_glitch(frame, t, config_.seed); break;
-  case DecalAnimationKind::Aura: render_aura(frame, t); break;
-  case DecalAnimationKind::Field: render_field(frame, t, config_.seed); break;
-  case DecalAnimationKind::Observe: render_observe(frame, t, config_.seed); break;
-  case DecalAnimationKind::FlameWave:
-  case DecalAnimationKind::Shock:
-  case DecalAnimationKind::RocksFall:
-  case DecalAnimationKind::PoisonCloud:
-  case DecalAnimationKind::HolyNova:
-  case DecalAnimationKind::BloodBloom:
-  case DecalAnimationKind::FrostCrack:
-  case DecalAnimationKind::VoidRipple:
-  case DecalAnimationKind::Starfire:
-  case DecalAnimationKind::HitpointNumber: render_impact(frame, t); break;
+  case fl::presentation::DecalAnimationKind::Impact: render_impact(frame, t); break;
+  case fl::presentation::DecalAnimationKind::Slash: render_slash(frame, t); break;
+  case fl::presentation::DecalAnimationKind::Bite: render_bite(frame, t); break;
+  case fl::presentation::DecalAnimationKind::Projectile: render_projectile(frame, t); break;
+  case fl::presentation::DecalAnimationKind::Sweep: render_sweep(frame, t); break;
+  case fl::presentation::DecalAnimationKind::Burst: render_burst(frame, t); break;
+  case fl::presentation::DecalAnimationKind::Beam: render_beam(frame, t, config_); break;
+  case fl::presentation::DecalAnimationKind::Heal: render_heal(frame, t); break;
+  case fl::presentation::DecalAnimationKind::Cleanse: render_cleanse(frame, t, config_); break;
+  case fl::presentation::DecalAnimationKind::Glitch: render_glitch(frame, t, config_.seed); break;
+  case fl::presentation::DecalAnimationKind::Aura: render_aura(frame, t); break;
+  case fl::presentation::DecalAnimationKind::Field: render_field(frame, t, config_.seed); break;
+  case fl::presentation::DecalAnimationKind::Observe: render_observe(frame, t, config_.seed); break;
+  case fl::presentation::DecalAnimationKind::FlameWave:
+  case fl::presentation::DecalAnimationKind::Shock:
+  case fl::presentation::DecalAnimationKind::RocksFall:
+  case fl::presentation::DecalAnimationKind::PoisonCloud:
+  case fl::presentation::DecalAnimationKind::HolyNova:
+  case fl::presentation::DecalAnimationKind::BloodBloom:
+  case fl::presentation::DecalAnimationKind::FrostCrack:
+  case fl::presentation::DecalAnimationKind::VoidRipple:
+  case fl::presentation::DecalAnimationKind::Starfire:
+  case fl::presentation::DecalAnimationKind::HitpointNumber: render_impact(frame, t); break;
   }
 
   return frame;
@@ -534,10 +534,10 @@ float ArchetypeDecal::duration_seconds() const {
 }
 
 std::string_view ArchetypeDecal::name() const {
-  return effects::name(kind_);
+  return fl::presentation::name(kind_);
 }
 
-DecalAnimationKind ArchetypeDecal::kind() const {
+fl::presentation::DecalAnimationKind ArchetypeDecal::kind() const {
   return kind_;
 }
 

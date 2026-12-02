@@ -31,7 +31,7 @@
 #include "fl/skills/skill_visuals.hpp"
 #include "fl/skills/thump.hpp"
 #include "fl/tracy_shim.hpp"
-#include "fl/widgets/fancy_log.hpp"
+#include "fl/presentation/combat_log.hpp"
 
 namespace fl::skills {
 namespace {
@@ -39,9 +39,9 @@ namespace {
 static constexpr int kFlameWaveExtraHeight = 2;
 static constexpr int kHitpointNumberExtraHeight = 2;
 
-int decal_extra_height(fl::widgets::effects::DecalAnimationKind kind) {
+int decal_extra_height(fl::presentation::DecalAnimationKind kind) {
   switch (kind) {
-  case fl::widgets::effects::DecalAnimationKind::FlameWave: return kFlameWaveExtraHeight;
+  case fl::presentation::DecalAnimationKind::FlameWave: return kFlameWaveExtraHeight;
   default: return 0;
   }
 }
@@ -73,7 +73,7 @@ void add_skill_decal(fl::context::EncounterCtx& party_ctx, entt::entity target,
 
 void add_hitpoint_number_decal(fl::context::EncounterCtx& party_ctx, entt::entity target,
                                fl::presentation::RgbColor color, int hitpoints) {
-  fl::widgets::effects::DecalConfig config;
+  fl::presentation::DecalConfig config;
   config.color = color;
   config.hitpoints = hitpoints;
 
@@ -82,7 +82,7 @@ void add_hitpoint_number_decal(fl::context::EncounterCtx& party_ctx, entt::entit
       fl::ecs::components::DecalEffect{seerin::uWu{std::numeric_limits<int64_t>::max()},
                                        fl::ecs::components::DecalEffect::Clock::now(),
                                        std::chrono::seconds{1},
-                                       fl::widgets::effects::DecalAnimationKind::HitpointNumber,
+                                       fl::presentation::DecalAnimationKind::HitpointNumber,
                                        config, kHitpointNumberExtraHeight});
 }
 

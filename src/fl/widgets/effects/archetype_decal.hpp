@@ -17,18 +17,18 @@ struct BeamSpan {
 
 class ArchetypeDecal final : public DecalAnimation {
 public:
-  ArchetypeDecal(DecalAnimationKind kind, int width, int height, DecalConfig config = {});
+  ArchetypeDecal(fl::presentation::DecalAnimationKind kind, int width, int height, fl::presentation::DecalConfig config = {});
 
   [[nodiscard]] Frame render(float progress) const override;
   [[nodiscard]] float duration_seconds() const override;
   [[nodiscard]] std::string_view name() const override;
-  [[nodiscard]] DecalAnimationKind kind() const override;
+  [[nodiscard]] fl::presentation::DecalAnimationKind kind() const override;
 
 private:
-  DecalAnimationKind kind_;
+  fl::presentation::DecalAnimationKind kind_;
   int width_ = 0;
   int height_ = 0;
-  DecalConfig config_;
+  fl::presentation::DecalConfig config_;
 };
 
 } // namespace fl::widgets::effects

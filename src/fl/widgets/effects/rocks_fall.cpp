@@ -33,11 +33,11 @@ struct RocksFall::Impl {
 
   int width = 0;
   int height = 0;
-  DecalConfig config;
+  fl::presentation::DecalConfig config;
   std::vector<Column> columns;
 };
 
-RocksFall::RocksFall(int width, int height, DecalConfig config) {
+RocksFall::RocksFall(int width, int height, fl::presentation::DecalConfig config) {
   auto impl = std::make_shared<Impl>();
   impl->width = width;
   impl->height = height;
@@ -104,8 +104,8 @@ std::string_view RocksFall::name() const {
   return "RocksFall";
 }
 
-DecalAnimationKind RocksFall::kind() const {
-  return DecalAnimationKind::RocksFall;
+fl::presentation::DecalAnimationKind RocksFall::kind() const {
+  return fl::presentation::DecalAnimationKind::RocksFall;
 }
 
 } // namespace fl::widgets::effects

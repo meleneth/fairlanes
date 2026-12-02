@@ -34,11 +34,11 @@ struct BloodBloom::Impl {
 
   int width = 0;
   int height = 0;
-  DecalConfig config;
+  fl::presentation::DecalConfig config;
   std::vector<Droplet> droplets;
 };
 
-BloodBloom::BloodBloom(int width, int height, DecalConfig config) {
+BloodBloom::BloodBloom(int width, int height, fl::presentation::DecalConfig config) {
   auto impl = std::make_shared<Impl>();
   impl->width = width;
   impl->height = height;
@@ -102,8 +102,8 @@ std::string_view BloodBloom::name() const {
   return "BloodBloom";
 }
 
-DecalAnimationKind BloodBloom::kind() const {
-  return DecalAnimationKind::BloodBloom;
+fl::presentation::DecalAnimationKind BloodBloom::kind() const {
+  return fl::presentation::DecalAnimationKind::BloodBloom;
 }
 
 } // namespace fl::widgets::effects

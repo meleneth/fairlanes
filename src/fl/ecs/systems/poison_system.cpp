@@ -14,7 +14,7 @@
 #include "fl/presentation/palette.hpp"
 #include "fl/primitives/party_data.hpp"
 #include "fl/primitives/world_clock.hpp"
-#include "fl/widgets/fancy_log.hpp"
+#include "fl/presentation/combat_log.hpp"
 
 namespace fl::ecs::systems {
 namespace {

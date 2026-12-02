@@ -7,7 +7,7 @@
 namespace fl::widgets::effects {
 
 HitpointNumber::HitpointNumber(int width, int height, ftxui::Color color, int hitpoints,
-                               DecalConfig config)
+                               fl::presentation::DecalConfig config)
     : width_(std::max(1, width)), height_(std::max(1, height)), color_(color),
       hitpoints_(std::max(0, hitpoints)), config_(config) {}
 
@@ -57,8 +57,8 @@ std::string_view HitpointNumber::name() const {
   return "HitpointNumber";
 }
 
-DecalAnimationKind HitpointNumber::kind() const {
-  return DecalAnimationKind::HitpointNumber;
+fl::presentation::DecalAnimationKind HitpointNumber::kind() const {
+  return fl::presentation::DecalAnimationKind::HitpointNumber;
 }
 
 } // namespace fl::widgets::effects

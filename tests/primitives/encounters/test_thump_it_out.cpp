@@ -818,7 +818,7 @@ TEST_CASE("Observe active effect renders as underlay without cast decal",
       fl::ecs::systems::CombatantVisualRegion::WholeCombatant);
   REQUIRE(std::ranges::any_of(underlays, [](const auto& visual) {
     return visual.decal.has_value() &&
-           visual.decal->animation_kind == fl::widgets::effects::DecalAnimationKind::Observe;
+           visual.decal->animation_kind == fl::presentation::DecalAnimationKind::Observe;
   }));
   REQUIRE_FALSE(reg.any_of<fl::ecs::components::CombatantDecals>(observer));
 

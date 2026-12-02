@@ -32,14 +32,14 @@ void apply_starfire_anomaly_visuals(fl::primitives::EntityBuilder& builder) {
   haste.effect.owner = entity;
   statuses.effects.push_back(std::move(haste));
 
-  auto config = fl::widgets::effects::DecalConfig{};
+  auto config = fl::presentation::DecalConfig{};
   config.duration_seconds = 2.0F;
   config.seed = 0x57A2F17Eu;
   reg.emplace_or_replace<fl::ecs::components::CombatantUnderlayDecals>(
       entity, fl::ecs::components::CombatantUnderlayDecals{fl::ecs::components::DecalEffect{
                   seerin::uWu{0}, fl::ecs::components::DecalEffect::Clock::now(),
                   std::chrono::milliseconds{2000},
-                  fl::widgets::effects::DecalAnimationKind::Starfire, config}});
+                  fl::presentation::DecalAnimationKind::Starfire, config}});
 }
 
 } // namespace

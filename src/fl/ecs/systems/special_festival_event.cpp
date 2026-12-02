@@ -6,7 +6,7 @@
 
 #include "fl/loot/global_loot_table.hpp"
 #include "fl/primitives/party_data.hpp"
-#include "fl/widgets/fancy_log.hpp"
+#include "fl/presentation/combat_log.hpp"
 
 namespace fl::ecs::systems {
 

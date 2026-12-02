@@ -8,7 +8,7 @@
 #include "fl/events/party_bus.hpp"
 #include "fl/primitives/encounter_data.hpp"
 #include "fl/skills/skill_definition.hpp"
-#include "fl/widgets/fancy_log.hpp"
+#include "fl/presentation/combat_log.hpp"
 
 namespace fl::ecs::systems {
 

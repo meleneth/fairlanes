@@ -14,7 +14,7 @@
 #include "fl/presentation/palette.hpp"
 #include "fl/primitives/damage.hpp"
 #include "fl/primitives/party_data.hpp"
-#include "fl/widgets/fancy_log.hpp"
+#include "fl/presentation/combat_log.hpp"
 #include "take_damage.hpp"
 
 #include <chrono>
@@ -56,7 +56,7 @@ int TakeDamage::commit(fl::context::AttackCtx& ctx, fl::presentation::RgbColor d
   defender_stats.hp_ = std::max(0, defender_stats.hp_ - total);
 
   if (total > 0) {
-    fl::widgets::effects::DecalConfig config;
+    fl::presentation::DecalConfig config;
     config.color = damage_number_color;
     config.hitpoints = total;
     fl::ecs::components::add_combatant_decal(
@@ -64,7 +64,7 @@ int TakeDamage::commit(fl::context::AttackCtx& ctx, fl::presentation::RgbColor d
         fl::ecs::components::DecalEffect{
             seerin::uWu{std::numeric_limits<int64_t>::max()},
             fl::ecs::components::DecalEffect::Clock::now(), std::chrono::seconds{1},
-            fl::widgets::effects::DecalAnimationKind::HitpointNumber, config, 2});
+            fl::presentation::DecalAnimationKind::HitpointNumber, config, 2});
   }
   if (!defender_stats.is_alive() && was_alive) {
     auto party_member = ctx.reg().try_get<fl::ecs::components::PartyMember>(ctx.attacker());

@@ -9,9 +9,6 @@
 #include "fl/primitives/party_data.hpp"
 #include "fl/primitives/random_hub.hpp"
 
-// If FancyLog is only forward-declared in context.hpp, you may need this here:
-// #include "fl/presentation/combat_log.hpp"
-
 namespace fl::context {
 
 fl::presentation::CombatLog& AccountCtx::log() const {
@@ -45,7 +42,7 @@ entt::entity PartyCtx::self() const {
 PartyCtx::PartyCtx(entt::registry& reg, fl::primitives::RandomHub& rng,
                    fl::primitives::AccountData& acc, fl::primitives::PartyData& party)
     : reg_(&reg), rng_(&rng), account_data_(&acc), party_data_(&party),
-      log_(&party.log()),         // assumes PartyData stores FancyLog* log_
+      log_(&party.log()),
       bus_(&party.party_bus()) {} // assumes PartyData stores PartyBus party_bus_
 
 EntityCtx PartyCtx::entity_context(entt::entity ent) const {

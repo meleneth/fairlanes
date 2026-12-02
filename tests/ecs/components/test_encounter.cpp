@@ -620,7 +620,7 @@ TEST_CASE("Poison applies flat damage every three seconds for its duration",
   const auto& poison_tick_decals =
       party_ctx.reg().get<fl::ecs::components::CombatantDecals>(defender);
   REQUIRE(poison_tick_decals.effects.back().animation_kind ==
-          fl::widgets::effects::DecalAnimationKind::HitpointNumber);
+          fl::presentation::DecalAnimationKind::HitpointNumber);
   REQUIRE(poison_tick_decals.effects.back().config.color == fl::presentation::color_at(22));
   REQUIRE(party_ctx.reg().get<fl::ecs::components::Poison>(defender).ticks_remaining == 8);
 

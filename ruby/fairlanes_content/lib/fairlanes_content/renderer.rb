@@ -882,7 +882,7 @@ module FairlanesContent
         #include "fl/skills/skill_definition.hpp"
         #include "fl/skills/skill_visuals.hpp"
         #include "fl/generated/status_content.hpp"
-        #include "fl/widgets/effects/decal.hpp"
+        #include "fl/presentation/decal_animation_kind.hpp"
 
         namespace {
 
@@ -899,7 +899,7 @@ module FairlanesContent
           int learn_chance_percent;
           int flee_success_percent;
           bool random_combat;
-          std::optional<fl::widgets::effects::DecalAnimationKind> visual;
+          std::optional<fl::presentation::DecalAnimationKind> visual;
           std::string_view description;
         };
 
@@ -2225,7 +2225,7 @@ module FairlanesContent
     end
 
     def visual_cpp(skill)
-      "fl::widgets::effects::DecalAnimationKind::#{visuals.fetch(skill.visual)}"
+      "fl::presentation::DecalAnimationKind::#{visuals.fetch(skill.visual)}"
     end
 
     def cpp_enum_name(id)

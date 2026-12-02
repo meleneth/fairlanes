@@ -21,7 +21,7 @@
 #include "fl/loot/equipment_stat_policy.hpp"
 #include "fl/primitives/party_data.hpp"
 #include "fl/presentation/equipment_description.hpp"
-#include "fl/widgets/fancy_log.hpp"
+#include "fl/presentation/combat_log.hpp"
 
 namespace fl::ecs::systems {
 namespace {

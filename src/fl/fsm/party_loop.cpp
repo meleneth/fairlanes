@@ -11,7 +11,7 @@
 #include "fl/primitives/encounter_builder.hpp"
 #include "fl/primitives/party_data.hpp"
 #include "fl/tracy_shim.hpp"
-#include "fl/widgets/fancy_log.hpp"
+#include "fl/presentation/combat_log.hpp"
 #include <fmt/format.h>
 #include <spdlog/spdlog.h>
 
