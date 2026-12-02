@@ -414,7 +414,9 @@ void PartyData::watch_skill_study_candidate_this_combat(entt::entity member,
 void PartyData::watch_skill_progress_this_combat(entt::entity member,
                                                  fl::skills::SkillKey skill,
                                                  bool study_candidate) {
-  if (!in_combat()) {
+  // Chaos parties retain what they learn from a fight even when wiped.
+  // Journey and raid progression still require the normal settlement rules.
+  if (!in_combat() || (encounter_mode_ == EncounterMode::ChaosAttractor && !in_raid())) {
     return;
   }
 
