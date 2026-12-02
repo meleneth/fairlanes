@@ -19,28 +19,9 @@ namespace story = fl::story::generated_content;
 const PartyMember* member(const fl::context::AccountCtx& account, entt::entity entity) {
   return account.reg().valid(entity) ? account.reg().try_get<PartyMember>(entity) : nullptr;
 }
-void clear(SDL_Renderer* renderer, std::string_view title) {
+void clear(SDL_Renderer* renderer, Rect summary, std::string_view title) {
   clear_background(renderer);
-  label(renderer, 8, 12, title);
-}
-void paragraph(SDL_Renderer* renderer, float y, std::string_view value, std::size_t lines) {
-  for (std::size_t i = 0; i < lines && !value.empty(); ++i) {
-    const auto count = std::min<std::size_t>(43, value.size());
-    auto end = count;
-    if (count < value.size()) {
-      const auto space = value.substr(0, count).find_last_of(' ');
-      if (space != std::string_view::npos && space != 0) end = space;
-    }
-    label(renderer, 8, y, value.substr(0, end));
-    value.remove_prefix(end);
-    while (!value.empty() && value.front() == ' ') value.remove_prefix(1);
-    y += 13;
-  }
-}
-void pages(SDL_Renderer* renderer, std::size_t page, std::size_t size, std::size_t count) {
-  button(renderer, previous_page_button, "Previous", false, page > 0);
-  button(renderer, next_page_button, "Next", false, (page + 1) * size < count);
-  label(renderer, 132, 536, "Page " + std::to_string(page + 1));
+  label(renderer, summary.x, summary.y, title);
 }
 const auto* node_for(const StoryState& state) {
   const auto* dialogue = story::find_dialogue(state.dialogue);
@@ -138,56 +119,56 @@ void claim_recruitment(ObjectiveSystem& objectives, std::string_view id) {
   if (it != entries.end() && it->state == fl::primitives::RecruitmentOpportunityState::Available)
     objectives.request_recruitment(id);
 }
-void draw_village(SDL_Renderer* renderer, const ObjectiveSystem& objectives) {
-  clear(renderer, "VILLAGE");
-  label(renderer, 8, 36, "Darrin-marks: " + std::to_string(objectives.darrin_marks()));
-  button(renderer, village_pub, "Speak to the angry fellow", false, objectives.can_talk("angry_fellow"));
-  button(renderer, village_shop, "Buy Village Guard Hide (10)", false, objectives.can_buy_village_guard_hide());
-  button(renderer, village_volunteer, "Speak to volunteer", false, objectives.can_talk("second_volunteer"));
-  button(renderer, village_recruit, "Recruitment board");
-  button(renderer, village_objectives, "Story objectives");
-  button(renderer, back_button, "Back to combat");
+void draw_village(SDL_Renderer* renderer, const ObjectiveSystem& objectives, const StoryLayout& c) {
+  clear(renderer, c.village.summary, "VILLAGE");
+  label(renderer, c.village.summary.x, c.village.summary.y + theme::heading_height, "Darrin-marks: " + std::to_string(objectives.darrin_marks()));
+  button(renderer, c.commands[0], "Speak to the angry fellow", false, objectives.can_talk("angry_fellow"));
+  button(renderer, c.commands[1], "Buy Village Guard Hide (10)", false, objectives.can_buy_village_guard_hide());
+  button(renderer, c.commands[2], "Speak to volunteer", false, objectives.can_talk("second_volunteer"));
+  button(renderer, c.commands[3], "Recruitment board");
+  button(renderer, c.commands[4], "Story objectives");
+  button(renderer, c.village.back, "Back to combat");
   
 }
-void draw_dialogue(SDL_Renderer* renderer, const StoryState& state) {
-  clear(renderer, "DIALOGUE");
+void draw_dialogue(SDL_Renderer* renderer, const StoryState& state, const StoryLayout& c) {
+  clear(renderer, c.dialogue.summary, "DIALOGUE");
   const auto* node = node_for(state);
   if (node) {
-    label(renderer, 8, 28, node->speaker);
-    paragraph(renderer, 44, node->text, 4);
+    label(renderer, c.dialogue.summary.x, c.dialogue.summary.y + theme::heading_height, node->speaker);
+    bounded_paragraph(renderer, c.dialogue.text, node->text);
     for (std::size_t i = 0; i < story_page_size && state.page * story_page_size + i < node->choices.size(); ++i) {
-      const auto bounds = story_row(i);
+      const auto bounds = c.choices.rows[i];
       fill(renderer, bounds, theme::button);
-      paragraph(renderer, bounds.y + 8, node->choices[state.page * story_page_size + i].label, 4);
+      bounded_paragraph(renderer, inset(bounds, theme::component_gap), node->choices[state.page * story_page_size + i].label);
     }
-    pages(renderer, state.page, story_page_size, node->choices.size());
+    draw_paged_controls(renderer, c.choices.pages, state.page, story_page_size, node->choices.size());
   }
-  button(renderer, back_button, "Back to village");
+  button(renderer, c.choices.back, "Back to village");
   
 }
 void draw_recruitment(SDL_Renderer* renderer, const ObjectiveSystem& objectives,
-                      const std::vector<std::string>& ids, std::size_t page) {
-  clear(renderer, "RECRUITMENT BOARD");
-  if (ids.empty()) label(renderer, 8, 50, "No recruitment opportunities yet.");
+                      const std::vector<std::string>& ids, std::size_t page, const StoryLayout& c) {
+  clear(renderer, c.recruitment.summary, "RECRUITMENT BOARD");
+  if (ids.empty()) bounded_paragraph(renderer, c.recruitment.items, "No recruitment opportunities yet.");
   const auto& entries = objectives.recruitment_opportunities();
   for (std::size_t i = 0; i < story_page_size && page * story_page_size + i < ids.size(); ++i) {
     const auto& id = ids[page * story_page_size + i];
     const auto it = std::find_if(entries.begin(), entries.end(), [&](const auto& entry) { return entry.id == id; });
     if (it == entries.end()) continue;
-    const auto bounds = story_row(i);
+    const auto bounds = c.recruits.rows[i];
     const bool available = it->state == fl::primitives::RecruitmentOpportunityState::Available;
     button(renderer, bounds, "Party " + std::to_string(it->destination_party + 1), false, available);
-    label(renderer, 14, bounds.y + 25, it->floor > 0 ?
+    label(renderer, bounds.x + theme::button_text_x, bounds.y + 25, it->floor > 0 ?
         std::string(fl::widgets::tower_biome_label(it->biome_id)) + " floor " + std::to_string(it->floor) :
         "Party 4 roster completion");
-    label(renderer, 14, bounds.y + 42, available ? "Tap to recruit" : "Claimed");
+    label(renderer, bounds.x + theme::button_text_x, bounds.y + 42, available ? "Tap to recruit" : "Claimed");
   }
-  pages(renderer, page, story_page_size, ids.size());
-  button(renderer, back_button, "Back to village");
+  draw_paged_controls(renderer, c.recruits.pages, page, story_page_size, ids.size());
+  button(renderer, c.recruits.back, "Back to village");
   
 }
-void draw_objectives(SDL_Renderer* renderer, const ObjectiveSystem& objectives, std::size_t page) {
-  clear(renderer, "STORY OBJECTIVES");
+void draw_objectives(SDL_Renderer* renderer, const ObjectiveSystem& objectives, std::size_t page, const StoryLayout& c) {
+  clear(renderer, c.objectives.summary, "STORY OBJECTIVES");
   std::size_t index = 0;
   std::size_t shown = 0;
   for (const auto& objective : story::kObjectives) {
@@ -195,14 +176,14 @@ void draw_objectives(SDL_Renderer* renderer, const ObjectiveSystem& objectives, 
     if (!done && !objectives.active(objective.id)) continue;
     if (index++ < page * story_page_size) continue;
     if (shown == story_page_size) break;
-    const auto bounds = story_row(shown++);
+    const auto bounds = c.goals.rows[shown++];
     fill(renderer, bounds, theme::card);
-    label(renderer, 8, bounds.y + 4, std::string(done ? "[done] " : "[active] ") + std::string(objective.title));
-    paragraph(renderer, bounds.y + 18, objective.description, 3);
+    label(renderer, bounds.x + theme::component_gap, bounds.y + 4, std::string(done ? "[done] " : "[active] ") + std::string(objective.title));
+    bounded_paragraph(renderer, {bounds.x + 4, bounds.y + 18, std::max(0.0F, bounds.w - 8), std::max(0.0F, bounds.h - 18)}, objective.description);
   }
-  if (!shown) label(renderer, 8, 50, "No objectives revealed yet.");
-  pages(renderer, page, story_page_size, objective_count(objectives));
-  button(renderer, back_button, "Back to village");
+  if (!shown) bounded_paragraph(renderer, c.objectives.items, "No objectives revealed yet.");
+  draw_paged_controls(renderer, c.goals.pages, page, story_page_size, objective_count(objectives));
+  button(renderer, c.goals.back, "Back to village");
   
 }
 }
