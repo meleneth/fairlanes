@@ -49,12 +49,14 @@ int run(SDL_Renderer* renderer) {
   auto management_layout = compose_management(logical_canvas);
   auto settings_layout = compose_settings(logical_canvas);
   auto tower_layout = compose_towers(logical_canvas);
+  auto story_layout = compose_story(logical_canvas);
   const auto configure = [&] {
-    const bool ready = configure_canvas(renderer, navigation.current() == Screen::Combat || management_screen(navigation.current()) || navigation.current() == Screen::Settings || navigation.current() == Screen::Towers, &logical_canvas);
+    const bool ready = configure_canvas(renderer, navigation.current() == Screen::Combat || management_screen(navigation.current()) || navigation.current() == Screen::Settings || navigation.current() == Screen::Towers || story_screen(navigation.current()), &logical_canvas);
     if (ready && navigation.current() == Screen::Combat) combat_layout = compose_combat(logical_canvas);
     if (ready && management_screen(navigation.current())) management_layout = compose_management(logical_canvas);
     if (ready && navigation.current() == Screen::Settings) settings_layout = compose_settings(logical_canvas);
     if (ready && navigation.current() == Screen::Towers) tower_layout = compose_towers(logical_canvas);
+    if (ready && story_screen(navigation.current())) story_layout = compose_story(logical_canvas);
     return ready;
   };
   ComponentRegistry<StoryManagement, CharacterManagement, SettingsManagement,
@@ -103,6 +105,8 @@ int run(SDL_Renderer* renderer) {
                  pagination->visible(), pagination->has_previous(), pagination->has_next()) :
         navigation.current() == Screen::Settings ? settings_hit(settings_layout, x, y) :
         navigation.current() == Screen::Towers ? towers_hit(tower_layout, x, y) :
+        story_screen(navigation.current()) ? story_hit(story_layout, navigation.current(), x, y,
+                 pagination->visible(), pagination->has_previous(), pagination->has_next()) :
         hit_test(x, y, parties.size(), members, navigation.current(),
                  pagination->visible(), pagination->has_previous(), pagination->has_next());
     if (!action) return;
@@ -254,7 +258,7 @@ int run(SDL_Renderer* renderer) {
         if (navigation.current() == Screen::Skills) {
           character.refresh_skills(account);
           draw_skills(renderer, account, character.inspected, character.displayed_skills, character.skill_pages.page(), character.chosen_skill.value(), character.feedback, management_layout);
-        } else if (story.draw(renderer, navigation.current(), game.objectives())) {
+        } else if (story.draw(renderer, navigation.current(), game.objectives(), story_layout)) {
         } else if (log.draw(renderer, account, selected, navigation.current())) {
         } else if (navigation.current() == Screen::Towers) {
           draw_towers(renderer, parties[selected], towers.tower, towers.floor, towers.feedback, tower_layout);
