@@ -35,6 +35,6 @@ void draw_towers(SDL_Renderer* renderer, const fl::primitives::PartyData& party,
   button(renderer, tower_confirm, "Select destination", false, latest > 0);
   label(renderer, 8, 560, feedback.substr(0, 43));
   button(renderer, back_button, "Back to combat");
-  SDL_RenderPresent(renderer);
+  
 }
 }

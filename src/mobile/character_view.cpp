@@ -25,7 +25,7 @@ void draw_character(SDL_Renderer* renderer, const fl::context::AccountCtx& accou
   if (!reg.valid(entity) || !reg.all_of<fl::ecs::components::Stats,
                                        fl::ecs::components::PartyMember>(entity)) {
     label(renderer, 8, 48, "Character unavailable");
-    SDL_RenderPresent(renderer);
+    
     return;
   }
   const auto& stats = reg.get<fl::ecs::components::Stats>(entity);
@@ -67,6 +67,6 @@ void draw_character(SDL_Renderer* renderer, const fl::context::AccountCtx& accou
     label(renderer, 8, y, skill ? std::string(fl::skills::display_name(*skill)).substr(0, 42) : "--");
     y += 19;
   }
-  SDL_RenderPresent(renderer);
+  
 }
 } // namespace fl::mobile

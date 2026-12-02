@@ -42,7 +42,7 @@ void draw_equipment(SDL_Renderer* renderer, const fl::context::AccountCtx& accou
   label(renderer, 8, 12, "EQUIPMENT / " + std::string(fl::ecs::components::to_string(slot)));
   button(renderer, back_button, "Back to character");
   if (!reg.valid(member) || !reg.all_of<fl::ecs::components::PartyMember>(member)) {
-    SDL_RenderPresent(renderer);
+    
     return;
   }
   const auto current = reg.get<fl::ecs::components::PartyMember>(member).closet().equipped_item(slot);
@@ -70,6 +70,6 @@ void draw_equipment(SDL_Renderer* renderer, const fl::context::AccountCtx& accou
   button(renderer, previous_page_button, "Previous", false, page > 0);
   button(renderer, next_page_button, "Next", false, start + inventory_page_size < items.size());
   label(renderer, 132, 536, "Page " + std::to_string(page + 1));
-  SDL_RenderPresent(renderer);
+  
 }
 } // namespace fl::mobile

@@ -56,6 +56,6 @@ void draw_log(SDL_Renderer* renderer, const fl::presentation::CombatLog& log,
   button(renderer, log_newer, "Newer", false, !history.following());
   button(renderer, back_button, "Back to combat");
   label(renderer, 8, 622, std::to_string(log.size()) + " / " + std::to_string(log.max_entries()) + " entries");
-  SDL_RenderPresent(renderer);
+  
 }
 }

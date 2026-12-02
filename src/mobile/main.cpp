@@ -355,6 +355,7 @@ int run(SDL_Renderer* renderer) {
           draw_combat(renderer, account, selected, game.world_clock().elapsed_beats(),
                       game.objectives() && game.objectives()->autoplay_enabled(),
                       game.world_clock().beat_rate_multiplier(), combat_layout);
+        SDL_RenderPresent(renderer);
       }
     }
     previous = now;

@@ -70,7 +70,7 @@ void draw_skills(SDL_Renderer* renderer, const fl::context::AccountCtx& account,
   clear(renderer, "GRIMOIRE");
   button(renderer, back_button, "Back to character");
   const auto* m = member(account, entity);
-  if (!m) { SDL_RenderPresent(renderer); return; }
+  if (!m) {  return; }
   label(renderer, 8, 36, m->member_data().name().substr(0, 42));
   const auto& closet = m->closet();
   const auto equipped = std::count_if(closet.skill_slots.begin(), closet.skill_slots.end(),
@@ -95,7 +95,7 @@ void draw_skills(SDL_Renderer* renderer, const fl::context::AccountCtx& account,
   }
   label(renderer, 8, 508, feedback.substr(0, 43));
   pages(renderer, page, skill_page_size, skills.size());
-  SDL_RenderPresent(renderer);
+  
 }
 bool open_dialogue(StoryState& state, const ObjectiveSystem& objectives, std::string_view id) {
   const auto* dialogue = story::find_dialogue(id);
@@ -144,7 +144,7 @@ void draw_village(SDL_Renderer* renderer, const ObjectiveSystem& objectives) {
   button(renderer, village_recruit, "Recruitment board");
   button(renderer, village_objectives, "Story objectives");
   button(renderer, back_button, "Back to combat");
-  SDL_RenderPresent(renderer);
+  
 }
 void draw_dialogue(SDL_Renderer* renderer, const StoryState& state) {
   clear(renderer, "DIALOGUE");
@@ -160,7 +160,7 @@ void draw_dialogue(SDL_Renderer* renderer, const StoryState& state) {
     pages(renderer, state.page, story_page_size, node->choices.size());
   }
   button(renderer, back_button, "Back to village");
-  SDL_RenderPresent(renderer);
+  
 }
 void draw_recruitment(SDL_Renderer* renderer, const ObjectiveSystem& objectives,
                       const std::vector<std::string>& ids, std::size_t page) {
@@ -181,7 +181,7 @@ void draw_recruitment(SDL_Renderer* renderer, const ObjectiveSystem& objectives,
   }
   pages(renderer, page, story_page_size, ids.size());
   button(renderer, back_button, "Back to village");
-  SDL_RenderPresent(renderer);
+  
 }
 void draw_objectives(SDL_Renderer* renderer, const ObjectiveSystem& objectives, std::size_t page) {
   clear(renderer, "STORY OBJECTIVES");
@@ -200,6 +200,6 @@ void draw_objectives(SDL_Renderer* renderer, const ObjectiveSystem& objectives, 
   if (!shown) label(renderer, 8, 50, "No objectives revealed yet.");
   pages(renderer, page, story_page_size, objective_count(objectives));
   button(renderer, back_button, "Back to village");
-  SDL_RenderPresent(renderer);
+  
 }
 }

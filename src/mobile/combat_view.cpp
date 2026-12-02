@@ -53,7 +53,7 @@ void draw_combat(SDL_Renderer* renderer, const fl::context::AccountCtx& account,
   draw_party_selector(renderer, c.tabs, selected, parties.size());
   if (selected >= parties.size()) {
     label(renderer, c.status.x, c.status.y, "No available party");
-    SDL_RenderPresent(renderer);
+    
     return;
   }
   button(renderer, c.village, "Village");
@@ -81,7 +81,7 @@ void draw_combat(SDL_Renderer* renderer, const fl::context::AccountCtx& account,
   draw_autoplay(renderer, c.autoplay, autoplay);
   label(renderer, c.footer.x, c.footer.y,
         "World beat: " + std::to_string(elapsed_beats) + " / " + std::to_string(overdrive) + "x");
-  SDL_RenderPresent(renderer);
+  
 }
 void draw_settings(SDL_Renderer* renderer, int overdrive) {
   color(renderer, 17, 26, 34);
@@ -94,6 +94,6 @@ void draw_settings(SDL_Renderer* renderer, int overdrive) {
            std::to_string(speed) + "x", speed == overdrive);
   label(renderer, 8, 246, "Changes world speed, not combat rules.");
   button(renderer, back_button, "Back to combat");
-  SDL_RenderPresent(renderer);
+  
 }
 } // namespace fl::mobile
