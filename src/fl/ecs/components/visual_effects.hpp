@@ -10,7 +10,7 @@
 #include <entt/entity/registry.hpp>
 #include <ftxui/screen/color.hpp>
 
-#include "fl/widgets/effects/decal.hpp"
+#include "fl/presentation/decal_metadata.hpp"
 #include "sr/uWu.hpp"
 
 namespace fl::ecs::components {

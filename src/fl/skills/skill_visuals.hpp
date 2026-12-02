@@ -5,7 +5,7 @@
 
 #include "fl/skills/skill.hpp"
 #include "fl/skills/skill_definition.hpp"
-#include "fl/widgets/effects/decal.hpp"
+#include "fl/presentation/decal_metadata.hpp"
 
 namespace fl::skills {
 
