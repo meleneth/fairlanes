@@ -79,18 +79,4 @@ void draw_combat(SDL_Renderer* renderer, const fl::context::AccountCtx& account,
         "World beat: " + std::to_string(elapsed_beats) + " / " + std::to_string(overdrive) + "x");
   
 }
-void draw_settings(SDL_Renderer* renderer, int overdrive, std::string_view update_feedback) {
-  clear_background(renderer);
-  label(renderer, 8, 12, "SETTINGS");
-  label(renderer, 8, 48, "OVERDRIVE");
-  label(renderer, 8, 66, "Simulation speed: " + std::to_string(overdrive) + "x");
-  for (int speed = 1; speed <= fl::primitives::WorldClock::kMaxBeatRateMultiplier; ++speed)
-    button(renderer, speed_button(static_cast<std::size_t>(speed - 1)),
-           std::to_string(speed) + "x", speed == overdrive);
-  label(renderer, 8, 246, "Changes world speed, not combat rules.");
-  button(renderer, update_apk_button, "Update APK (staging)");
-  label(renderer, 8, 350, update_feedback);
-  button(renderer, back_button, "Back to combat");
-  
-}
 } // namespace fl::mobile
