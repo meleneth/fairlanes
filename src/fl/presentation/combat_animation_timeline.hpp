@@ -77,6 +77,9 @@ public:
         auto& a=actor(event.caster);
         a.archetype=fl::skills::visual_archetype_for(event.skill);
         a.send(pose::Cast{},now_);
+      } else if constexpr(std::is_same_v<E,SkillExecutionReached>) {
+        auto& a=actor(event.source);
+        a.send(pose::Release{},now_);
       } else if constexpr(std::is_same_v<E,fl::events::SkillHitLanded>) {
         auto& a=actor(event.source);
         a.send(pose::Release{},now_);
