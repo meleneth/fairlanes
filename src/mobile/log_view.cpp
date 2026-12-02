@@ -37,24 +37,25 @@ void draw_log_panel(SDL_Renderer* renderer, Rect bounds, const fl::presentation:
   }
 }
 void draw_log(SDL_Renderer* renderer, const fl::presentation::CombatLog& log,
-              const LogHistory& history) {
+              const LogHistory& history, const LogLayout& layout) {
+  const auto& r = layout.regions;
   clear_background(renderer);
-  label(renderer, 8, 12, "COMBAT LOG");
-  label(renderer, 8, 28, history.following() ? "Live / swipe down for history" : "History / tap Live to resume");
-  const auto live_rows = history.following() ? wrap_log(log.entries()) : std::vector<LogRow>{};
+  label(renderer, r.summary.x, r.summary.y, "COMBAT LOG");
+  label(renderer, r.summary.x, r.summary.y + theme::heading_height, history.following() ? "Live / swipe down for history" : "History / tap Live to resume");
+  const auto live_rows = history.following() ? wrap_log(log.entries(), layout.columns) : std::vector<LogRow>{};
   const auto& rows = history.following() ? live_rows : history.snapshot();
   const auto end = rows.size() - std::min(rows.size(), history.offset());
-  const auto first = end > log_visible_rows ? end - log_visible_rows : 0;
-  float y = log_body.y;
+  const auto first = end > layout.visible_rows ? end - layout.visible_rows : 0;
+  float y = r.body.y;
   for (std::size_t i = first; i < end; ++i) {
-    draw_log_row(renderer, log_body.x, y, rows[i]);
+    draw_log_row(renderer, r.body.x, y, rows[i], layout.columns);
     y += theme::log_row_height;
   }
-  button(renderer, log_older, "Older");
-  button(renderer, log_live, "Live", history.following());
-  button(renderer, log_newer, "Newer", false, !history.following());
-  button(renderer, back_button, "Back to combat");
-  label(renderer, 8, 622, std::to_string(log.size()) + " / " + std::to_string(log.max_entries()) + " entries");
+  button(renderer, layout.older, "Older");
+  button(renderer, layout.live, "Live", history.following());
+  button(renderer, layout.newer, "Newer", false, !history.following());
+  button(renderer, r.back, "Back to combat");
+  label(renderer, r.footer.x, r.footer.y, std::to_string(log.size()) + " / " + std::to_string(log.max_entries()) + " entries");
   
 }
 }
