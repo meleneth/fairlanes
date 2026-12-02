@@ -247,6 +247,25 @@ class BattlefieldScene {
             part.at[1]+=0.20F*std::abs(pose.swing);
             part.at[2]+=0.22F*pose.swing*facing;
           }
+          if(!hostile) {
+            using Slot=fl::loot::EquipmentSlot;
+            std::optional<Slot> gear_slot;
+            if(part.id=="helmet" || part.id=="cloth_helm" || part.id=="leather_helm")
+              gear_slot=Slot::helm;
+            else if(part.id=="torso" || part.id=="plate_chest" || part.id=="leather_chest")
+              gear_slot=Slot::chest;
+            else if(part.id.ends_with("_boot")) gear_slot=Slot::boots;
+            else if(part.id.ends_with("_shoulder"))
+              gear_slot=appearance.sleeves==ArmorVisual::Plate ? Slot::sleeves : Slot::chest;
+            else if(part.id=="shield" || part.id=="focus") gear_slot=Slot::offhand;
+            else if(part.id=="sword" || part.id=="sword_guard" || part.id=="axe" ||
+                    part.id=="staff" || part.id=="bow") gear_slot=Slot::mainhand;
+            else if(part.id=="cape") gear_slot=Slot::cape;
+            if(gear_slot) {
+              if(const auto rgb=appearance.color(*gear_slot))
+                part.tint={rgb->red/255.0F,rgb->green/255.0F,rgb->blue/255.0F};
+            }
+          }
           if(visual.tint) {
             const auto tint=*visual.tint;
             const Point color{tint.red/255.0F,tint.green/255.0F,tint.blue/255.0F};
