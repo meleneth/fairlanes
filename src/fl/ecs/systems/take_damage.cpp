@@ -1,3 +1,4 @@
+#include "fl/presentation/combat_visual_events.hpp"
 #include "fmt/format.h"
 
 #include "fl/context.hpp"
@@ -67,6 +68,8 @@ int TakeDamage::commit(fl::context::AttackCtx& ctx, fl::presentation::RgbColor d
             fl::presentation::DecalAnimationKind::HitpointNumber, config, 2});
   }
   if (!defender_stats.is_alive() && was_alive) {
+    fl::presentation::record_combat_visual_event(ctx.reg(),
+        fl::presentation::CombatantDied{ctx.defender()});
     auto party_member = ctx.reg().try_get<fl::ecs::components::PartyMember>(ctx.attacker());
     auto dead_party_member = ctx.reg().try_get<fl::ecs::components::PartyMember>(ctx.defender());
 
