@@ -1,7 +1,8 @@
 #pragma once
 #include <string>
 #include "apk_update.hpp"
-#include "combat_view.hpp"
+#include "settings_layout.hpp"
+#include "widgets.hpp"
 #include "navigation.hpp"
 
 namespace fl::mobile {
@@ -23,9 +24,21 @@ public:
     default: return false;
     }
   }
-  bool draw(SDL_Renderer* renderer, Screen screen, int overdrive) const {
+  bool draw(SDL_Renderer* renderer, Screen screen, int overdrive, const SettingsLayout& layout) const {
     if (screen != Screen::Settings) return false;
-    draw_settings(renderer, overdrive, update_feedback_);
+    const auto& r = layout.regions;
+    clear_background(renderer);
+    label(renderer, r.title.x, r.title.y, "SETTINGS");
+    label(renderer, r.speed_summary.x, r.speed_summary.y, "OVERDRIVE");
+    label(renderer, r.speed_summary.x, r.speed_summary.y + theme::heading_height,
+          "Simulation speed: " + std::to_string(overdrive) + "x");
+    for (std::size_t i = 0; i < layout.speeds.size(); ++i)
+      button(renderer, layout.speeds[i], std::to_string(i + 1) + "x",
+             static_cast<int>(i + 1) == overdrive);
+    label(renderer, r.note.x, r.note.y, "Changes world speed, not combat rules.");
+    button(renderer, r.update, "Update APK (staging)");
+    label(renderer, r.feedback.x, r.feedback.y, update_feedback_);
+    button(renderer, r.back, "Back to combat");
     return true;
   }
 };
