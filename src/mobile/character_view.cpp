@@ -61,6 +61,7 @@ void draw_character(SDL_Renderer* renderer, const fl::context::AccountCtx& accou
     label(renderer, 116, y + 5, gear ? std::string(gear->name()).substr(0, 29) : "--");
   }
   label(renderer, 8, 444, "EQUIPPED SKILLS");
+  button(renderer, skills_button, "Manage");
   float y = 460;
   for (const auto& skill : closet.skill_slots) {
     label(renderer, 8, y, skill ? std::string(fl::skills::display_name(*skill)).substr(0, 42) : "--");

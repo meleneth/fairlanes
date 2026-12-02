@@ -55,3 +55,40 @@ TEST_CASE("Mobile equipment controls respect screen and page bounds") {
   REQUIRE(hit_test(245, 521, 1, 1, Screen::Equipment, 7, false, true)->kind == ActionKind::NextPage);
   REQUIRE(hit_test(9, 580, 1, 1, Screen::Equipment)->kind == ActionKind::Back);
 }
+
+TEST_CASE("Mobile overdrive settings use the engine speed limit and isolate input") {
+  REQUIRE(hit_test(320, 90, 1)->kind == ActionKind::OpenSettings);
+  REQUIRE_FALSE(hit_test(320, 90, 1, 1, Screen::Character));
+  for (int speed = 1; speed <= fl::primitives::WorldClock::kMaxBeatRateMultiplier; ++speed) {
+    const auto bounds = speed_button(static_cast<std::size_t>(speed - 1));
+    const auto action = hit_test(bounds.x + 1, bounds.y + 1, 1, 1, Screen::Settings);
+    REQUIRE(action.has_value());
+    REQUIRE(action->kind == ActionKind::SetOverdrive);
+    REQUIRE(action->party == static_cast<std::size_t>(speed));
+  }
+  REQUIRE_FALSE(hit_test(3, 34, 1, 1, Screen::Settings));
+  REQUIRE(hit_test(9, 580, 1, 1, Screen::Settings)->kind == ActionKind::Back);
+}
+
+TEST_CASE("Mobile log and tower controls do not leak into combat") {
+  REQUIRE(hit_test(10, 490, 1)->kind == ActionKind::OpenLog);
+  REQUIRE(hit_test(230, 130, 1)->kind == ActionKind::OpenTowers);
+  REQUIRE(hit_test(9, 521, 1, 1, Screen::Log)->kind == ActionKind::LogOlder);
+  REQUIRE(hit_test(127, 521, 1, 1, Screen::Log)->kind == ActionKind::LogLive);
+  REQUIRE_FALSE(hit_test(10, 180, 1, 1, Screen::Log));
+  REQUIRE(hit_test(9, 70, 1, 1, Screen::Towers)->kind == ActionKind::ChooseTower);
+  REQUIRE(hit_test(9, 511, 1, 1, Screen::Towers)->kind == ActionKind::ConfirmTower);
+}
+
+TEST_CASE("Mobile skills and village routes isolate input") {
+  REQUIRE(hit_test(225, 440, 1, 1, Screen::Character)->kind == ActionKind::OpenSkills);
+  REQUIRE(hit_test(9, 80, 1, 1, Screen::Skills, 1)->kind == ActionKind::ChooseSkill);
+  REQUIRE_FALSE(hit_test(9, 126, 1, 1, Screen::Skills, 1));
+  REQUIRE(hit_test(9, 467, 1, 1, Screen::Skills)->kind == ActionKind::EquipSkill);
+  REQUIRE(hit_test(230, 90, 1)->kind == ActionKind::OpenVillage);
+  REQUIRE(hit_test(9, 70, 1, 1, Screen::Village)->kind == ActionKind::OpenPub);
+  REQUIRE(hit_test(9, 225, 1, 1, Screen::Village)->kind == ActionKind::OpenRecruitment);
+  REQUIRE(hit_test(9, 97, 1, 1, Screen::Dialogue, 1)->kind == ActionKind::StoryChoice);
+  REQUIRE_FALSE(hit_test(9, 97, 1, 1, Screen::Objectives, 1));
+  REQUIRE(hit_test(9, 97, 1, 1, Screen::Recruitment, 1)->kind == ActionKind::ClaimRecruit);
+}
