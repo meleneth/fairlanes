@@ -71,7 +71,7 @@ void add_skill_decal(fl::context::EncounterCtx& party_ctx, entt::entity target,
   fl::ecs::components::add_combatant_decal(
       party_ctx.reg(), target,
       fl::ecs::components::DecalEffect{expires_at,
-                                       fl::ecs::components::DecalEffect::Clock::now(),
+                                       fl::ecs::components::decal_time(party_ctx.reg()),
                                        std::chrono::seconds{1},
                                        *kind,
                                        {},
@@ -87,7 +87,7 @@ void add_hitpoint_number_decal(fl::context::EncounterCtx& party_ctx, entt::entit
   fl::ecs::components::add_combatant_decal(
       party_ctx.reg(), target,
       fl::ecs::components::DecalEffect{seerin::uWu{std::numeric_limits<int64_t>::max()},
-                                       fl::ecs::components::DecalEffect::Clock::now(),
+                                       fl::ecs::components::decal_time(party_ctx.reg()),
                                        std::chrono::seconds{1},
                                        fl::presentation::DecalAnimationKind::HitpointNumber,
                                        config, kHitpointNumberExtraHeight});
