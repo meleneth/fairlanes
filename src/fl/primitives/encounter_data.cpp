@@ -66,6 +66,12 @@ entt::entity random_target(fl::targeting::TargetRange candidates, fl::primitives
 
 } // namespace
 
+void EncounterData::select_arena(std::string_view biome) {
+  if(arena_selected_) return;
+  arena_id_=arena_id_for(biome,arena_draw_);
+  arena_selected_=true;
+}
+
 void EncounterData::innervate_event_system() {
   ZoneScopedN("EncounterData::innervate_event_system");
   wire_.atb_active_ =
@@ -407,6 +413,9 @@ EncounterData::EncounterData(entt::registry& reg, RandomHub& rng, fl::presentati
                              fl::events::PartyBus& bus, entt::entity owner,
                              bool subscribe_to_party_ticks)
     : context_(reg, rng, log, bus, owner, *this) {
+  auto arena_random=rng.stream("encounter/arena",static_cast<std::uint64_t>(owner));
+  arena_draw_=static_cast<std::size_t>(arena_random.random_index(15));
+  arena_id_=arena_id_for({},arena_draw_);
   rt_.atb_.bind_registry(context_.reg());
 
   rt_.atb_.set_can_charge_fn([this](entt::entity entity) {

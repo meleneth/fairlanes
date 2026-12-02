@@ -618,6 +618,8 @@ EncounterData& PartyData::create_encounter() {
                                    static_cast<void *>(encounter_data_.get())));
                                    */
   encounter_data_ = std::make_unique<EncounterData>(&party_ctx_);
+  const auto route=tower_route();
+  encounter_data_->select_arena(route ? route->biome_id : std::string_view{});
   encounter_data_->innervate_event_system();
 
   return *encounter_data_;

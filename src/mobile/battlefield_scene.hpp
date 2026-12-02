@@ -127,7 +127,9 @@ class BattlefieldScene {
         std::span<const battlefield_content::Part>{battlefield_content::scarecrow};
       for(const auto& part:parts) emit_part(part);
     } else {
-    const auto& arena=battlefield_content::arenas.front();
+    const auto found=std::find_if(battlefield_content::arenas.begin(),battlefield_content::arenas.end(),
+      [&](const auto& candidate) { return candidate.id==roster.arena_id; });
+    const auto& arena=found==battlefield_content::arenas.end() ? battlefield_content::arenas.front() : *found;
     for(const auto& part:arena.scenery) emit_part(part);
     // Frame static scenery, not animated combatants, to prevent camera pumping.
     bool first_vertex=true;

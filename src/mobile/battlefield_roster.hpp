@@ -76,6 +76,7 @@ struct BattlefieldOccupant {
 struct BattlefieldRoster {
   std::array<BattlefieldOccupant,battlefield_capacity> heroes{}, enemies{};
   std::uint64_t beat{};
+  std::string_view arena_id{fl::primitives::arena_ids[0][0]};
   bool operator==(const BattlefieldRoster&) const = default;
 };
 inline BattlefieldRoster battlefield_roster(const fl::context::AccountCtx& account,std::size_t selected) {
@@ -100,6 +101,7 @@ inline BattlefieldRoster battlefield_roster(const fl::context::AccountCtx& accou
     result.heroes[index++]=occupant(member.member_id());
   }
   if(party.has_encounter()) {
+    result.arena_id=party.encounter_data().arena_id();
     index=0;
     for(const auto entity:hostile_combatants(party.encounter_data())) {
       if(index==result.enemies.size()) break;

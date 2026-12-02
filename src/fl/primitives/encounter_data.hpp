@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "fl/context.hpp"
+#include "fl/primitives/arena_identity.hpp"
 #include "fl/events/party_bus.hpp"
 #include "fl/monsters/decision_rule.hpp"
 #include "fl/primitives/team.hpp"
@@ -37,6 +38,8 @@ public:
   EncounterData& operator=(const EncounterData&) = delete;
 
   // ---- accessors ----
+  std::string_view arena_id() const noexcept { return arena_id_; }
+  void select_arena(std::string_view biome);
   fl::primitives::Team& attackers() {
     return topo_.attackers_;
   }
@@ -194,6 +197,9 @@ private:
 
   fl::context::EncounterCtx context_;
   bool raid_{false};
+  std::string_view arena_id_{arena_ids[0][0]};
+  std::size_t arena_draw_{};
+  bool arena_selected_{};
 };
 
 } // namespace fl::primitives
