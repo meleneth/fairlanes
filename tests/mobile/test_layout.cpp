@@ -1,5 +1,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include "mobile/layout.hpp"
+#include "mobile/apk_update.hpp"
+#include <string_view>
 
 using namespace fl::mobile;
 
@@ -103,4 +105,20 @@ TEST_CASE("Tall portrait compatibility canvas uses all safe pixels") {
   REQUIRE(point->x == 180);
   REQUIRE(point->y == 320);
   REQUIRE(portrait_canvas({0, 0, 1920, 1080}).w < 1920);
+}
+
+TEST_CASE("Staging APK update uses only its fixed download URL") {
+  REQUIRE(hit_test(9, 301, 1, 0, Screen::Settings)->kind == ActionKind::UpdateApk);
+  REQUIRE_FALSE(hit_test(352, 301, 1, 0, Screen::Settings));
+  REQUIRE_FALSE(hit_test(9, 340, 1, 0, Screen::Settings));
+  const auto other = hit_test(9, 301, 1, 0, Screen::Combat);
+  REQUIRE((!other || other->kind != ActionKind::UpdateApk));
+  int calls = 0;
+  REQUIRE(request_apk_update([&](const char* url) {
+    ++calls;
+    CHECK(std::string_view{url} == "https://whirred.io/fairlanes-staging/mobile/fairlanes.apk");
+    return true;
+  }));
+  CHECK(calls == 1);
+  CHECK_FALSE(request_apk_update([](const char*) { return false; }));
 }

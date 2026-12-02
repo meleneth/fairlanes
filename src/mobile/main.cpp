@@ -12,6 +12,7 @@
 
 #include "layout.hpp"
 #include "theme.hpp"
+#include "apk_update.hpp"
 #include "pointer_capture.hpp"
 #include "navigation.hpp"
 #include "management_layout.hpp"
@@ -52,6 +53,7 @@ int run(SDL_Renderer* renderer) {
   Pagination story_pages;
   CharacterManagement character;
   std::string feedback;
+  std::string update_feedback;
   std::size_t tower = 0;
   int floor = 1;
   LogHistory history;
@@ -202,7 +204,15 @@ int run(SDL_Renderer* renderer) {
         else feedback = "Destination rejected.";
       }
       break;
-    case ActionKind::OpenSettings: navigation.open<Screen::Settings>(); break;
+    case ActionKind::OpenSettings:
+      update_feedback.clear();
+      navigation.open<Screen::Settings>();
+      break;
+    case ActionKind::UpdateApk:
+      if (navigation.current() == Screen::Settings)
+        update_feedback = request_apk_update([](const char* url) { return SDL_OpenURL(url); })
+            ? "Download requested in browser." : "Could not open browser.";
+      break;
     case ActionKind::SetOverdrive:
       game.world_clock().set_beat_rate_multiplier(static_cast<int>(action->party));
       // Do not reinterpret time accumulated at the previous speed.
@@ -338,7 +348,7 @@ int run(SDL_Renderer* renderer) {
         } else if (navigation.current() == Screen::Towers) {
           draw_towers(renderer, parties[selected], tower, floor, feedback);
         } else if (navigation.current() == Screen::Settings) {
-          draw_settings(renderer, game.world_clock().beat_rate_multiplier());
+          draw_settings(renderer, game.world_clock().beat_rate_multiplier(), update_feedback);
         } else if (navigation.current() == Screen::Equipment) {
           character.displayed_items = matching_equipment(account, parties[selected], character.slot);
           character.item_pages.refresh(character.displayed_items.size(), inventory_page_size);

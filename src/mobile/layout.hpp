@@ -61,6 +61,7 @@ inline constexpr Rect next_page_button{244, 520, 108, 40};
 [[nodiscard]] constexpr Rect inventory_row(std::size_t index) noexcept {
   return {8, 126 + static_cast<float>(index) * 54, 344, 50};
 }
+inline constexpr Rect update_apk_button{8, 300, 344, 40};
 inline constexpr Rect settings_button{310, 75, 42, 44};
 [[nodiscard]] constexpr Rect speed_button(std::size_t index) noexcept {
   return {8 + static_cast<float>(index % 4) * 87, 108 + static_cast<float>(index / 4) * 58, 82, 48};
@@ -100,7 +101,7 @@ inline constexpr std::size_t story_page_size = 6;
   return {8, 96 + static_cast<float>(index) * 68, 344, 62};
 }
 enum class Screen { Combat, Character, Equipment, Settings, Towers, Log, Skills, Village, Dialogue, Recruitment, Objectives };
-enum class ActionKind { SelectParty, ToggleAutoplay, InspectCharacter, Back, SelectSlot, EquipItem, PreviousPage, NextPage, OpenSettings, SetOverdrive, OpenTowers, ChooseTower, FloorMinus, FloorPlus, FloorFirst, FloorLatest, ConfirmTower, OpenLog, LogOlder, LogNewer, LogLive, OpenSkills, ChooseSkill, EquipSkill, UnequipSkill, OpenVillage, OpenPub, BuyGear, OpenVolunteer, OpenRecruitment, OpenObjectives, StoryChoice, ClaimRecruit };
+enum class ActionKind { SelectParty, ToggleAutoplay, InspectCharacter, Back, SelectSlot, EquipItem, PreviousPage, NextPage, OpenSettings, UpdateApk, SetOverdrive, OpenTowers, ChooseTower, FloorMinus, FloorPlus, FloorFirst, FloorLatest, ConfirmTower, OpenLog, LogOlder, LogNewer, LogLive, OpenSkills, ChooseSkill, EquipSkill, UnequipSkill, OpenVillage, OpenPub, BuyGear, OpenVolunteer, OpenRecruitment, OpenObjectives, StoryChoice, ClaimRecruit };
 
 struct Action { ActionKind kind; std::size_t party{}; };
 
@@ -154,6 +155,7 @@ struct Action { ActionKind kind; std::size_t party{}; };
     return std::nullopt;
   }
   if (screen == Screen::Settings) {
+    if (update_apk_button.contains(x, y)) return Action{ActionKind::UpdateApk};
     if (back_button.contains(x, y)) return Action{ActionKind::Back};
     for (std::size_t i = 0; i < static_cast<std::size_t>(fl::primitives::WorldClock::kMaxBeatRateMultiplier); ++i)
       if (speed_button(i).contains(x, y)) return Action{ActionKind::SetOverdrive, i + 1};
