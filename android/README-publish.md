@@ -12,7 +12,7 @@ build or ordinary deployment script. Both deployments share the existing
 fairlanes-staging web service; the ordinary rsync excludes /mobile/ so it does
 not delete published APKs.
 
-Download: https://whirred.io/mobile/fairlanes.apk
+Download: https://whirred.io/fairlanes-staging/mobile/fairlanes.apk
 
 Requires SSH/SCP access, local Docker, unzip, curl, sha256sum and the existing
 remote dist/fairlanes deployment. The public URL must route to fairlanes-staging.

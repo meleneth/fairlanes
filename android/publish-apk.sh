@@ -3,7 +3,7 @@ set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 host=whirred.io
-url=https://whirred.io/mobile/fairlanes.apk
+url=https://whirred.io/fairlanes-staging/mobile/fairlanes.apk
 apk=android/app/build/outputs/apk/debug/app-debug.apk
 
 # Independent mobile deployment: never build or deploy the WASM frontend.
