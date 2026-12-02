@@ -37,7 +37,7 @@ void apply_starfire_anomaly_visuals(fl::primitives::EntityBuilder& builder) {
   config.seed = 0x57A2F17Eu;
   reg.emplace_or_replace<fl::ecs::components::CombatantUnderlayDecals>(
       entity, fl::ecs::components::CombatantUnderlayDecals{fl::ecs::components::DecalEffect{
-                  seerin::uWu{0}, fl::ecs::components::DecalEffect::Clock::now(),
+                  seerin::uWu{0}, fl::ecs::components::decal_time(reg),
                   std::chrono::milliseconds{2000},
                   fl::presentation::DecalAnimationKind::Starfire, config}});
 }
