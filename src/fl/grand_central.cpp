@@ -1,3 +1,4 @@
+#include "fl/presentation/combat_visual_events.hpp"
 #include "grand_central.hpp"
 
 #include <deque>
@@ -167,6 +168,8 @@ void GrandCentral::advance_beat() {
 bool GrandCentral::advance_beat(const std::function<bool()>& after_beat) {
   std::scoped_lock lock(frame_mutex_);
   world_clock_.advance_beat();
+  if(auto* journal=reg_.ctx().find<fl::presentation::CombatVisualEvents>())
+    journal->begin_beat(world_clock_.elapsed_beats());
   fl::ecs::systems::ConsumableSystem::expire_timed_buffs(reg_, world_clock_.elapsed_beats());
   gc_beat_bus_.emit(seerin::Beat{});
   return !after_beat || after_beat();
