@@ -108,7 +108,7 @@ struct BattlefieldRoster {
   std::string_view arena_id{fl::primitives::arena_ids[0][0]};
   bool operator==(const BattlefieldRoster&) const = default;
 };
-inline BattlefieldRoster battlefield_roster(const fl::context::AccountCtx& account,std::size_t selected) {
+inline BattlefieldRoster battlefield_roster(const fl::context::AccountReadCtx& account,std::size_t selected) {
   BattlefieldRoster result;
   const auto& parties=account.account_data().parties();
   if(selected>=parties.size()) return result;
@@ -138,7 +138,7 @@ inline BattlefieldRoster battlefield_roster(const fl::context::AccountCtx& accou
   if(party.has_encounter()) {
     result.arena_id=party.encounter_data().arena_id();
     index=0;
-    for(const auto entity:hostile_combatants(party.encounter_data())) {
+    for(const auto entity:hostile_combatants(account.reg(), party.encounter_data())) {
       if(index==result.enemies.size()) break;
       result.enemies[index++]=occupant(entity);
     }

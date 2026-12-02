@@ -3,6 +3,7 @@
 #include "pagination.hpp"
 #include "navigation.hpp"
 #include "fl/primitives/objective_system.hpp"
+#include "fl/presentation/session_context.hpp"
 
 namespace fl::mobile {
 class StoryManagement {
@@ -20,28 +21,32 @@ public:
     if (screen == Screen::Recruitment) return displayed_recruits.size();
     return system ? objective_count(*system) : 0;
   }
-  bool handle(Action action, fl::primitives::ObjectiveSystem* system, Navigation& navigation, std::size_t first) {
+  void resolve(const fl::events::DialogueResolved& event, Navigation& navigation) {
+    if (navigation.current() == Screen::Dialogue) {
+      if (event.dialogue != story.dialogue) return;
+      if (!event.open) navigation.back();
+    } else {
+      if (!event.open || navigation.current() != Screen::Village) return;
+      navigation.open<Screen::Dialogue>();
+    }
+    story = event.open ? StoryState{event.dialogue, event.node, 0} : StoryState{};
+    story_pages.reset();
+  }
+
+  bool handle(Action action, const fl::primitives::ObjectiveSystem* system,
+              const fl::presentation::StoryIntents& intents, Navigation& navigation,
+              std::size_t first) {
     switch (action.kind) {
     case ActionKind::OpenVillage:
       if (system) navigation.open<Screen::Village>();
       return true;
     case ActionKind::OpenPub:
     case ActionKind::OpenVolunteer:
-      if (auto* objectives = system) {
-        auto& bus = objectives->bus();
-        auto response = bus.subscribe<fl::events::DialogueResolved>([&](const auto& event) {
-          if (!event.open) return;
-          story = StoryState{event.dialogue, event.node, 0};
-          story_pages.reset();
-          navigation.open<Screen::Dialogue>();
-        });
-        bus.emit(fl::events::StoryEvent{fl::events::DialogueOpenRequested{
-            action.kind == ActionKind::OpenPub ? "angry_fellow" : "second_volunteer"}});
-      }
+      intents.publish(fl::events::DialogueOpenRequested{
+          action.kind == ActionKind::OpenPub ? "angry_fellow" : "second_volunteer"});
       return true;
     case ActionKind::BuyGear:
-      if (auto* objectives = system)
-        objectives->bus().emit(fl::events::StoryEvent{fl::events::VillagePurchaseRequested{"village_guard_hide"}});
+      intents.publish(fl::events::VillagePurchaseRequested{"village_guard_hide"});
       return true;
     case ActionKind::OpenRecruitment:
       story_pages.reset();
@@ -54,23 +59,12 @@ public:
       navigation.open<Screen::Objectives>();
       return true;
     case ActionKind::StoryChoice:
-      if (auto* objectives = system)
-        {
-          auto& bus = objectives->bus();
-          auto response = bus.subscribe<fl::events::DialogueResolved>([&](const auto& event) {
-            if (event.dialogue != story.dialogue) return;
-            if (!event.open) navigation.back();
-            else story = StoryState{event.dialogue, event.node, 0};
-            story_pages.reset();
-          });
-          bus.emit(fl::events::StoryEvent{fl::events::DialogueChoiceRequested{
-              story.dialogue, story.node, first + action.party}});
-        }
+      intents.publish(fl::events::DialogueChoiceRequested{
+          story.dialogue, story.node, first + action.party});
       return true;
     case ActionKind::ClaimRecruit:
-      if (auto* objectives = system)
-        if (first + action.party < displayed_recruits.size())
-          objectives->bus().emit(fl::events::StoryEvent{fl::events::RecruitmentClaimRequested{displayed_recruits[first + action.party]}});
+      if (first + action.party < displayed_recruits.size())
+        intents.publish(fl::events::RecruitmentClaimRequested{displayed_recruits[first + action.party]});
       return true;
     default: return false;
     }

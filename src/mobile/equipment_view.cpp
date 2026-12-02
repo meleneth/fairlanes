@@ -13,7 +13,7 @@
 
 namespace fl::mobile {
 using fl::ecs::components::Equipment;
-std::vector<entt::entity> matching_equipment(const fl::context::AccountCtx& account,
+std::vector<entt::entity> matching_equipment(const fl::context::AccountReadCtx& account,
     const fl::primitives::PartyData& party, fl::loot::EquipmentSlot slot) {
   std::vector<entt::entity> result;
   for (const auto item : party.items()) {
@@ -35,7 +35,7 @@ std::string delta_text(const Equipment& gear, const Equipment* old) {
       " HP " + delta(gear.max_hp() - (old ? old->max_hp() : 0));
 }
 }
-void draw_equipment(SDL_Renderer* renderer, const fl::context::AccountCtx& account,
+void draw_equipment(SDL_Renderer* renderer, const fl::context::AccountReadCtx& account,
     entt::entity member, fl::loot::EquipmentSlot slot,
     const std::vector<entt::entity>& items, std::size_t page, std::string_view feedback, const ManagementLayout& c) {
   clear_background(renderer);

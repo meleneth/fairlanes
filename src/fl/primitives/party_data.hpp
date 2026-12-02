@@ -66,6 +66,10 @@ class PartyRoster {
   };
 
 public:
+  PartyRoster() = default;
+  PartyRoster(const PartyRoster&) = delete;
+  PartyRoster& operator=(const PartyRoster&) = delete;
+
   using iterator = IndirectIterator<std::vector<MemberData*>::iterator, MemberData&, MemberData*>;
   using const_iterator = IndirectIterator<std::vector<MemberData*>::const_iterator,
                                           const MemberData&, const MemberData*>;
@@ -139,7 +143,8 @@ public:
     return name_;
   }
 
-  fl::presentation::CombatLog& log() const {
+  fl::presentation::CombatLog& log() { return *log_; }
+  const fl::presentation::CombatLog& log() const {
     return *log_;
   }
   bool has_log() const noexcept {
@@ -170,14 +175,8 @@ public:
   fl::context::PartyCtx& loop_ctx() noexcept {
     return party_ctx_;
   }
-  const fl::context::PartyCtx& loop_ctx() const noexcept {
-    return party_ctx_;
-  }
 
   fl::context::PartyCtx& party_ctx() noexcept {
-    return party_ctx_;
-  }
-  const fl::context::PartyCtx& party_ctx() const noexcept {
     return party_ctx_;
   }
 

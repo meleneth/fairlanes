@@ -29,7 +29,7 @@ void GrantXPToParty::commit_victory(const fl::context::PartyCtx& ctx,
     auto* track = ctx.reg().try_get<TrackXP>(entity);
     auto* stats = ctx.reg().try_get<Stats>(entity);
     if (member == nullptr || track == nullptr || stats == nullptr || stats->hp_ <= 0 ||
-        member->party_ != ctx.self())
+        member->party_id() != ctx.self())
       continue;
     const int amount =
         ExperienceAwardPolicy::for_character(base_reward, track->level_, enemy_levels, 0);

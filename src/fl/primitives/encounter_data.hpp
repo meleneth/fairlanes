@@ -27,9 +27,6 @@ public:
   fl::context::EncounterCtx& context() {
     return context_;
   }
-  const fl::context::EncounterCtx& context() const {
-    return context_;
-  }
 
   EncounterData(EncounterData&&) = delete;
   EncounterData& operator=(EncounterData&&) = delete;
@@ -139,9 +136,9 @@ public:
     return {context_.reg(), attackers().members(), defenders().members()};
   }
 
-  entt::entity target_random_alive_opposition(entt::entity actor) const;
+  entt::entity target_random_alive_opposition(entt::entity actor);
 
-  entt::entity target_for_skill(entt::entity attacker, fl::skills::SkillKey skill) const;
+  entt::entity target_for_skill(entt::entity attacker, fl::skills::SkillKey skill);
   fl::skills::SkillKey choose_skill(entt::entity attacker);
   std::optional<fl::monster::SkillDecision> choose_action(entt::entity attacker);
 

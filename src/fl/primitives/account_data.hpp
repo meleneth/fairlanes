@@ -97,7 +97,8 @@ public:
     return account_id_;
   }
 
-  fl::presentation::CombatLog& log() const {
+  fl::presentation::CombatLog& log() { return *log_; }
+  const fl::presentation::CombatLog& log() const {
     // FL_ASSERT(log_);
     return *log_;
   }

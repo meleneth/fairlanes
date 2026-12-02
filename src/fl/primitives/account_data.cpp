@@ -146,7 +146,7 @@ bool AccountData::request_roster_transfer(fl::context::AccountCtx ctx, entt::ent
     return false;
   }
   const auto source = std::ranges::find_if(
-      parties_, [&](const PartyData& party) { return party.party_id() == assignment->party_; });
+      parties_, [&](const PartyData& party) { return party.party_id() == assignment->party_id(); });
   if (source == parties_.end()) {
     log().append_plain("Roster transfer rejected: character belongs to another account.");
     return false;
@@ -193,7 +193,7 @@ bool AccountData::commit_transfer(fl::context::AccountCtx ctx, entt::entity memb
       !parties_[source_party].members().contains(member))
     return false;
   auto* assignment = ctx.reg().try_get<PartyMember>(member);
-  if (assignment == nullptr || assignment->party_ != parties_[source_party].party_id())
+  if (assignment == nullptr || assignment->party_id() != parties_[source_party].party_id())
     return false;
   auto* character = &assignment->member_data();
   if (!parties_[source_party].members().remove(member)) return false;
@@ -201,7 +201,7 @@ bool AccountData::commit_transfer(fl::context::AccountCtx ctx, entt::entity memb
   assignment->reassign(parties_[destination_party].party_ctx().entity_context(member),
                        parties_[destination_party].party_id());
   if (auto* xp = ctx.reg().try_get<fl::ecs::components::TrackXP>(member))
-    xp->ctx_ = parties_[destination_party].party_ctx().entity_context(member);
+    xp->rebind_context(parties_[destination_party].party_ctx().entity_context(member));
   parties_[source_party].party_bus().emit(
       fl::events::PartyEvent{fl::events::RosterTransferCommitted{
           member, parties_[source_party].party_id(), parties_[destination_party].party_id()}});

@@ -16,7 +16,7 @@ namespace {
 using fl::ecs::components::PartyMember;
 using fl::primitives::ObjectiveSystem;
 namespace story = fl::story::generated_content;
-const PartyMember* member(const fl::context::AccountCtx& account, entt::entity entity) {
+const PartyMember* member(const fl::context::AccountReadCtx& account, entt::entity entity) {
   return account.reg().valid(entity) ? account.reg().try_get<PartyMember>(entity) : nullptr;
 }
 void clear(SDL_Renderer* renderer, Rect summary, std::string_view title) {
@@ -28,13 +28,13 @@ const auto* node_for(const StoryState& state) {
   return dialogue ? story::find_node(*dialogue, state.node) : nullptr;
 }
 }
-std::vector<fl::skills::SkillKey> known_skills(const fl::context::AccountCtx& account, entt::entity entity) {
+std::vector<fl::skills::SkillKey> known_skills(const fl::context::AccountReadCtx& account, entt::entity entity) {
   const auto* m = member(account, entity);
   if (!m) return {};
   const auto skills = m->member_data().grimoire().known_skills();
   return {skills.begin(), skills.end()};
 }
-void draw_skills(SDL_Renderer* renderer, const fl::context::AccountCtx& account,
+void draw_skills(SDL_Renderer* renderer, const fl::context::AccountReadCtx& account,
                  entt::entity entity, const std::vector<fl::skills::SkillKey>& skills,
                  std::size_t page, std::optional<fl::skills::SkillKey> selection,
                  std::string_view feedback, const ManagementLayout& c) {

@@ -17,7 +17,7 @@
 #include "fl/skills/skill.hpp"
 
 namespace fl::mobile {
-void draw_character(SDL_Renderer* renderer, const fl::context::AccountCtx& account,
+void draw_character(SDL_Renderer* renderer, const fl::context::AccountReadCtx& account,
                     entt::entity entity, const ManagementLayout& c, std::string_view feedback) {
   clear_background(renderer);
   auto& reg = account.reg();

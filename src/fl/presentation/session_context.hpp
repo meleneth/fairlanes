@@ -1,24 +1,56 @@
 #pragma once
-#include "fl/context.hpp"
-#include "fl/events/session_bus.hpp"
-#include "fl/primitives/world_clock.hpp"
+
 #include <functional>
-#include <optional>
+
+#include "fl/context.hpp"
+#include "fl/events/event_capability.hpp"
+#include "fl/events/session_bus.hpp"
+#include "fl/events/story_bus.hpp"
+#include "fl/primitives/world_clock.hpp"
 
 namespace fl::primitives { class ObjectiveSystem; }
 namespace fl::presentation {
-// Transitional presentation scope: no world ownership or simulation methods.
-// Account access will be narrowed to immutable projections separately.
+
+using PartyIntents = fl::events::EventPublisher<fl::events::PartyBus,
+    fl::events::SkillEquipRequested, fl::events::EquipmentEquipRequested,
+    fl::events::CombatAffinityRequested, fl::events::TowerSelectionRequested>;
+using PartyOutcomes = fl::events::EventObserver<fl::events::PartyBus,
+    fl::events::SkillEquipResolved, fl::events::EquipmentEquipResolved,
+    fl::events::CombatAffinityResolved, fl::events::TowerSelectionResolved>;
+struct PartyInteraction {
+  PartyIntents intents;
+  PartyOutcomes outcomes;
+};
+
+using StoryIntents = fl::events::EventPublisher<fl::events::StoryBus,
+    fl::events::DialogueOpenRequested, fl::events::DialogueChoiceRequested,
+    fl::events::VillagePurchaseRequested, fl::events::RecruitmentClaimRequested>;
+using StoryOutcomes = fl::events::EventObserver<fl::events::StoryBus, fl::events::DialogueResolved>;
+
+using SessionIntents = fl::events::EventPublisher<fl::events::SessionBus,
+    fl::events::WallTimeElapsed, fl::events::SimulationSuspended,
+    fl::events::SimulationResumed, fl::events::SimulationRateRequested,
+    fl::events::RenderPreparationRequested, fl::events::SimulationAutoplayToggleRequested,
+    fl::events::SimulationViewPaused>;
+
 struct SessionContext {
-  fl::context::AccountCtx account;
-  fl::events::SessionBus& events;
+  fl::context::AccountReadCtx account;
+  SessionIntents events;
   const fl::primitives::WorldClock& clock;
-  fl::primitives::ObjectiveSystem* story;
+  const fl::primitives::ObjectiveSystem* story;
+  StoryIntents story_intents;
+  StoryOutcomes story_outcomes;
+  std::function<PartyInteraction(std::size_t)> party_events;
   std::function<bool()> autoplay;
 };
+
 struct ChaosRequested {};
 struct JourneyRequested {};
 struct SessionChanged { SessionContext context; bool chaos; };
 using SessionSelectionEvent = std::variant<ChaosRequested, JourneyRequested, SessionChanged>;
 using SessionSelectionBus = seerin::VariantBus<SessionSelectionEvent>;
-}
+using SessionSelectionIntents =
+    fl::events::EventPublisher<SessionSelectionBus, ChaosRequested, JourneyRequested>;
+using SessionSelectionOutcomes = fl::events::EventObserver<SessionSelectionBus, SessionChanged>;
+
+} // namespace fl::presentation

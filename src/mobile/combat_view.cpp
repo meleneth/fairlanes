@@ -40,7 +40,7 @@ void combatant(SDL_Renderer* renderer, entt::registry& registry,
   draw_combatant_card(renderer, bounds, model);
 }
 } // namespace
-void draw_combat(SDL_Renderer* renderer, const fl::context::AccountCtx& account,
+void draw_combat(SDL_Renderer* renderer, const fl::context::AccountReadCtx& account,
           std::size_t selected, std::uint64_t elapsed_beats, bool autoplay, int overdrive, const CombatComposition& c) {
   clear_background(renderer);
   label(renderer, c.title.x, c.title.y + 10, "FAIRLANES");
@@ -66,7 +66,7 @@ void draw_combat(SDL_Renderer* renderer, const fl::context::AccountCtx& account,
   }
   index = 0;
   if (party.has_encounter()) {
-    for (const auto entity : hostile_combatants(party.encounter_data())) {
+    for (const auto entity : hostile_combatants(account.reg(), party.encounter_data())) {
       if (index >= c.enemies.size()) break;
       combatant(renderer, account.reg(), entity, c.enemies[index++], true);
     }

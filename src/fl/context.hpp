@@ -175,6 +175,19 @@ private:
   fl::primitives::EncounterData* encounter_;
 };
 
+// Borrows the registry and account for the lifetime of the owning session.
+struct AccountReadCtx {
+  AccountReadCtx(const entt::registry& reg, const fl::primitives::AccountData& account)
+      : reg_(&reg), account_(&account) {}
+
+  const entt::registry& reg() const noexcept { return *reg_; }
+  const fl::primitives::AccountData& account_data() const noexcept { return *account_; }
+
+private:
+  const entt::registry* reg_;
+  const fl::primitives::AccountData* account_;
+};
+
 struct AccountCtx {
 public:
   entt::registry& reg() const {

@@ -22,15 +22,15 @@ public:
   bool begin(Screen screen, PointerId id, float x, float y) {
     return screen == Screen::Log && layout_.regions.body.contains(x, y) && drag_.begin(id);
   }
-  void scroll(const fl::context::AccountCtx& account, std::size_t selected, Screen screen, int delta) {
+  void scroll(const fl::context::AccountReadCtx& account, std::size_t selected, Screen screen, int delta) {
     const auto& parties = account.account_data().parties();
     if (screen == Screen::Log && selected < parties.size())
       history_.scroll(parties[selected].log().entries(), delta, layout_.columns, layout_.visible_rows);
   }
-  void move(const fl::context::AccountCtx& account, std::size_t selected, Screen screen, PointerId id, float dy) {
+  void move(const fl::context::AccountReadCtx& account, std::size_t selected, Screen screen, PointerId id, float dy) {
     scroll(account, selected, screen, drag_.move(id, dy));
   }
-  bool handle(Action action, const fl::context::AccountCtx& account, std::size_t selected, Navigation& navigation) {
+  bool handle(Action action, const fl::context::AccountReadCtx& account, std::size_t selected, Navigation& navigation) {
     switch (action.kind) {
     case ActionKind::OpenLog:
       live();
@@ -46,7 +46,7 @@ public:
     default: return false;
     }
   }
-  bool draw(SDL_Renderer* renderer, const fl::context::AccountCtx& account, std::size_t selected, Screen screen) const {
+  bool draw(SDL_Renderer* renderer, const fl::context::AccountReadCtx& account, std::size_t selected, Screen screen) const {
     const auto& parties = account.account_data().parties();
     if (screen != Screen::Log || selected >= parties.size()) return false;
     draw_log(renderer, parties[selected].log(), history_, layout_);

@@ -1,10 +1,12 @@
 #include "fl/grand_central.hpp"
+#include "fl/primitives/objective_system.hpp"
 #include "fl/presentation/session_context.hpp"
 #include <memory>
 
 namespace fl::mobile {
 int run_platform(fl::presentation::SessionContext initial,
-                 fl::presentation::SessionSelectionBus& selection_bus);
+                 fl::presentation::SessionSelectionIntents selection_intents,
+                 fl::presentation::SessionSelectionOutcomes selection_outcomes);
 }
 
 int fairlanes_mobile_entry() {
@@ -14,8 +16,18 @@ int fairlanes_mobile_entry() {
   std::unique_ptr<fl::GrandCentral> chaos;
   SessionSelectionBus bus;
   const auto context_for = [](fl::GrandCentral& world) -> SessionContext {
-    return {world.account_context(0), world.session_bus(), world.world_clock(),
-            world.objectives(), [&world] { return world.simulation_autoplay(); }};
+    auto account = world.account_context(0);
+    auto* story = world.objectives();
+    return {{account.reg(), account.account_data()}, SessionIntents{world.session_bus()},
+            world.world_clock(), story,
+            story ? StoryIntents{story->bus()} : StoryIntents{},
+            story ? StoryOutcomes{story->bus()} : StoryOutcomes{},
+            [account](std::size_t index) -> PartyInteraction {
+              if (index >= account.account_data().parties().size()) return {};
+              auto& events = account.account_data().party(index).party_bus();
+              return {PartyIntents{events}, PartyOutcomes{events}};
+            },
+            [&world] { return world.simulation_autoplay(); }};
   };
   auto enter = bus.subscribe<ChaosRequested>([&](const auto&) {
     if (chaos) return;
@@ -29,5 +41,6 @@ int fairlanes_mobile_entry() {
     bus.emit(SessionSelectionEvent{SessionChanged{context_for(journey), false}});
     chaos.reset();
   });
-  return fl::mobile::run_platform(context_for(journey), bus);
+  return fl::mobile::run_platform(context_for(journey), SessionSelectionIntents{bus},
+                                  SessionSelectionOutcomes{bus});
 }

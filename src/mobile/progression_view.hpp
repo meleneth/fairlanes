@@ -8,7 +8,7 @@
 #include <entt/entity/entity.hpp>
 #include "fl/skills/skill.hpp"
 struct SDL_Renderer;
-namespace fl::context { struct AccountCtx; }
+namespace fl::context { struct AccountReadCtx; }
 namespace fl::primitives { class ObjectiveSystem; }
 namespace fl::mobile {
 struct StoryState {
@@ -16,8 +16,8 @@ struct StoryState {
   std::string node;
   std::size_t page{};
 };
-std::vector<fl::skills::SkillKey> known_skills(const fl::context::AccountCtx&, entt::entity);
-void draw_skills(SDL_Renderer*, const fl::context::AccountCtx&, entt::entity,
+std::vector<fl::skills::SkillKey> known_skills(const fl::context::AccountReadCtx&, entt::entity);
+void draw_skills(SDL_Renderer*, const fl::context::AccountReadCtx&, entt::entity,
                  const std::vector<fl::skills::SkillKey>&, std::size_t,
                  std::optional<fl::skills::SkillKey>, std::string_view, const ManagementLayout&);
 std::size_t dialogue_count(const StoryState&);

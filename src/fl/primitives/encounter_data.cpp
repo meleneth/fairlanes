@@ -190,11 +190,11 @@ void EncounterData::release_projectile_cover(entt::entity actor, fl::skills::Ski
                   fl::skills::display_name(skill)));
 }
 
-entt::entity EncounterData::target_random_alive_opposition(entt::entity actor) const {
+entt::entity EncounterData::target_random_alive_opposition(entt::entity actor) {
   return random_target(possible_targets().EnemyPossibleTargets(actor), context_.rng());
 }
 
-entt::entity EncounterData::target_for_skill(entt::entity actor, fl::skills::SkillKey skill) const {
+entt::entity EncounterData::target_for_skill(entt::entity actor, fl::skills::SkillKey skill) {
   ZoneScopedN("EncounterData::target_for_skill");
   auto candidates = possible_targets();
   if (!context_.reg().valid(actor) ||

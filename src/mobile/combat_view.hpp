@@ -4,8 +4,8 @@
 #include <string_view>
 #include "combat_composition.hpp"
 struct SDL_Renderer;
-namespace fl::context { struct AccountCtx; }
+namespace fl::context { struct AccountReadCtx; }
 namespace fl::mobile {
-void draw_combat(SDL_Renderer* renderer, const fl::context::AccountCtx& account,
+void draw_combat(SDL_Renderer* renderer, const fl::context::AccountReadCtx& account,
                  std::size_t selected, std::uint64_t elapsed_beats, bool autoplay, int overdrive, const CombatComposition& composition);
 }

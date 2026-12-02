@@ -2,7 +2,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <string>
-#include "fl/context.hpp"
+#include "fl/presentation/session_context.hpp"
 #include "navigation.hpp"
 
 namespace fl::mobile {
@@ -12,8 +12,16 @@ public:
   int floor = 1;
   std::string feedback;
 
-  bool handle(Action action, const fl::context::AccountCtx& account,
-              std::size_t selected, Navigation& navigation) {
+  void resolve(const fl::events::TowerSelectionResolved& event) {
+    if (event.biome_id != fl::primitives::PartyData::kOriginBiomeIds[tower] || event.floor != floor)
+      return;
+    feedback = !event.accepted ? "Destination rejected." :
+        event.queued ? "Queued for next encounter." : "Destination selected.";
+  }
+
+  bool handle(Action action, const fl::context::AccountReadCtx& account,
+              std::size_t selected, const fl::presentation::PartyIntents& intents,
+              Navigation& navigation) {
     const auto& parties = account.account_data().parties();
     switch (action.kind) {
     case ActionKind::OpenTowers:
@@ -54,15 +62,8 @@ public:
       return true;
     case ActionKind::ConfirmTower:
       if (selected < parties.size()) {
-        auto& party = account.account_data().party(selected);
-        auto& bus = party.party_bus();
-        const std::string biome{fl::primitives::PartyData::kOriginBiomeIds[tower]};
-        auto response = bus.subscribe<fl::events::TowerSelectionResolved>([&](const auto& event) {
-          if (event.biome_id != biome || event.floor != floor) return;
-          feedback = !event.accepted ? "Destination rejected." :
-              event.queued ? "Queued for next encounter." : "Destination selected.";
-        });
-        bus.emit(fl::events::PartyEvent{fl::events::TowerSelectionRequested{biome, floor}});
+        intents.publish(fl::events::TowerSelectionRequested{
+            std::string{fl::primitives::PartyData::kOriginBiomeIds[tower]}, floor});
       }
       return true;
     default: return false;

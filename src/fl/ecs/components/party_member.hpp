@@ -1,13 +1,4 @@
 #pragma once
-#include <entt/entity/handle.hpp>
-#include <entt/entity/registry.hpp>
-#include <string>
-
-#include "fl/context.hpp"
-#include "fl/ecs/fwd.hpp"
-#include "fl/fwd.hpp"
-
-#pragma once
 
 #include <entt/entity/registry.hpp>
 #include <string>
@@ -21,13 +12,15 @@
 namespace fl::ecs::components {
 
 struct PartyMember {
-  fl::ecs::Entity party_;
-  fl::context::EntityCtx ctx_;
-  entt::entity closet_;
-  fl::primitives::MemberData* member_data_{};
+  PartyMember(PartyMember&&) noexcept = default;
+  PartyMember& operator=(PartyMember&&) noexcept = default;
+  PartyMember(const PartyMember&) = delete;
+  PartyMember& operator=(const PartyMember&) = delete;
 
   PartyMember(fl::context::EntityCtx ctx, std::string /*name*/, entt::entity party,
               fl::primitives::MemberData& member_data);
+
+  [[nodiscard]] entt::entity party_id() const noexcept { return party_; }
 
   [[nodiscard]] Closet& closet() {
     return ctx_.reg().get<Closet>(closet_);
@@ -63,13 +56,19 @@ struct PartyMember {
     ctx_ = std::move(ctx);
     party_ = party;
   }
+
+private:
+  fl::ecs::Entity party_;
+  fl::context::EntityCtx ctx_;
+  entt::entity closet_;
+  fl::primitives::MemberData* member_data_;
 };
 
 template <typename PM = PartyMember, typename Fn>
 inline void for_each_member(entt::registry& reg, entt::entity party_e, Fn&& fn) {
   auto view = reg.view<PM>();
   for (auto e : view) {
-    if (view.get(e).party_ == party_e) {
+    if (view.get(e).party_id() == party_e) {
       fn(entt::handle{reg, e});
     }
   }

@@ -26,24 +26,33 @@ foreach(source IN LISTS sources)
     message(FATAL_ERROR "Composition root dependency forbidden in ${relative}")
   endif()
 
+  if(relative MATCHES "^src/mobile/" AND contents MATCHES
+     "(^|[^a-zA-Z0-9_])(AccountCtx|PartyCtx|EncounterCtx|EntityCtx|BuildCtx|AttackCtx)([^a-zA-Z0-9_]|$)")
+    message(FATAL_ERROR "Writable context forbidden in mobile frontend: ${relative}")
+  endif()
+
   # Frontends may publish requests, but must never invoke a domain commit directly.
   if(relative MATCHES "^src/mobile/" AND contents MATCHES "::commit[ \t\r\n]*\\(")
     message(FATAL_ERROR "Direct domain commit forbidden in mobile frontend: ${relative}")
   endif()
 
-  if(relative MATCHES "^src/mobile/" AND contents MATCHES "(select_tower|equip_known_skill|unequip_skill|request_purchase|request_recruitment|request_autoplay|claim_recruitment)[ \t\r\n]*\\(")
+  if(relative MATCHES "^src/mobile/" AND contents MATCHES "(^|[^a-zA-Z0-9_])(select_tower|equip_known_skill|unequip_skill|request_purchase|request_recruitment|request_autoplay|claim_recruitment)[ \t\r\n]*\\(")
     message(FATAL_ERROR "Direct gameplay command forbidden in mobile frontend: ${relative}")
   endif()
 
-  if(relative MATCHES "^src/mobile/" AND contents MATCHES "(get_or_emplace|emplace_or_replace|replace_items|equip_skill|unlearn|revitalize_members)[ \t\r\n]*\\(")
+  if(relative MATCHES "^src/mobile/" AND contents MATCHES "(^|[^a-zA-Z0-9_])(get_or_emplace|emplace_or_replace|replace_items|equip_skill|unlearn|revitalize_members)[ \t\r\n]*\\(")
     message(FATAL_ERROR "Direct domain mutation forbidden in mobile frontend: ${relative}")
   endif()
 
-  if(relative MATCHES "^src/mobile/" AND contents MATCHES "(advance_beat|set_beat_rate_multiplier|resolve_visuals_for_render|set_max_entries)[ \t\r\n]*\\(")
+  if(relative MATCHES "^src/mobile/" AND contents MATCHES "(^|[^a-zA-Z0-9_])(advance_beat|set_beat_rate_multiplier|resolve_visuals_for_render|set_max_entries)[ \t\r\n]*\\(")
     message(FATAL_ERROR "Direct simulation control forbidden in mobile frontend: ${relative}")
   endif()
 
   if(source IN_LIST generated_sources OR relative MATCHES "^src/(fl|sr)/")
+    if(contents MATCHES [=[#[ 	]*include[ 	]*[<"]([^"<>
+]*/)?(SDL[0-9]*/|SDL[^"/]*[.]h)|SDL_[A-Z][a-zA-Z0-9_]*]=])
+      message(FATAL_ERROR "SDL dependency forbidden in ${relative}")
+    endif()
     if(NOT source IN_LIST generated_sources AND relative MATCHES
        "^src/fl/(widgets/|generated/ftxer_|(desktop_session|chaos_attract_session|web_screen_bridge|lospec500)[.])")
       continue()

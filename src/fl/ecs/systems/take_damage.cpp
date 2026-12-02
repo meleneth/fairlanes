@@ -96,7 +96,7 @@ int TakeDamage::commit(fl::context::AttackCtx& ctx, fl::presentation::RgbColor d
     if (party_member && !party_member->party().party_data().in_raid()) {
       auto& party_data = party_member->party().party_data();
       party_data.party_bus().emit(fl::events::PartyEvent{
-          fl::events::LootDropRequested{ctx.defender(), party_member->party_}});
+          fl::events::LootDropRequested{ctx.defender(), party_member->party_id()}});
     }
   }
   // spdlog::info("{} hits {} for {} damage ({} HP left)",

@@ -199,7 +199,7 @@ TEST_CASE("Account commits idle roster transfers without moving character develo
   REQUIRE(source.members().empty());
   REQUIRE(destination.members().size() == 2);
   REQUIRE(destination.members().back().member_id() == member);
-  REQUIRE(assignment.party_ == destination.party_id());
+  REQUIRE(assignment.party_id() == destination.party_id());
   REQUIRE(assignment.closet_entity_id() == closet);
   REQUIRE(xp.xp_ == 777);
   REQUIRE(xp.level_ == 4);
