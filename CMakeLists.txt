@@ -1074,7 +1074,7 @@ if(FL_BUILD_TESTS)
   endif()
   list(APPEND TEST_SOURCES "${FAIRLANES_CONTENT_GENERATED_TEST}")
 
-  add_executable(fairlanes_tests ${TEST_SOURCES})
+  add_executable(fairlanes_tests ${TEST_SOURCES} src/fairlanes_mobile.cpp)
   add_dependencies(fairlanes_tests fairlanes_content_check)
   if(TARGET fairlanes_mobile_layout_check)
     add_dependencies(fairlanes_tests fairlanes_mobile_layout_check)

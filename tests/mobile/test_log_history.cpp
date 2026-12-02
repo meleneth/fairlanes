@@ -18,6 +18,7 @@ TEST_CASE("Log markup colors survive line wrapping") {
 }
 TEST_CASE("Log history freezes while browsing and live resumes newest entries") {
   using namespace fl::mobile;
+  constexpr std::size_t log_capacity = 1000;
   fl::presentation::CombatLog log{log_capacity};
   for (std::size_t i = 0; i < log_capacity + 10; ++i) log.append_plain(std::to_string(i));
   REQUIRE(log.size() == log_capacity);
@@ -35,7 +36,7 @@ TEST_CASE("Log history freezes while browsing and live resumes newest entries") 
 
 TEST_CASE("Log state machine rejects browsing when all rows fit") {
   using namespace fl::mobile;
-  fl::presentation::CombatLog log{log_capacity};
+  fl::presentation::CombatLog log;
   log.append_plain("short log");
   LogHistory history;
   history.scroll(log.entries(), 100);

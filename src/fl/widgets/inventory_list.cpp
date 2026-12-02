@@ -30,8 +30,9 @@ int wrap_cursor(int cursor, int count, int delta) {
 
 } // namespace
 
-InventoryList::InventoryList(entt::registry& reg, fl::primitives::PartyData& party)
-    : reg_(reg), party_(party) {}
+InventoryList::InventoryList(const entt::registry& reg, const fl::primitives::PartyData& party,
+                             fl::presentation::PartyIntents intents)
+    : reg_(reg), party_(party), intents_(intents) {}
 
 bool InventoryList::OnEvent(ftxui::Event event) {
   if (mode_ == Mode::skill_information) {
@@ -89,8 +90,8 @@ bool InventoryList::OnEvent(ftxui::Event event) {
       return true;
     }
     if (event == ftxui::Event::Return) {
-      party_.party_bus().emit(fl::events::PartyEvent{fl::events::EquipmentEquipRequested{
-          selected_member_, selected_slot(), items[static_cast<std::size_t>(item_cursor_)]}});
+      intents_.publish(fl::events::EquipmentEquipRequested{
+          selected_member_, selected_slot(), items[static_cast<std::size_t>(item_cursor_)]});
       mode_ = Mode::equipment_slots;
       item_cursor_ = 0;
       return true;

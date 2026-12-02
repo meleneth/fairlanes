@@ -34,6 +34,9 @@ public:
 
   explicit TimedScheduler(std::function<void(const Event&)> emit) : emit_(std::move(emit)) {}
 
+  TimedScheduler(const TimedScheduler&) = delete;
+  TimedScheduler& operator=(const TimedScheduler&) = delete;
+
   [[nodiscard]] uWu now() const {
     return now_;
   }

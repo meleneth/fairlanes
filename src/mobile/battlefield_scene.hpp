@@ -208,8 +208,8 @@ class BattlefieldScene {
           const float base=profile(x)-0.5F;
           const float tall=woodland ? 2.1F+1.2F*std::abs(std::sin(p*1.7F))
             : 1.6F+2.0F*std::abs(std::sin(p*1.7F));
-          const float width=woodland ? 1.0F : 0.17F;
-          backdrop_triangle({x-width,base,depth-0.1F},{x+width,base,depth-0.1F},
+          const float silhouette_width=woodland ? 1.0F : 0.17F;
+          backdrop_triangle({x-silhouette_width,base,depth-0.1F},{x+silhouette_width,base,depth-0.1F},
             {x+0.3F*std::sin(p),base+tall,depth-0.1F},shade,shade,shade);
           if(swamp) {
             backdrop_triangle({x,base+tall*0.5F,depth-0.1F},

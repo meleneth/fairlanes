@@ -9,6 +9,7 @@
 #include <ftxui/dom/elements.hpp>
 
 #include "fl/loot/equipment_slot.hpp"
+#include "fl/presentation/session_context.hpp"
 #include "fl/primitives/party_data.hpp"
 #include "fl/skills/skill.hpp"
 
@@ -16,7 +17,8 @@ namespace fl::widgets {
 
 class InventoryList : public ftxui::ComponentBase {
 public:
-  InventoryList(entt::registry& reg, fl::primitives::PartyData& party);
+  InventoryList(const entt::registry& reg, const fl::primitives::PartyData& party,
+                fl::presentation::PartyIntents intents);
 
   bool OnEvent(ftxui::Event event) override;
   ftxui::Element Render() override;
@@ -37,8 +39,9 @@ private:
   ftxui::Element render_filtered_items();
   ftxui::Element render_skill_information();
 
-  entt::registry& reg_;
-  fl::primitives::PartyData& party_;
+  const entt::registry& reg_;
+  const fl::primitives::PartyData& party_;
+  fl::presentation::PartyIntents intents_;
   Mode mode_{Mode::party_inventory};
   entt::entity selected_member_{entt::null};
   std::optional<fl::skills::SkillKey> selected_skill_;

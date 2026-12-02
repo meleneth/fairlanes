@@ -105,6 +105,11 @@ struct Table {
   }
 };
 }
+struct ScreenChanged {
+  Screen current;
+};
+using ScreenBus = seerin::VariantBus<std::variant<ScreenChanged>>;
+
 struct BackRequested {};
 struct BackAtRoot {};
 enum class BackResult { CancelledGesture, Navigated, AtRoot };
@@ -113,11 +118,15 @@ public:
   Navigation() : machine_{lifecycle_} {}
   Navigation(const Navigation&) = delete;
   Navigation& operator=(const Navigation&) = delete;
+  template<class Listener>
+  auto observe(Listener&& listener) {
+    return screens_.subscribe<ScreenChanged>(std::forward<Listener>(listener));
+  }
   [[nodiscard]] const navigation::Lifecycle& lifecycle() const noexcept { return lifecycle_; }
   template<Screen destination> bool open() {
-    return machine_.process_event(navigation::Open<destination>{});
+    return transition(navigation::Open<destination>{});
   }
-  bool back() { return machine_.process_event(navigation::Back{}); }
+  bool back() { return transition(navigation::Back{}); }
   template<class Cancel>
   BackResult request_back(bool gesture_active, Cancel cancel) {
     if (gesture_active) {
@@ -126,7 +135,7 @@ public:
     }
     return back() ? BackResult::Navigated : BackResult::AtRoot;
   }
-  void reset() { (void)machine_.process_event(navigation::Reset{}); }
+  void reset() { (void)transition(navigation::Reset{}); }
   // Dispatch presentation work from the authoritative SML state, not a second route table.
   template<class Visitor>
   void visit(Visitor&& visitor) const {
@@ -145,6 +154,15 @@ public:
   }
 
 private:
+  template<class Event>
+  bool transition(Event event) {
+    const auto revision = lifecycle_.revision;
+    const bool handled = machine_.process_event(event);
+    if (revision != lifecycle_.revision) screens_.emit(ScreenChanged{lifecycle_.entered});
+    return handled;
+  }
+
+  ScreenBus screens_;
   navigation::Lifecycle lifecycle_;
   boost::sml::sm<navigation::Table> machine_;
 };

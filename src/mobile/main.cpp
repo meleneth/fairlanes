@@ -7,9 +7,10 @@
 #include <optional>
 #include <memory>
 #include <string>
+#include <utility>
 
 #include "fl/context.hpp"
-#include "fl/presentation/session_context.hpp"
+#include "platform.hpp"
 
 #include "layout.hpp"
 #include "theme.hpp"
@@ -47,6 +48,7 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe,
   auto previous = Clock::now();
   bool running = true;
   bool paused = false;
+  bool layout_dirty = true;
   std::size_t selected = 0;
   Navigation navigation;
   BattlefieldScene battlefield;
@@ -115,18 +117,68 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe,
   auto exit_chaos = back_events.subscribe<BackAtRoot>([&](const auto&) {
     if (chaos_game) start_journey();
   });
-  const auto view_changed = [&] {
+  auto screen_changed = navigation.observe([&](const ScreenChanged& change) {
     active_game().events.publish(fl::events::SimulationViewPaused{
-        navigation.current() == Screen::Bestiary});
+        change.current == Screen::Bestiary});
     log.cancel();
-    if (navigation.current() == Screen::Combat) {
+    if (change.current == Screen::Combat) {
       character.inspected = entt::null;
       log.live();
     }
     character.clear_lists();
     story.clear_lists();
-    return configure();
+    layout_dirty = true;
+  });
+  struct Activated { Action action; std::size_t first; };
+  seerin::VariantBus<std::variant<Activated>> actions;
+  auto character_input = actions.subscribe<Activated>([&](const Activated& input) {
+    character.handle(input.action, active_account(), selected,
+                     active->party_events(selected).intents, navigation, input.first);
+  });
+  auto tower_input = actions.subscribe<Activated>([&](const Activated& input) {
+    if (!chaos_game)
+      towers.handle(input.action, active_account(), selected,
+                    active->party_events(selected).intents, navigation);
+  });
+  auto story_input = actions.subscribe<Activated>([&](const Activated& input) {
+    if (chaos_game && input.action.kind == ActionKind::OpenVillage) {
+      start_journey();
+      return;
+    }
+    story.handle(input.action, active->story, active->story_intents, navigation, input.first);
+  });
+  auto log_input = actions.subscribe<Activated>([&](const Activated& input) {
+    log.handle(input.action, active_account(), selected, navigation);
+  });
+  auto settings_input = actions.subscribe<Activated>([&](const Activated& input) {
+    if (input.action.kind == ActionKind::SetOverdrive) {
+      active->events.publish(fl::events::SimulationRateRequested{static_cast<int>(input.action.party)});
+      previous = Clock::now();
+    } else {
+      settings.handle(input.action, navigation, [](const char* url) { return SDL_OpenURL(url); });
+    }
+  });
+  const auto active_pagination = [&]() -> Pagination& {
+    if (navigation.current() == Screen::Skills) return character.skill_pages;
+    if (StoryManagement::paginated(navigation.current())) return story.story_pages;
+    return character.item_pages;
   };
+  auto shell_input = actions.subscribe<Activated>([&](const Activated& input) {
+    switch (input.action.kind) {
+    case ActionKind::SelectParty:
+      selected = input.action.party;
+      bind_party();
+      break;
+    case ActionKind::PreviousPage: active_pagination().previous(); break;
+    case ActionKind::NextPage: active_pagination().next(); break;
+    case ActionKind::Back: back.publish(BackRequested{}); break;
+    case ActionKind::ToggleAutoplay:
+      active->events.publish(fl::events::SimulationAutoplayToggleRequested{});
+      previous = Clock::now();
+      break;
+    default: break;
+    }
+  });
   const auto activate = [&](float x, float y) {
     if (navigation.current() == Screen::Bestiary) {
       if (bestiary.activate(logical_canvas,x,y)) back.publish(BackRequested{});
@@ -167,70 +219,12 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe,
         story_screen(navigation.current()) ? story_hit(story_layout, navigation.current(), x, y,
                  pagination->visible(), pagination->has_previous(), pagination->has_next()) :
         log.hit(x, y);
-    if (!action) return;
-    if (chaos_game && action->kind == ActionKind::OpenVillage) { start_journey(); return; }
-    if (chaos_game && action->kind == ActionKind::OpenTowers) return;
-    const auto intents = game.party_events(selected).intents;
-    if (character.handle(*action, account, selected, intents, navigation, first)) return;
-    if (towers.handle(*action, account, selected, intents, navigation)) return;
-    if (story.handle(*action, game.story, game.story_intents, navigation, first)) return;
-    if (log.handle(*action, account, selected, navigation)) return;
-    if (settings.handle(*action, navigation, [](const char* url) { return SDL_OpenURL(url); })) return;
-    switch (action->kind) {
-    case ActionKind::OpenSkills:
-    case ActionKind::ChooseSkill:
-    case ActionKind::EquipSkill:
-    case ActionKind::UnequipSkill:
-    case ActionKind::SetAffinity:
-    case ActionKind::InspectCharacter:
-    case ActionKind::SelectSlot:
-    case ActionKind::EquipItem: break;
-    case ActionKind::OpenVillage:
-    case ActionKind::OpenPub:
-    case ActionKind::OpenVolunteer:
-    case ActionKind::BuyGear:
-    case ActionKind::OpenRecruitment:
-    case ActionKind::OpenObjectives:
-    case ActionKind::StoryChoice:
-    case ActionKind::ClaimRecruit: break;
-    case ActionKind::OpenLog:
-    case ActionKind::LogOlder:
-    case ActionKind::LogNewer:
-    case ActionKind::LogLive: break;
-    case ActionKind::OpenTowers:
-    case ActionKind::ChooseTower:
-    case ActionKind::FloorMinus:
-    case ActionKind::FloorFirst:
-    case ActionKind::FloorPlus:
-    case ActionKind::FloorLatest:
-    case ActionKind::ConfirmTower: break;
-    case ActionKind::OpenSettings:
-    case ActionKind::UpdateApk: break;
-    case ActionKind::SetOverdrive:
-      game.events.publish(fl::events::SimulationRateRequested{static_cast<int>(action->party)});
-      previous = Clock::now();
-      break;
-    case ActionKind::SelectParty:
-      selected = action->party;
-      bind_party();
-      break;
-    case ActionKind::PreviousPage:
-    case ActionKind::NextPage:
-      if (action->kind == ActionKind::PreviousPage) pagination->previous();
-      else pagination->next();
-      break;
-    case ActionKind::Back: back.publish(BackRequested{}); break;
-    case ActionKind::ToggleAutoplay:
-      game.events.publish(fl::events::SimulationAutoplayToggleRequested{});
-      previous=Clock::now();
-      break;
-    }
+    if (action) actions.emit(Activated{*action, first});
   };
   while (running) {
     bool canvas_ready = configure();
     SDL_Event event{};
     while (SDL_PollEvent(&event)) {
-      const auto previous_revision = navigation.lifecycle().revision;
       switch (event.type) {
       case SDL_EVENT_QUIT: running = false; break;
       case SDL_EVENT_KEY_DOWN:
@@ -287,8 +281,7 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe,
         break;
       default: break;
       }
-      if (previous_revision != navigation.lifecycle().revision)
-        canvas_ready = view_changed();
+      if (std::exchange(layout_dirty, false)) canvas_ready = configure();
     }
     if (!running) break;
     const auto now = Clock::now();
@@ -300,7 +293,6 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe,
       game.events.publish(fl::events::WallTimeElapsed{frame_seconds});
       game.events.publish(fl::events::RenderPreparationRequested{});
       if (canvas_ready) {
-        const auto before_validation = navigation.lifecycle().revision;
         const auto& parties = account.account_data().parties();
         if ((navigation.current() == Screen::Character || navigation.current() == Screen::Equipment || navigation.current() == Screen::Skills) &&
             (selected >= parties.size() || !account.reg().valid(character.inspected) ||
@@ -310,7 +302,7 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe,
         }
         if ((navigation.current() == Screen::Log || navigation.current() == Screen::Towers) && selected >= parties.size())
           navigation.reset();
-        if (before_validation != navigation.lifecycle().revision && !view_changed())
+        if (std::exchange(layout_dirty, false) && !configure())
           continue;
         if (navigation.current() == Screen::Bestiary) {
           bestiary.draw(renderer,logical_canvas,battlefield);
@@ -399,5 +391,4 @@ int fl::mobile::run_platform(fl::presentation::SessionContext initial,
   return status;
 }
 
-int fairlanes_mobile_entry();
 int main(int, char**) { return fairlanes_mobile_entry(); }

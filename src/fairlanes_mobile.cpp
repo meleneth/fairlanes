@@ -1,13 +1,7 @@
 #include "fl/grand_central.hpp"
 #include "fl/primitives/objective_system.hpp"
-#include "fl/presentation/session_context.hpp"
+#include "mobile/platform.hpp"
 #include <memory>
-
-namespace fl::mobile {
-int run_platform(fl::presentation::SessionContext initial,
-                 fl::presentation::SessionSelectionIntents selection_intents,
-                 fl::presentation::SessionSelectionOutcomes selection_outcomes);
-}
 
 int fairlanes_mobile_entry() {
   using namespace fl::presentation;
@@ -17,14 +11,15 @@ int fairlanes_mobile_entry() {
   SessionSelectionBus bus;
   const auto context_for = [](fl::GrandCentral& world) -> SessionContext {
     auto account = world.account_context(0);
+    auto& account_data = account.account_data();
     auto* story = world.objectives();
     return {{account.reg(), account.account_data()}, SessionIntents{world.session_bus()},
             world.world_clock(), story,
             story ? StoryIntents{story->bus()} : StoryIntents{},
             story ? StoryOutcomes{story->bus()} : StoryOutcomes{},
-            [account](std::size_t index) -> PartyInteraction {
-              if (index >= account.account_data().parties().size()) return {};
-              auto& events = account.account_data().party(index).party_bus();
+            [&account_data](std::size_t index) -> PartyInteraction {
+              if (index >= account_data.parties().size()) return {};
+              auto& events = account_data.party(index).party_bus();
               return {PartyIntents{events}, PartyOutcomes{events}};
             },
             [&world] { return world.simulation_autoplay(); }};

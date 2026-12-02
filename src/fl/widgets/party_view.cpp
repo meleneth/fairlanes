@@ -130,7 +130,8 @@ PartyView::PartyView(fl::context::AccountCtx context, std::size_t party_index)
 
   auto& party = ctx_.account_data().party(party_index_);
   farming_choice_ = ftxui::Make<FarmingChoiceView>(party, party.grimoire_discipline());
-  inventory_list_ = ftxui::Make<InventoryList>(ctx_.reg(), party);
+  inventory_list_ = ftxui::Make<InventoryList>(ctx_.reg(), party,
+                                                fl::presentation::PartyIntents{party.party_bus()});
   player_details_ = ftxui::Make<PlayerDetailsPane>(
       ctx_.reg(), party,
       [this](entt::entity member) {
