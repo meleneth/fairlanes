@@ -12,7 +12,7 @@
 
 #include "layout.hpp"
 #include "theme.hpp"
-#include "apk_update.hpp"
+#include "settings_management.hpp"
 #include "pointer_capture.hpp"
 #include "navigation.hpp"
 #include "management_layout.hpp"
@@ -53,7 +53,7 @@ int run(SDL_Renderer* renderer) {
   };
   StoryManagement story;
   CharacterManagement character;
-  std::string update_feedback;
+  SettingsManagement settings;
   TowerManagement towers;
   LogManagement log;
   const auto touch_pointer = [](const SDL_TouchFingerEvent& e) {
@@ -98,6 +98,7 @@ int run(SDL_Renderer* renderer) {
     if (towers.handle(*action, account, selected, navigation)) return;
     if (story.handle(*action, game.objectives(), navigation, first)) return;
     if (log.handle(*action, account, selected, navigation)) return;
+    if (settings.handle(*action, navigation, [](const char* url) { return SDL_OpenURL(url); })) return;
     switch (action->kind) {
     case ActionKind::OpenSkills:
     case ActionKind::ChooseSkill:
@@ -126,14 +127,7 @@ int run(SDL_Renderer* renderer) {
     case ActionKind::FloorLatest:
     case ActionKind::ConfirmTower: break;
     case ActionKind::OpenSettings:
-      update_feedback.clear();
-      navigation.open<Screen::Settings>();
-      break;
-    case ActionKind::UpdateApk:
-      if (navigation.current() == Screen::Settings)
-        update_feedback = request_apk_update([](const char* url) { return SDL_OpenURL(url); })
-            ? "Download requested in browser." : "Could not open browser.";
-      break;
+    case ActionKind::UpdateApk: break;
     case ActionKind::SetOverdrive:
       game.world_clock().set_beat_rate_multiplier(static_cast<int>(action->party));
       // Do not reinterpret time accumulated at the previous speed.
@@ -252,8 +246,7 @@ int run(SDL_Renderer* renderer) {
         } else if (log.draw(renderer, account, selected, navigation.current())) {
         } else if (navigation.current() == Screen::Towers) {
           draw_towers(renderer, parties[selected], towers.tower, towers.floor, towers.feedback);
-        } else if (navigation.current() == Screen::Settings) {
-          draw_settings(renderer, game.world_clock().beat_rate_multiplier(), update_feedback);
+        } else if (settings.draw(renderer, navigation.current(), game.world_clock().beat_rate_multiplier())) {
         } else if (navigation.current() == Screen::Equipment) {
           character.displayed_items = matching_equipment(account, parties[selected], character.slot);
           character.item_pages.refresh(character.displayed_items.size(), inventory_page_size);
