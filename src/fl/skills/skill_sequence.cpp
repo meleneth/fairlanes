@@ -1051,8 +1051,10 @@ void SkillSequencer::schedule_flee(entt::entity attacker, SkillKey skill) {
         }
 
         auto* stats = party_ctx.reg().try_get<fl::ecs::components::Stats>(attacker);
-        if (stats != nullptr) {
+        if (stats != nullptr && stats->is_alive()) {
           stats->hp_ = 0;
+          fl::presentation::record_combat_visual_event(party_ctx.reg(),
+              fl::presentation::CombatantDied{attacker});
         }
 
         encounter->clear_active_turn_for(attacker);
