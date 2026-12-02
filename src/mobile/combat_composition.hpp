@@ -26,7 +26,7 @@ struct CombatComposition {
   for (auto& track : tab_tracks) track.flex = 1;
   out.tabs = arrange(regions.party_tabs, Axis::Horizontal, tab_tracks, theme::component_gap);
   const auto group=[](Rect bounds,Rect& heading,auto& cards) {
-    const auto parts=arrange(bounds,Axis::Vertical,std::array{Track{theme::heading_height,0},Track{0,1}},theme::compact_gap;
+    const auto parts=arrange(bounds,Axis::Vertical,std::array{Track{theme::heading_height,0},Track{0,1}},theme::compact_gap);
     heading=parts[0];
     std::array<Track,member_slots> tracks{};
     for(auto& track:tracks) track={theme::combatant_height,1};
