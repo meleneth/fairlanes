@@ -7,6 +7,7 @@
 #include "fl/primitives/account_data.hpp"
 #include "fl/ecs/components/stats.hpp"
 #include "combat_roster.hpp"
+#include "battlefield_visuals.hpp"
 #include "fl/ecs/components/monster_identity.hpp"
 #include <optional>
 #include "fl/ecs/components/party_member.hpp"
@@ -67,6 +68,7 @@ struct BattlefieldOccupant {
   bool alive{};
   EquipmentAppearance appearance{};
   std::optional<fl::monster::MonsterKind> monster{};
+  BattlefieldVisual visual{};
   bool operator==(const BattlefieldOccupant&) const = default;
 };
 struct BattlefieldRoster {
@@ -78,12 +80,13 @@ inline BattlefieldRoster battlefield_roster(const fl::context::AccountCtx& accou
   const auto& parties=account.account_data().parties();
   if(selected>=parties.size()) return result;
   const auto& party=parties[selected];
+  const auto now=fl::ecs::components::DecalEffect::Clock::now();
   const auto occupant=[&](entt::entity entity) {
     if(!account.reg().valid(entity)) return BattlefieldOccupant{};
     const auto* stats=account.reg().try_get<fl::ecs::components::Stats>(entity);
     const auto* identity=account.reg().try_get<fl::ecs::components::MonsterIdentity>(entity);
     return BattlefieldOccupant{entity,stats && stats->hp_>0,equipment_appearance(account.reg(),entity),
-      identity ? std::optional{identity->kind} : std::nullopt};
+      identity ? std::optional{identity->kind} : std::nullopt,battlefield_visual(account.reg(),entity,now)};
   };
   std::size_t index=0;
   for(const auto& member:party.members()) {
