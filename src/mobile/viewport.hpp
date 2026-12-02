@@ -9,11 +9,23 @@ namespace fl::mobile {
 inline bool configure_canvas(SDL_Renderer* renderer, bool responsive = false, Rect* logical = nullptr) {
   if (!SDL_SetRenderScale(renderer, 1.0F, 1.0F) ||
       !SDL_SetRenderViewport(renderer, nullptr)) return false;
+  int output_w = 0, output_h = 0;
+  if (!SDL_GetRenderOutputSize(renderer, &output_w, &output_h)) return false;
   SDL_Rect safe{};
   if (!SDL_GetRenderSafeArea(renderer, &safe)) {
-    if (!SDL_GetRenderOutputSize(renderer, &safe.w, &safe.h)) return false;
-    safe.x = 0;
-    safe.y = 0;
+    safe = {0, 0, output_w, output_h};
+  }
+  // Log changes only, so device reports distinguish OS insets from layout waste.
+  static SDL_Rect previous_safe{};
+  static int previous_w = 0, previous_h = 0;
+  if (output_w != previous_w || output_h != previous_h ||
+      safe.x != previous_safe.x || safe.y != previous_safe.y ||
+      safe.w != previous_safe.w || safe.h != previous_safe.h) {
+    SDL_Log("Fairlanes viewport: output=%dx%d safe=(%d,%d %dx%d)",
+            output_w, output_h, safe.x, safe.y, safe.w, safe.h);
+    previous_safe = safe;
+    previous_w = output_w;
+    previous_h = output_h;
   }
   const Rect safe_bounds{static_cast<float>(safe.x), static_cast<float>(safe.y),
                          static_cast<float>(safe.w), static_cast<float>(safe.h)};
