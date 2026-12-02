@@ -85,8 +85,10 @@ public:
         a.send(pose::Release{},now_);
       } else if constexpr(std::is_same_v<E,fl::events::SkillCastFinished>) {
         actor(event.caster).send(pose::Cancel{},now_);
-      } else if constexpr(std::is_same_v<E,fl::events::PlayerDied>) {
-        actor(event.player).send(pose::Die{},now_);
+      } else if constexpr(std::is_same_v<E,CombatantDied>) {
+        actor(event.entity).send(pose::Die{},now_);
+      } else if constexpr(std::is_same_v<E,CombatantRevived>) {
+        actor(event.entity).send(pose::Revive{},now_);
       }
     },stamp.event);
   }
