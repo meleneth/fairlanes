@@ -5,6 +5,7 @@
 #include <utility>
 
 #include "fancy_log.hpp"
+#include "fl/presentation/log_markup.hpp"
 #include "fl/ecs/components/equipment.hpp"
 #include "fl/ecs/components/party_member.hpp"
 #include "fl/ecs/components/stats.hpp"
@@ -237,67 +238,16 @@ void FancyLog::set_focused(bool focused) noexcept {
 // ---- internals ------------------------------------------------------------
 
 Element FancyLog::parse_markup(std::string_view s) const {
-  std::vector<Element> parts;
-  std::string plain;
-  const size_t n = s.size();
-  size_t i = 0;
-
-  auto flush_plain = [&](std::string& buf) {
-    if (!buf.empty()) {
-      parts.push_back(text(buf));
-      buf.clear();
+  Elements parts;
+  for (const auto& span : fl::presentation::parse_log_markup(s)) {
+    auto element = text(span.text);
+    if (auto it = style_map.find(span.tag); it != style_map.end()) {
+      element = element | it->second;
     }
-  };
-
-  while (i < n) {
-    size_t lb = s.find('[', i);
-    if (lb == std::string_view::npos) {
-      plain.append(s.substr(i));
-      break;
-    }
-
-    plain.append(s.substr(i, lb - i));
-
-    size_t rb = s.find(']', lb + 1);
-    if (rb == std::string_view::npos) {
-      plain.push_back(s[lb]);
-      i = lb + 1;
-      continue;
-    }
-
-    if (rb + 1 >= n || s[rb + 1] != '(') {
-      plain.append(s.substr(lb, rb - lb + 1));
-      i = rb + 1;
-      continue;
-    }
-
-    size_t rp = s.find(')', rb + 2);
-    if (rp == std::string_view::npos) {
-      plain.append(s.substr(lb));
-      i = n;
-      break;
-    }
-
-    std::string tag{s.substr(lb + 1, rb - (lb + 1))};
-    std::string content{s.substr(rb + 2, rp - (rb + 2))};
-
-    flush_plain(plain);
-
-    if (auto it = style_map.find(tag); it != style_map.end()) {
-      parts.push_back(text(content) | it->second);
-    } else {
-      parts.push_back(text(content));
-    }
-
-    i = rp + 1;
+    parts.push_back(std::move(element));
   }
-
-  flush_plain(plain);
-
   if (parts.empty()) return text("");
-
   if (parts.size() == 1) return std::move(parts.front());
-
   return hbox(std::move(parts));
 }
 
