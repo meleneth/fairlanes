@@ -29,6 +29,7 @@
 #include "fl/ecs/systems/manual_equipment.hpp"
 #include "viewport.hpp"
 #include "viewport_debug.hpp"
+#include "component_registry.hpp"
 
 namespace {
 using namespace fl::mobile;
@@ -52,12 +53,14 @@ int run(SDL_Renderer* renderer) {
     if (ready && management_screen(navigation.current())) management_layout = compose_management(logical_canvas);
     return ready;
   };
-  StoryManagement story;
-  CharacterManagement character;
-  SettingsManagement settings;
-  ViewportDebug viewport_debug;
-  TowerManagement towers;
-  LogManagement log;
+  ComponentRegistry<StoryManagement, CharacterManagement, SettingsManagement,
+                    ViewportDebug, TowerManagement, LogManagement> components;
+  auto& story = components.emplace<StoryManagement>("story");
+  auto& character = components.emplace<CharacterManagement>("character");
+  auto& settings = components.emplace<SettingsManagement>("settings");
+  auto& viewport_debug = components.emplace<ViewportDebug>("viewport_debug");
+  auto& towers = components.emplace<TowerManagement>("towers");
+  auto& log = components.emplace<LogManagement>("log");
   const auto touch_pointer = [](const SDL_TouchFingerEvent& e) {
     return PointerId{PointerDevice::Touch, static_cast<std::int64_t>(e.touchID), static_cast<std::int64_t>(e.fingerID)};
   };
