@@ -46,4 +46,75 @@ struct CombatRegions {
   out.footer = regions_1[4];
   return out;
 }
+struct CharacterRegions {
+  Rect summary{}, equipment{}, skills{}, back{};
+};
+[[nodiscard]] constexpr CharacterRegions character_portrait(Rect bounds) noexcept {
+  CharacterRegions out;
+  const auto regions_1 = arrange(bounds, Axis::Vertical, std::array{Track{112, 0}, Track{294, 2}, Track{110, 1}, Track{40, 0}}, 4);
+  out.summary = regions_1[0];
+  out.equipment = regions_1[1];
+  out.skills = regions_1[2];
+  out.back = regions_1[3];
+  return out;
+}
+[[nodiscard]] constexpr CharacterRegions character_wide(Rect bounds) noexcept {
+  CharacterRegions out;
+  const auto regions_1 = arrange(bounds, Axis::Vertical, std::array{Track{330, 1}, Track{40, 0}}, 4);
+  const auto regions_2 = arrange(regions_1[0], Axis::Horizontal, std::array{Track{280, 1}, Track{344, 1}}, 8);
+  const auto regions_3 = arrange(regions_2[0], Axis::Vertical, std::array{Track{112, 0}, Track{110, 1}}, 4);
+  out.summary = regions_3[0];
+  out.skills = regions_3[1];
+  out.equipment = regions_2[1];
+  out.back = regions_1[1];
+  return out;
+}
+struct EquipmentRegions {
+  Rect summary{}, items{}, pages{}, back{};
+};
+[[nodiscard]] constexpr EquipmentRegions equipment_portrait(Rect bounds) noexcept {
+  EquipmentRegions out;
+  const auto regions_1 = arrange(bounds, Axis::Vertical, std::array{Track{104, 0}, Track{360, 1}, Track{40, 0}, Track{40, 0}}, 4);
+  out.summary = regions_1[0];
+  out.items = regions_1[1];
+  out.pages = regions_1[2];
+  out.back = regions_1[3];
+  return out;
+}
+[[nodiscard]] constexpr EquipmentRegions equipment_wide(Rect bounds) noexcept {
+  EquipmentRegions out;
+  const auto regions_1 = arrange(bounds, Axis::Vertical, std::array{Track{360, 1}, Track{40, 0}, Track{40, 0}}, 4);
+  const auto regions_2 = arrange(regions_1[0], Axis::Horizontal, std::array{Track{240, 1}, Track{344, 2}}, 8);
+  out.summary = regions_2[0];
+  out.items = regions_2[1];
+  out.pages = regions_1[1];
+  out.back = regions_1[2];
+  return out;
+}
+struct SkillsRegions {
+  Rect summary{}, items{}, details{}, commands{}, pages{}, back{};
+};
+[[nodiscard]] constexpr SkillsRegions skills_portrait(Rect bounds) noexcept {
+  SkillsRegions out;
+  const auto regions_1 = arrange(bounds, Axis::Vertical, std::array{Track{58, 0}, Track{220, 1}, Track{142, 1}, Track{40, 0}, Track{40, 0}, Track{40, 0}}, 4);
+  out.summary = regions_1[0];
+  out.items = regions_1[1];
+  out.details = regions_1[2];
+  out.commands = regions_1[3];
+  out.pages = regions_1[4];
+  out.back = regions_1[5];
+  return out;
+}
+[[nodiscard]] constexpr SkillsRegions skills_wide(Rect bounds) noexcept {
+  SkillsRegions out;
+  const auto regions_1 = arrange(bounds, Axis::Vertical, std::array{Track{58, 0}, Track{240, 1}, Track{40, 0}, Track{40, 0}, Track{40, 0}}, 4);
+  out.summary = regions_1[0];
+  const auto regions_2 = arrange(regions_1[1], Axis::Horizontal, std::array{Track{300, 1}, Track{300, 1}}, 8);
+  out.items = regions_2[0];
+  out.details = regions_2[1];
+  out.commands = regions_1[2];
+  out.pages = regions_1[3];
+  out.back = regions_1[4];
+  return out;
+}
 } // namespace fl::mobile::generated

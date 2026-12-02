@@ -47,3 +47,72 @@ layout :wide do
     component :footer, min: 12
   end
 end
+
+screen :character, components: %i[summary equipment skills back] do
+  layout :portrait do
+    column gap: 4 do
+      component :summary, min: 112
+      component :equipment, min: 294, flex: 2
+      component :skills, min: 110, flex: 1
+      component :back, min: 40
+    end
+  end
+  layout :wide do
+    column gap: 4 do
+      row min: 330, flex: 1, gap: 8 do
+        column min: 280, flex: 1, gap: 4 do
+          component :summary, min: 112
+          component :skills, min: 110, flex: 1
+        end
+        component :equipment, min: 344, flex: 1
+      end
+      component :back, min: 40
+    end
+  end
+end
+
+screen :equipment, components: %i[summary items pages back] do
+  layout :portrait do
+    column gap: 4 do
+      component :summary, min: 104
+      component :items, min: 360, flex: 1
+      component :pages, min: 40
+      component :back, min: 40
+    end
+  end
+  layout :wide do
+    column gap: 4 do
+      row min: 360, flex: 1, gap: 8 do
+        component :summary, min: 240, flex: 1
+        component :items, min: 344, flex: 2
+      end
+      component :pages, min: 40
+      component :back, min: 40
+    end
+  end
+end
+
+screen :skills, components: %i[summary items details commands pages back] do
+  layout :portrait do
+    column gap: 4 do
+      component :summary, min: 58
+      component :items, min: 220, flex: 1
+      component :details, min: 142, flex: 1
+      component :commands, min: 40
+      component :pages, min: 40
+      component :back, min: 40
+    end
+  end
+  layout :wide do
+    column gap: 4 do
+      component :summary, min: 58
+      row min: 240, flex: 1, gap: 8 do
+        component :items, min: 300, flex: 1
+        component :details, min: 300, flex: 1
+      end
+      component :commands, min: 40
+      component :pages, min: 40
+      component :back, min: 40
+    end
+  end
+end
