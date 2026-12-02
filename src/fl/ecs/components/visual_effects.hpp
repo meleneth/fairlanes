@@ -32,6 +32,15 @@ struct DamageFlash {
   seerin::uWu expires_at{};
 };
 
+// World-scoped presentation clock: never reset when an encounter changes.
+struct DecalClock {
+  seerin::uWu now{};
+};
+inline seerin::uWu decal_time(const entt::registry& reg) {
+  const auto* clock=reg.ctx().find<DecalClock>();
+  return clock ? clock->now : seerin::uWu{};
+}
+
 struct DecalEffect {
   using Clock = std::chrono::steady_clock;
 
@@ -42,6 +51,7 @@ struct DecalEffect {
       fl::presentation::DecalAnimationKind::FlameWave};
   fl::presentation::DecalConfig config{};
   int extra_height = 0;
+  std::optional<seerin::uWu> simulation_start;
 
   DecalEffect() = default;
 
@@ -52,6 +62,20 @@ struct DecalEffect {
               fl::presentation::DecalConfig effect_config = {}, int overscan_lines = 0)
       : expires_at(expires), started_at(started), duration(effect_duration), animation_kind(kind),
         config(std::move(effect_config)), extra_height(overscan_lines) {}
+
+  [[nodiscard]] float simulation_progress(seerin::uWu now) const noexcept {
+    const auto ticks=duration.count()*seerin::UWU_PER_BEAT.v*seerin::BEATS_PER_SEC/1000;
+    if(ticks<=0) return 1.0F;
+    const auto elapsed=now.v-simulation_start.value_or(seerin::uWu{}).v;
+    return std::clamp(static_cast<float>(elapsed)/static_cast<float>(ticks),0.0F,1.0F);
+  }
+
+  [[nodiscard]] float simulation_loop_progress(seerin::uWu now) const noexcept {
+    const auto ticks=duration.count()*seerin::UWU_PER_BEAT.v*seerin::BEATS_PER_SEC/1000;
+    if(ticks<=0) return 0.0F;
+    const auto elapsed=now.v-simulation_start.value_or(seerin::uWu{}).v;
+    return static_cast<float>((elapsed%ticks+ticks)%ticks)/static_cast<float>(ticks);
+  }
 
   [[nodiscard]] float progress_at(Clock::time_point now) const noexcept {
     if (duration.count() <= 0) {
@@ -102,6 +126,7 @@ inline void add_combatant_decal(entt::registry& reg, entt::entity entity, DecalE
     return;
   }
 
+  effect.simulation_start=decal_time(reg);
   auto& decals = reg.get_or_emplace<CombatantDecals>(entity);
   decals.effects.push_back(std::move(effect));
 }
