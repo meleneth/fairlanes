@@ -1,6 +1,7 @@
 #pragma once
 #include <boost/sml.hpp>
 #include <type_traits>
+#include <cstdint>
 #include "layout.hpp"
 
 namespace fl::mobile {
@@ -13,6 +14,24 @@ struct Reset {};
 template<class T> struct RouteTraits;
 template<Screen value> struct RouteTraits<Route<value>> {
   static constexpr Screen screen = value;
+};
+// Lifecycle records are produced by SML entry/exit actions, including direct
+// controller-driven transitions. No observer or second navigation state.
+struct Lifecycle {
+  std::uint64_t revision{};
+  Screen entered{Screen::Combat};
+  std::optional<Screen> exited;
+};
+template<Screen screen>
+struct Enter {
+  void operator()(Lifecycle& lifecycle) const {
+    lifecycle.entered = screen;
+    ++lifecycle.revision;
+  }
+};
+template<Screen screen>
+struct Exit {
+  void operator()(Lifecycle& lifecycle) const { lifecycle.exited = screen; }
 };
 struct Table {
   auto operator()() const {
@@ -47,7 +66,29 @@ struct Table {
       state<Route<Screen::Village>> + event<Reset> = state<Route<Screen::Combat>>,
       state<Route<Screen::Dialogue>> + event<Reset> = state<Route<Screen::Combat>>,
       state<Route<Screen::Recruitment>> + event<Reset> = state<Route<Screen::Combat>>,
-      state<Route<Screen::Objectives>> + event<Reset> = state<Route<Screen::Combat>>
+      state<Route<Screen::Objectives>> + event<Reset> = state<Route<Screen::Combat>>,
+      state<Route<Screen::Combat>> + sml::on_entry<sml::_> / Enter<Screen::Combat>{},
+      state<Route<Screen::Combat>> + sml::on_exit<sml::_> / Exit<Screen::Combat>{},
+      state<Route<Screen::Character>> + sml::on_entry<sml::_> / Enter<Screen::Character>{},
+      state<Route<Screen::Character>> + sml::on_exit<sml::_> / Exit<Screen::Character>{},
+      state<Route<Screen::Equipment>> + sml::on_entry<sml::_> / Enter<Screen::Equipment>{},
+      state<Route<Screen::Equipment>> + sml::on_exit<sml::_> / Exit<Screen::Equipment>{},
+      state<Route<Screen::Settings>> + sml::on_entry<sml::_> / Enter<Screen::Settings>{},
+      state<Route<Screen::Settings>> + sml::on_exit<sml::_> / Exit<Screen::Settings>{},
+      state<Route<Screen::Towers>> + sml::on_entry<sml::_> / Enter<Screen::Towers>{},
+      state<Route<Screen::Towers>> + sml::on_exit<sml::_> / Exit<Screen::Towers>{},
+      state<Route<Screen::Log>> + sml::on_entry<sml::_> / Enter<Screen::Log>{},
+      state<Route<Screen::Log>> + sml::on_exit<sml::_> / Exit<Screen::Log>{},
+      state<Route<Screen::Skills>> + sml::on_entry<sml::_> / Enter<Screen::Skills>{},
+      state<Route<Screen::Skills>> + sml::on_exit<sml::_> / Exit<Screen::Skills>{},
+      state<Route<Screen::Village>> + sml::on_entry<sml::_> / Enter<Screen::Village>{},
+      state<Route<Screen::Village>> + sml::on_exit<sml::_> / Exit<Screen::Village>{},
+      state<Route<Screen::Dialogue>> + sml::on_entry<sml::_> / Enter<Screen::Dialogue>{},
+      state<Route<Screen::Dialogue>> + sml::on_exit<sml::_> / Exit<Screen::Dialogue>{},
+      state<Route<Screen::Recruitment>> + sml::on_entry<sml::_> / Enter<Screen::Recruitment>{},
+      state<Route<Screen::Recruitment>> + sml::on_exit<sml::_> / Exit<Screen::Recruitment>{},
+      state<Route<Screen::Objectives>> + sml::on_entry<sml::_> / Enter<Screen::Objectives>{},
+      state<Route<Screen::Objectives>> + sml::on_exit<sml::_> / Exit<Screen::Objectives>{}
     );
   }
 };
@@ -55,6 +96,10 @@ struct Table {
 enum class BackResult { CancelledGesture, Navigated, AtRoot };
 class Navigation {
 public:
+  Navigation() : machine_{lifecycle_} {}
+  Navigation(const Navigation&) = delete;
+  Navigation& operator=(const Navigation&) = delete;
+  [[nodiscard]] const navigation::Lifecycle& lifecycle() const noexcept { return lifecycle_; }
   template<Screen destination> bool open() {
     return machine_.process_event(navigation::Open<destination>{});
   }
@@ -83,6 +128,7 @@ public:
   }
 
 private:
+  navigation::Lifecycle lifecycle_;
   boost::sml::sm<navigation::Table> machine_;
 };
 } // namespace fl::mobile
