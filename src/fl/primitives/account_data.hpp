@@ -19,7 +19,7 @@
 #include "fl/primitives/raid_data.hpp"
 #include "fl/primitives/raid_statistics.hpp"
 #include "fl/primitives/tower_balance.hpp"
-#include "fl/widgets/fancy_log.hpp"
+#include "fl/presentation/combat_log.hpp"
 #include "party_data.hpp"
 
 namespace fl::primitives {
@@ -38,7 +38,7 @@ struct AccountData {
 public:
   explicit AccountData(entt::entity account_id, bool record_progress = true,
                        TowerBalance tower_balance = {})
-      : account_id_{account_id}, log_{std::make_unique<fl::widgets::FancyLog>()},
+      : account_id_{account_id}, log_{std::make_unique<fl::presentation::CombatLog>()},
         statistics_{std::make_unique<RaidStatistics>(*raid_bus_, account_id, record_progress)},
         tower_balance_{tower_balance} {}
 
@@ -98,7 +98,7 @@ public:
     return account_id_;
   }
 
-  fl::widgets::FancyLog& log() const {
+  fl::presentation::CombatLog& log() const {
     // FL_ASSERT(log_);
     return *log_;
   }
@@ -146,7 +146,7 @@ public:
 
 private:
   entt::entity account_id_{entt::null};
-  std::unique_ptr<fl::widgets::FancyLog> log_{};
+  std::unique_ptr<fl::presentation::CombatLog> log_{};
 
   // Declared before parties so stable character records outlive roster views.
   std::deque<MemberData> characters_;

@@ -2,19 +2,19 @@
 
 #include <eventpp/eventdispatcher.h>
 
-#include "fl/widgets/fancy_log.hpp"
+#include "fl/presentation/combat_log.hpp"
 #include "logging.hpp"
 
 namespace fl::primitives {
 
 class FancyLogSink {
   fl::primitives::LogBus& bus_;
-  fl::widgets::FancyLog& view_;
+  fl::presentation::CombatLog& view_;
   fl::primitives::LogLevel min_level_;
   fl::primitives::LogBus::Handle handle_;
 
 public:
-  FancyLogSink(fl::primitives::LogBus& bus, fl::widgets::FancyLog& view,
+  FancyLogSink(fl::primitives::LogBus& bus, fl::presentation::CombatLog& view,
                fl::primitives::LogLevel min_level = fl::primitives::LogLevel::info)
       : bus_(bus), view_(view), min_level_(min_level),
         handle_(bus_.appendListener(fl::primitives::LogKey::Message,

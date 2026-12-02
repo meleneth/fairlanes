@@ -4,14 +4,14 @@
 
 #include "fl/primitives/account_data.hpp"
 
-namespace fl::widgets {
-class FancyLog;
+namespace fl::presentation {
+class CombatLog;
 }
 
 namespace fl::ecs::components {
 
 struct IsAccount {
-  explicit IsAccount(entt::entity self, fl::widgets::FancyLog& log,
+  explicit IsAccount(entt::entity self, fl::presentation::CombatLog& log,
                      fl::primitives::AccountData& account_data)
       : self_(self), log_(&log), account_data_(&account_data) {}
 
@@ -19,7 +19,7 @@ struct IsAccount {
     return self_;
   }
 
-  fl::widgets::FancyLog& log() const {
+  fl::presentation::CombatLog& log() const {
     return *log_;
   }
 
@@ -29,7 +29,7 @@ struct IsAccount {
 
 private:
   entt::entity self_{entt::null};
-  fl::widgets::FancyLog* log_{nullptr};
+  fl::presentation::CombatLog* log_{nullptr};
   fl::primitives::AccountData* account_data_{nullptr};
 };
 

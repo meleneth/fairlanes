@@ -20,7 +20,7 @@ namespace fl::primitives {
 struct EncounterData {
 public:
   explicit EncounterData(fl::context::PartyCtx* party_ctx);
-  EncounterData(entt::registry& reg, RandomHub& rng, fl::widgets::FancyLog& log,
+  EncounterData(entt::registry& reg, RandomHub& rng, fl::presentation::CombatLog& log,
                 fl::events::PartyBus& bus, entt::entity owner,
                 bool subscribe_to_party_ticks = true);
   fl::context::EncounterCtx& context() {

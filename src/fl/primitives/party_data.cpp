@@ -25,7 +25,7 @@
 #include "fl/generated/monster_content.hpp"
 #include "fl/primitives/account_data.hpp"
 #include "fl/skills/skill.hpp"
-#include "fl/widgets/fancy_log.hpp"
+#include "fl/presentation/combat_log.hpp"
 #include "party_data.hpp"
 #include "sr/beat_bus.hpp"
 
@@ -60,7 +60,7 @@ bool PartyRoster::contains(entt::entity member) const noexcept {
 PartyData::PartyData(entt::entity party_id, fl::context::AccountCtx& account_ctx, std::string name)
     : party_id_(party_id), name_(std::move(name)),
       account_id_(account_ctx.account_data().account_id()),
-      log_(std::make_unique<fl::widgets::FancyLog>()), party_ctx_(account_ctx.party_context(*this)),
+      log_(std::make_unique<fl::presentation::CombatLog>()), party_ctx_(account_ctx.party_context(*this)),
       party_loop_machine_(std::make_unique<fl::fsm::PartyLoopMachine>(party_ctx_)) {
   // Optional: early log breadcrumb
   log_->append_markup(fmt::format("Party created: id={} name={}", (int)party_id_, name_));

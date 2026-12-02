@@ -35,7 +35,7 @@
 #include "fl/primitives/random_hub.hpp"
 #include "fl/web_screen_bridge.hpp"
 #include "fl/widgets/account_battle_view.hpp"
-#include "fl/widgets/fancy_log.hpp"
+#include "fl/presentation/combat_log.hpp"
 #include "fl/widgets/ftxer_ui_adapter.hpp"
 #include "fl/widgets/log_wall.hpp"
 #include "fl/widgets/root_component.hpp"
@@ -111,7 +111,7 @@ GrandCentral::GrandCentral(uint8_t num_accounts, uint8_t num_parties_per_account
       tower_balance_(tower_balance), num_accounts_(num_accounts),
       num_parties_per_account_(num_parties_per_account),
       num_members_per_party_(num_members_per_party), reg_(), rng_(gameplay_seed), log_bus_(),
-      logger_{log_bus_}, game_log_(std::make_unique<fl::widgets::FancyLog>()),
+      logger_{log_bus_}, game_log_(std::make_unique<fl::presentation::CombatLog>()),
       fancy_log_sink_(std::make_unique<fl::primitives::FancyLogSink>(
           log_bus_, *game_log_, fl::primitives::LogLevel::trace)) {
   fl::monster::register_all_monsters();
