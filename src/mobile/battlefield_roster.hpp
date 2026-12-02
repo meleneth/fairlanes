@@ -8,6 +8,7 @@
 #include "fl/ecs/components/stats.hpp"
 #include "combat_roster.hpp"
 #include "battlefield_visuals.hpp"
+#include "fl/presentation/combat_animation_timeline.hpp"
 #include "fl/ecs/components/monster_identity.hpp"
 #include <optional>
 #include "fl/ecs/components/party_member.hpp"
@@ -69,10 +70,12 @@ struct BattlefieldOccupant {
   EquipmentAppearance appearance{};
   std::optional<fl::monster::MonsterKind> monster{};
   BattlefieldVisual visual{};
+  fl::presentation::CombatPose pose{};
   bool operator==(const BattlefieldOccupant&) const = default;
 };
 struct BattlefieldRoster {
   std::array<BattlefieldOccupant,battlefield_capacity> heroes{}, enemies{};
+  std::uint64_t beat{};
   bool operator==(const BattlefieldRoster&) const = default;
 };
 inline BattlefieldRoster battlefield_roster(const fl::context::AccountCtx& account,std::size_t selected) {
@@ -81,12 +84,15 @@ inline BattlefieldRoster battlefield_roster(const fl::context::AccountCtx& accou
   if(selected>=parties.size()) return result;
   const auto& party=parties[selected];
   const auto now=fl::ecs::components::DecalEffect::Clock::now();
+  const auto* timeline=account.reg().ctx().find<fl::presentation::CombatAnimationTimeline>();
+  if(timeline) result.beat=timeline->beat();
   const auto occupant=[&](entt::entity entity) {
     if(!account.reg().valid(entity)) return BattlefieldOccupant{};
     const auto* stats=account.reg().try_get<fl::ecs::components::Stats>(entity);
     const auto* identity=account.reg().try_get<fl::ecs::components::MonsterIdentity>(entity);
     return BattlefieldOccupant{entity,stats && stats->hp_>0,equipment_appearance(account.reg(),entity),
-      identity ? std::optional{identity->kind} : std::nullopt,battlefield_visual(account.reg(),entity,now)};
+      identity ? std::optional{identity->kind} : std::nullopt,battlefield_visual(account.reg(),entity,now),
+      timeline ? timeline->sample(entity) : fl::presentation::CombatPose{}};
   };
   std::size_t index=0;
   for(const auto& member:party.members()) {
