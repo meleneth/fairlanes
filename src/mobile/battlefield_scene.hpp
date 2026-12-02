@@ -285,6 +285,54 @@ class BattlefieldScene {
           }
         }
 
+        // Local geometry only: casting, impacts and weapon motion use the same
+        // authoritative presentation pose/clock as the actor.
+        if(member.alive) {
+          constexpr float tau=6.2831853F;
+          if(visual.casting) {
+            using A=fl::skills::SkillVisualArchetype;
+            const auto archetype=*visual.casting;
+            const bool magic=archetype==A::Aura || archetype==A::Burst ||
+              archetype==A::Beam || archetype==A::Heal || archetype==A::Cleanse ||
+              archetype==A::Glitch || archetype==A::Field;
+            if(magic) {
+              Point rune{0.47F,0.69F,1.0F};
+              if(archetype==A::Heal || archetype==A::Cleanse) rune={0.38F,1,0.65F};
+              if(archetype==A::Burst) rune={1,0.55F,0.19F};
+              if(archetype==A::Glitch || archetype==A::Field) rune={0.83F,0.39F,1};
+              for(int i=0;i<24;++i) {
+                const float a=tau*static_cast<float>(i)/24.0F;
+                const float radius=i%3==0 ? 0.82F : 0.94F;
+                const float x=anchor[0]+radius*std::cos(a+phase*0.25F);
+                const float z=anchor[2]+radius*std::sin(a+phase*0.25F);
+                box(x,anchor[1]+0.025F,z,0.13F,0.035F,0.13F,rune,Material::Metal);
+              }
+            }
+          }
+          if(visual.hit) {
+            const auto tint=visual.tint.value_or(fl::presentation::RgbColor{255,224,160});
+            const Point rgb{tint.red/255.0F,tint.green/255.0F,tint.blue/255.0F};
+            for(int i=0;i<10;++i) {
+              const float a=tau*static_cast<float>(i)/10.0F;
+              box(anchor[0]+0.83F*std::cos(a),anchor[1]+0.18F+0.08F*static_cast<float>(i%3),
+                anchor[2]+0.75F*std::sin(a),0.09F,0.15F,0.09F,rgb,Material::Metal);
+            }
+          }
+          if(!hostile && !visual.frozen && pose.swing>0.15F &&
+             (appearance.mainhand==HandVisual::Blade || appearance.mainhand==HandVisual::Axe)) {
+            constexpr Point bright{0.83F,0.94F,1};
+            constexpr Point edge{0.31F,0.60F,0.94F};
+            const float sweep=std::min(1.0F,pose.swing);
+            for(int i=0;i<12;++i) {
+              const float a=0.25F+2.0F*static_cast<float>(i)/12.0F;
+              const float x=anchor[0]+0.9F*std::cos(a);
+              const float z=anchor[2]+0.65F*std::sin(a)+pose.forward;
+              box(x,anchor[1]+0.9F+0.38F*std::sin(a),z,
+                0.08F+0.08F*sweep,0.04F+0.05F*sweep,0.12F,
+                i%3==0 ? bright : edge,Material::Metal);
+            }
+          }
+        }
         const auto identity=static_cast<std::uint32_t>(member.entity);
         const auto style=identity%5U;
         constexpr std::array<Point,5> skin_tones{{{1.0F,0.86F,0.72F},{0.81F,0.58F,0.40F},
