@@ -39,7 +39,7 @@ inline ArmorVisual armor_visual(const fl::ecs::components::Equipment* item) {
   case fl::loot::ArmorKind::cloth: return ArmorVisual::Cloth;
   case fl::loot::ArmorKind::leather: return ArmorVisual::Leather;
   case fl::loot::ArmorKind::plate: return ArmorVisual::Plate;
-  case fl::loot::ArmorKind::none: return ArmorVisual::Cloth;
+  case fl::loot::ArmorKind::none: return ArmorVisual::Bare;
   }
   return ArmorVisual::Bare;
 }
