@@ -28,6 +28,7 @@
 #include "fl/primitives/objective_system.hpp"
 #include "fl/ecs/systems/manual_equipment.hpp"
 #include "viewport.hpp"
+#include "viewport_debug.hpp"
 
 namespace {
 using namespace fl::mobile;
@@ -54,6 +55,7 @@ int run(SDL_Renderer* renderer) {
   StoryManagement story;
   CharacterManagement character;
   SettingsManagement settings;
+  ViewportDebug viewport_debug;
   TowerManagement towers;
   LogManagement log;
   const auto touch_pointer = [](const SDL_TouchFingerEvent& e) {
@@ -73,6 +75,7 @@ int run(SDL_Renderer* renderer) {
     story.clear_lists();
   };
   const auto activate = [&](float x, float y) {
+    if (viewport_debug.activate(navigation.current(), x, y)) return;
     const auto& parties = account.account_data().parties();
     const auto members = selected < parties.size() ? parties[selected].members().size() : 0;
     auto* pagination = &character.item_pages;
@@ -257,6 +260,7 @@ int run(SDL_Renderer* renderer) {
           draw_combat(renderer, account, selected, game.world_clock().elapsed_beats(),
                       game.objectives() && game.objectives()->autoplay_enabled(),
                       game.world_clock().beat_rate_multiplier(), combat_layout);
+        viewport_debug.draw(renderer, navigation.current(), logical_canvas);
         SDL_RenderPresent(renderer);
       }
     }
