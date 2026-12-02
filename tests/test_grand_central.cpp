@@ -113,31 +113,28 @@ TEST_CASE("GrandCentral creates each player with a gear closet", "[grand_central
 }
 
 TEST_CASE("GrandCentral starts each party with festival drops", "[grand_central][festival][loot]") {
-  fl::GrandCentral gc{1, 2, 0};
+  constexpr std::uint64_t seed = 42;
+  fl::GrandCentral gc{1, 2, 0, true, true, seed};
 
   for (auto& party : gc.accounts().front().parties()) {
     REQUIRE(party.items().size() == fl::ecs::systems::SpecialFestivalEvent::kDropsPerParty + 6);
     REQUIRE(party.log().size() == 2);
 
-    bool has_weapon = false;
-    bool has_jewelry = false;
+    std::size_t equipment_count = 0;
     int consumable_kinds = 0;
     for (auto item : party.items()) {
+      REQUIRE(gc.reg().valid(item));
       if (gc.reg().all_of<fl::ecs::components::Consumable>(item)) {
         ++consumable_kinds;
         continue;
       }
-      const auto& equipment = gc.reg().get<fl::ecs::components::Equipment>(item);
-      has_weapon = has_weapon || equipment.slot() == fl::loot::EquipmentSlot::mainhand ||
-                   equipment.slot() == fl::loot::EquipmentSlot::offhand ||
-                   equipment.slot() == fl::loot::EquipmentSlot::knife;
-      has_jewelry = has_jewelry || equipment.slot() == fl::loot::EquipmentSlot::necklace ||
-                    equipment.slot() == fl::loot::EquipmentSlot::ring_1 ||
-                    equipment.slot() == fl::loot::EquipmentSlot::ring_2;
+      REQUIRE(gc.reg().all_of<fl::ecs::components::Equipment>(item));
+      ++equipment_count;
     }
 
-    REQUIRE(has_weapon);
-    REQUIRE(has_jewelry);
+    // Festival drops use the ordinary weighted loot table. No individual
+    // equipment category is guaranteed in a finite sample.
+    REQUIRE(equipment_count == fl::ecs::systems::SpecialFestivalEvent::kDropsPerParty);
     REQUIRE(consumable_kinds == 6);
   }
 }
