@@ -11,6 +11,7 @@ class BattlefieldCompiler
     @models = {}
     @scenes = {}
     @monster_models = {}
+    @formations = {}
   end
 
   def model(name, &block)
@@ -24,7 +25,17 @@ class BattlefieldCompiler
   end
 
   def scene(name, &block)
+    @scene_name = name
     define(@scenes, name, &block)
+    @scene_name = nil
+    raise ArgumentError, "missing formation #{name}" unless @formations.key?(name)
+  end
+
+  def formation(width: 1.0, depth: 1.0)
+    raise ArgumentError, 'formation outside scene' unless @scene_name && @parts
+    raise ArgumentError, 'duplicate formation' if @formations.key?(@scene_name)
+    raise ArgumentError, 'invalid formation scale' unless [width,depth].all? { |v| v.is_a?(Numeric) && v.finite? && v > 0 && v <= 1 } && width*depth >= 0.5
+    @formations[@scene_name] = [-1,1].map { |side| [2.4,4.5].flat_map { |distance| [-1,0,1].map { |column| [column*2.1*width,0.065,distance*side*depth] } } }
   end
 
   def part(name, shape:, at:, size:, material:, tint: [1,1,1], repeat: 1, mesh: nil)
@@ -73,6 +84,14 @@ class BattlefieldCompiler
       end
       lines << '}};'
     end
+    lines << 'using Formation = std::array<std::array<float,3>,6>;'
+    lines << 'struct Arena { std::string_view id; std::span<const Part> scenery; Formation heroes, enemies; };'
+    lines << "inline constexpr std::array<Arena, #{@scenes.size}> arenas{{"
+    @scenes.each_key do |name|
+      heroes, enemies = @formations.fetch(name)
+      lines << "  {\"#{name}\", #{name}, Formation{{#{heroes.map { |p| vec(p) }.join(', ')}}}, Formation{{#{enemies.map { |p| vec(p) }.join(', ')}}}},"
+    end
+    lines << '}};'
     if @models.key?(:scarecrow)
       lines << 'struct GalleryEntry { fl::monster::MonsterKind kind; std::string_view name; };'
       lines << "inline constexpr std::array<GalleryEntry, #{@monster_models.size}> gallery{{"

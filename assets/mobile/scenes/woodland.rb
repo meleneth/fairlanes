@@ -348,21 +348,63 @@ monster_model :rust_loader, of: :rust_construct
 monster_model :kernel_grudge, of: :kernel_construct
 monster_model :segfault_loader, of: :segfault_construct
 
-scene :woodland_clearing do
-  part :terrain, shape: :plane, at: [0,0,0], size: [14,1,14], material: :ground, repeat: 7
-  [-1,1].each do |side|
-    tint = side == -1 ? [0.4,0.64,0.95] : [0.95,0.43,0.29]
-    [2.4,4.5].each_with_index do |distance, rank|
-      3.times do |column|
-        part :"slot_#{side == -1 ? 'hero' : 'enemy'}_#{rank}_#{column}", shape: :box,
-          at: [(column-1)*2.1,0.015,distance*side], size: [1.65,0.05,1.65], material: :metal, tint: tint
-      end
-    end
+# Arena recipes: authored landmarks and fixed terrain, with separate formation metadata.
+# All coordinates are world units; props remain outside the central combat lanes.
+model :monolith do
+  part :base, shape: :box, at: [0,0,0], size: [1.4,0.35,1.4], material: :metal, tint: [0.48,0.47,0.44]
+  part :pillar, shape: :box, at: [0,0.35,0], size: [0.85,2.2,0.85], material: :metal, tint: [0.65,0.62,0.55]
+end
+model :reeds do
+  [-1,0,1].each do |i|
+    part :"stem_#{i+1}", shape: :oval, at: [i*0.22,0.55,0], size: [0.08,0.65,0.09], material: :ground, tint: [0.52,0.66,0.26]
   end
+end
+model :crystal do
+  part :base, shape: :oval, at: [0,0.25,0], size: [0.8,0.4,0.65], material: :metal, tint: [0.26,0.30,0.46]
+  part :spire, shape: :oval, at: [0,1.1,0], size: [0.35,1.1,0.32], material: :metal, tint: [0.34,0.79,0.95]
+  part :shard, shape: :oval, at: [0.5,0.65,0.15], size: [0.22,0.65,0.24], material: :metal, tint: [0.62,0.42,0.95]
+end
+model :cactus do
+  part :stem, shape: :oval, at: [0,1,0], size: [0.25,1.1,0.25], material: :ground, tint: [0.38,0.57,0.29]
+  part :arm, shape: :oval, at: [0.42,0.9,0], size: [0.4,0.14,0.14], material: :ground, tint: [0.38,0.57,0.29]
+  part :tip, shape: :oval, at: [0.7,1.2,0], size: [0.14,0.42,0.14], material: :ground, tint: [0.38,0.57,0.29]
+end
+scene :woodland_clearing do
+  formation
+  part :terrain, shape: :plane, at: [0,0,0], size: [14,1,14], material: :ground, repeat: 7
   [-5.5,5.5].each_with_index do |x, side|
     [-4,0,4].each_with_index do |z, row|
       instance :"tree_#{side}_#{row}", of: :oak, at: [x,0,z]
       instance :"rock_#{side}_#{row}", of: :rock, at: [x-0.65,0,z+0.65]
+    end
+  end
+end
+
+# Distinct fixed landmark arrangements, using a shared prototype prop kit.
+{
+  woodland_ancient_grove: [[0.55,0.77,0.42], :oak, :rock, 1.0, 1.0, [-5,-2,1,4]],
+  woodland_overgrown_ruins: [[0.55,0.67,0.43], :monolith, :oak, 0.85, 1.0, [-5,0,5]],
+  plains_open_grassland: [[0.81,0.87,0.48], :reeds, :rock, 1.0, 1.0, [-5,-1,4]],
+  plains_standing_stones: [[0.75,0.78,0.43], :monolith, :rock, 1.0, 1.0, [-4,0,4]],
+  plains_narrow_ravine: [[0.68,0.60,0.41], :rock, :monolith, 0.65, 0.85, [-5,-2,1,4]],
+  swamp_sunken_causeway: [[0.32,0.46,0.34], :monolith, :reeds, 0.8, 1.0, [-5,-2,2,5]],
+  swamp_rotwood_hollow: [[0.35,0.48,0.29], :oak, :reeds, 1.0, 1.0, [-4,0,4]],
+  swamp_bog_islands: [[0.29,0.43,0.39], :reeds, :rock, 0.85, 0.9, [-5,-1,3]],
+  caves_crystal_cavern: [[0.35,0.39,0.49], :crystal, :rock, 1.0, 1.0, [-5,-2,2,5]],
+  caves_fungal_grotto: [[0.40,0.36,0.49], :mushroom_elder, :crystal, 1.0, 1.0, [-4,0,4]],
+  caves_underground_chasm: [[0.32,0.33,0.37], :rock, :crystal, 0.65, 0.85, [-5,-2,1,4]],
+  desert_dune_basin: [[0.95,0.75,0.45], :cactus, :rock, 1.0, 1.0, [-5,0,5]],
+  desert_buried_temple: [[0.86,0.67,0.43], :monolith, :cactus, 1.0, 1.0, [-4,0,4]],
+  desert_rocky_canyon: [[0.82,0.53,0.36], :rock, :monolith, 0.8, 0.9, [-5,-2,1,4]]
+}.each do |name,(tint,landmark,detail,width,depth,rows)|
+  scene name do
+    formation width: width, depth: depth
+    part :terrain, shape: :plane, at: [0,0,0], size: [14,1,14], material: :ground, repeat: 7, tint: tint
+    [-5.5,5.5].each_with_index do |x,side|
+      rows.each_with_index do |z,row|
+        instance :"landmark_#{side}_#{row}", of: landmark, at: [x,0,z]
+        instance :"detail_#{side}_#{row}", of: detail, at: [x*0.82,0,z+0.6]
+      end
     end
   end
 end

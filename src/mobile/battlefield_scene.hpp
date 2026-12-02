@@ -127,11 +127,8 @@ class BattlefieldScene {
         std::span<const battlefield_content::Part>{battlefield_content::scarecrow};
       for(const auto& part:parts) emit_part(part);
     } else {
-    for(const auto& part:battlefield_content::woodland_clearing) {
-      // Formation anchors are metadata, not visible scenery.
-      if(!part.id.starts_with("slot_hero_") && !part.id.starts_with("slot_enemy_"))
-        emit_part(part);
-    }
+    const auto& arena=battlefield_content::arenas.front();
+    for(const auto& part:arena.scenery) emit_part(part);
     // Frame static scenery, not animated combatants, to prevent camera pumping.
     bool first_vertex=true;
     for(const auto& group:groups) for(const auto& vertex:group) {
@@ -144,13 +141,12 @@ class BattlefieldScene {
     }
     const auto place=[&](const auto& side,bool hostile) {
       std::size_t slot=0;
-      const std::string_view prefix=hostile ? "slot_enemy_" : "slot_hero_";
-      for(const auto& anchor:battlefield_content::woodland_clearing) {
-        if(!anchor.id.starts_with(prefix)) continue;
+      const auto& formation=hostile ? arena.enemies : arena.heroes;
+      for(const auto& anchor:formation) {
         if(slot>=side.size()) break;
         const auto member=side[slot++];
         if(member.entity==entt::null) continue;
-        const Point effect_anchor{anchor.at[0],anchor.at[1]+anchor.size[1],anchor.at[2]};
+        const Point effect_anchor{anchor[0],anchor[1],anchor[2]};
         std::size_t number_index=0;
         for(const auto& decal:member.visual.decals) {
           if(decal.kind==fl::presentation::DecalAnimationKind::HitpointNumber) {
@@ -173,9 +169,9 @@ class BattlefieldScene {
 
         const auto emit_character_part=[&](battlefield_content::Part part) {
           const float facing=hostile ? -1.0F : 1.0F;
-          part.at[0]=anchor.at[0]+part.at[0]*facing;
-          part.at[1]+=anchor.at[1]+anchor.size[1];
-          part.at[2]=anchor.at[2]+part.at[2]*facing;
+          part.at[0]=anchor[0]+part.at[0]*facing;
+          part.at[1]+=anchor[1];
+          part.at[2]=anchor[2]+part.at[2]*facing;
           part.at[1]+=idle+pose.lift;
           part.at[2]+=(pose.forward-recoil)*facing;
           if(part.id.find("wing")!=std::string_view::npos)
