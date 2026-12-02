@@ -9,6 +9,25 @@ class MobileLayoutCompiler
 
   def initialize
     @layouts = {}
+    @screens = {}
+    @components = COMPONENTS
+  end
+
+  def screen(name, components:, &block)
+    raise ArgumentError, "invalid or duplicate screen" unless name.is_a?(Symbol) && name.to_s.match?(/\A[a-z][a-z0-9_]*\z/) && name != :combat && !@screens.key?(name)
+    raise ArgumentError, "invalid components" unless components.any? && components.uniq == components && components.all? { |c| c.is_a?(Symbol) && c.to_s.match?(/\A[a-z][a-z0-9_]*\z/) }
+    raise ArgumentError, "nested screen" if @stack || @inside_screen
+    previous_layouts, previous_components = @layouts, @components
+    @inside_screen = true
+    @layouts, @components = {}, components
+    instance_eval(&block)
+    raise ArgumentError, "both layouts required" unless @layouts.keys.sort == LAYOUTS.sort
+    @screens[name] = [components, @layouts]
+  ensure
+    if previous_layouts
+      @layouts, @components = previous_layouts, previous_components
+      @inside_screen = false
+    end
   end
 
   def layout(name, &block)
@@ -19,7 +38,7 @@ class MobileLayoutCompiler
     root = @stack.first.first
     raise ArgumentError, "layout root must be a container" if root.kind == :component
     names = leaves(root)
-    raise ArgumentError, "layout must contain each component exactly once" unless names.sort == COMPONENTS.sort
+    raise ArgumentError, "layout must contain each component exactly once" unless names.sort == @components.sort
     @layouts[name] = root
   ensure
     @stack = nil
@@ -34,7 +53,7 @@ class MobileLayoutCompiler
   end
 
   def component(name, min: 0, flex: 0)
-    raise ArgumentError, "unknown component #{name}" unless COMPONENTS.include?(name)
+    raise ArgumentError, "unknown component #{name}" unless @components.include?(name)
     add(Node.new(kind: :component, name: name, minimum: number(min), flex: number(flex), gap: 0, children: []))
   end
 
@@ -49,6 +68,17 @@ class MobileLayoutCompiler
       lines << "  CombatRegions out;"
       emit(@layouts.fetch(name), "bounds", lines)
       lines << "  return out;" << "}"
+    end
+    @screens.each do |name, (components, layouts)|
+      type = "#{name.to_s.split('_').map(&:capitalize).join}Regions"
+      lines << "struct #{type} {" << "  Rect #{components.map { |c| "#{c}{}" }.join(', ')};" << "};"
+      LAYOUTS.each do |orientation|
+        @counter = 0
+        lines << "[[nodiscard]] constexpr #{type} #{name}_#{orientation}(Rect bounds) noexcept {"
+        lines << "  #{type} out;"
+        emit(layouts.fetch(orientation), "bounds", lines)
+        lines << "  return out;" << "}"
+      end
     end
     (lines << "} // namespace fl::mobile::generated" << "").join("\n")
   end
