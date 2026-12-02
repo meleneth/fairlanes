@@ -47,10 +47,12 @@ int run(SDL_Renderer* renderer) {
   Rect logical_canvas{0, 0, static_cast<float>(width), static_cast<float>(height)};
   auto combat_layout = compose_combat(logical_canvas);
   auto management_layout = compose_management(logical_canvas);
+  auto settings_layout = compose_settings(logical_canvas);
   const auto configure = [&] {
-    const bool ready = configure_canvas(renderer, navigation.current() == Screen::Combat || management_screen(navigation.current()), &logical_canvas);
+    const bool ready = configure_canvas(renderer, navigation.current() == Screen::Combat || management_screen(navigation.current()) || navigation.current() == Screen::Settings, &logical_canvas);
     if (ready && navigation.current() == Screen::Combat) combat_layout = compose_combat(logical_canvas);
     if (ready && management_screen(navigation.current())) management_layout = compose_management(logical_canvas);
+    if (ready && navigation.current() == Screen::Settings) settings_layout = compose_settings(logical_canvas);
     return ready;
   };
   ComponentRegistry<StoryManagement, CharacterManagement, SettingsManagement,
@@ -78,7 +80,7 @@ int run(SDL_Renderer* renderer) {
     story.clear_lists();
   };
   const auto activate = [&](float x, float y) {
-    if (viewport_debug.activate(navigation.current(), x, y)) return;
+    if (viewport_debug.activate(navigation.current(), x, y, settings_layout)) return;
     const auto& parties = account.account_data().parties();
     const auto members = selected < parties.size() ? parties[selected].members().size() : 0;
     auto* pagination = &character.item_pages;
@@ -97,6 +99,7 @@ int run(SDL_Renderer* renderer) {
         combat_hit(combat_layout, x, y, parties.size(), members) :
         management_screen(navigation.current()) ? management_hit(management_layout, navigation.current(), x, y,
                  pagination->visible(), pagination->has_previous(), pagination->has_next()) :
+        navigation.current() == Screen::Settings ? settings_hit(settings_layout, x, y) :
         hit_test(x, y, parties.size(), members, navigation.current(),
                  pagination->visible(), pagination->has_previous(), pagination->has_next());
     if (!action) return;
@@ -252,7 +255,7 @@ int run(SDL_Renderer* renderer) {
         } else if (log.draw(renderer, account, selected, navigation.current())) {
         } else if (navigation.current() == Screen::Towers) {
           draw_towers(renderer, parties[selected], towers.tower, towers.floor, towers.feedback);
-        } else if (settings.draw(renderer, navigation.current(), game.world_clock().beat_rate_multiplier())) {
+        } else if (settings.draw(renderer, navigation.current(), game.world_clock().beat_rate_multiplier(), settings_layout)) {
         } else if (navigation.current() == Screen::Equipment) {
           character.displayed_items = matching_equipment(account, parties[selected], character.slot);
           character.item_pages.refresh(character.displayed_items.size(), inventory_page_size);
@@ -263,7 +266,7 @@ int run(SDL_Renderer* renderer) {
           draw_combat(renderer, account, selected, game.world_clock().elapsed_beats(),
                       game.objectives() && game.objectives()->autoplay_enabled(),
                       game.world_clock().beat_rate_multiplier(), combat_layout);
-        viewport_debug.draw(renderer, navigation.current(), logical_canvas);
+        viewport_debug.draw(renderer, navigation.current(), logical_canvas, settings_layout);
         SDL_RenderPresent(renderer);
       }
     }
