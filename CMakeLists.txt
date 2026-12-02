@@ -13,7 +13,7 @@ set(FAIRLANES_CONTENT_PREGENERATED_DIR "" CACHE PATH
 set(FAIRLANES_RUBY_CONTAINER_IMAGE "ruby:4.0-alpine" CACHE STRING
     "Container image used for Fairlanes Ruby content generation when native Ruby is unavailable")
 
-if(EMSCRIPTEN)
+if(EMSCRIPTEN OR ANDROID)
   set(FL_BUILD_TESTS OFF CACHE BOOL "Build tests" FORCE)
   set(FAIRLANES_ENABLE_TRACY_DEFAULT OFF)
   set(FAIRLANES_TRACY_SYSTEM_TRACING_DEFAULT OFF)
@@ -884,6 +884,21 @@ if(EMSCRIPTEN)
   target_compile_options(sr PRIVATE -pthread)
 endif()
 
+if(ANDROID)
+  set(FAIRLANES_SDL_SOURCE_DIR "" CACHE PATH "Pinned SDL3 checkout")
+  if(NOT EXISTS "${FAIRLANES_SDL_SOURCE_DIR}/CMakeLists.txt")
+    message(FATAL_ERROR "Set FAIRLANES_SDL_SOURCE_DIR to the SDL3 checkout")
+  endif()
+  set(SDL_SHARED ON CACHE BOOL "" FORCE)
+  set(SDL_STATIC OFF CACHE BOOL "" FORCE)
+  set(SDL_TEST_LIBRARY OFF CACHE BOOL "" FORCE)
+  add_subdirectory("${FAIRLANES_SDL_SOURCE_DIR}" "${CMAKE_BINARY_DIR}/SDL" EXCLUDE_FROM_ALL)
+  add_library(fairlanes_mobile SHARED src/mobile/main.cpp)
+  set_target_properties(fairlanes_mobile PROPERTIES OUTPUT_NAME main)
+  target_link_libraries(fairlanes_mobile PRIVATE SDL3::SDL3 ${FAIRLANES_STATIC_LINK_LIBRARIES} fmt::fmt)
+  target_compile_features(fairlanes_mobile PRIVATE cxx_std_20)
+  fairlanes_set_warnings(fairlanes_mobile)
+else()
 add_executable(fairlanes ${CMAKE_SOURCE_DIR}/src/fairlanes.cpp)
 
 if(NOT EMSCRIPTEN)
@@ -956,6 +971,8 @@ target_compile_features(fairlanes PRIVATE cxx_std_20)
 if(WIN32)
   target_compile_definitions(fairlanes PRIVATE UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN)
 endif()
+
+endif() # Android graphical target / desktop executables
 
 if(FL_BUILD_TESTS)
   file(GLOB_RECURSE TEST_SOURCES CONFIGURE_DEPENDS
