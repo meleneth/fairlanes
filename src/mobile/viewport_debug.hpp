@@ -2,12 +2,15 @@
 #include <SDL3/SDL.h>
 #include <cstdio>
 #include "widgets.hpp"
+#include "gpu_probe.hpp"
 #include "settings_layout.hpp"
 
 namespace fl::mobile {
 class ViewportDebug {
   bool enabled_{};
+  GpuProbeResult gpu_probe_;
 public:
+  void set_gpu_probe(const GpuProbeResult& result) { gpu_probe_ = result; }
   // A settings-only control, separate from gameplay hit testing.
   bool activate(Screen screen, float x, float y, const SettingsLayout& layout) {
     if (screen != Screen::Settings || !layout.regions.debug.contains(x, y)) return false;
@@ -44,14 +47,9 @@ public:
     print(52, line);
     std::snprintf(line, sizeof(line), "Scale %.3f x %.3f", static_cast<double>(sx), static_cast<double>(sy));
     print(68, line);
-    if (auto* window = SDL_GetRenderWindow(renderer)) {
-      SDL_DisplayMode const* mode = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(window));
-      if (mode) {
-        std::snprintf(line, sizeof(line), "Display %dx%d", mode->w, mode->h);
-        print(84, line);
-      }
-    }
-    print(100, "Yellow = logical viewport edge");
+    print(84, gpu_probe_.status.c_str());
+    const auto detail = gpu_probe_.detail.substr(0, static_cast<std::size_t>(std::max(0.0F, (panel.w - 8.0F) / 8.0F)));
+    print(100, detail.c_str());
     constexpr Color edge{255, 230, 90};
     fill(renderer, {0, 0, 2, logical.h}, edge);
     fill(renderer, {logical.w - 2, 0, 2, logical.h}, edge);

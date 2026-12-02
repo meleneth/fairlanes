@@ -29,11 +29,12 @@
 #include "fl/ecs/systems/manual_equipment.hpp"
 #include "viewport.hpp"
 #include "viewport_debug.hpp"
+#include "gpu_probe.hpp"
 #include "component_registry.hpp"
 
 namespace {
 using namespace fl::mobile;
-int run(SDL_Renderer* renderer) {
+int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe) {
   fl::GrandCentral game{1, 1, 0, true, true, std::nullopt, true, true};
   game.innervate_event_system();
   const auto account = game.account_context(0);
@@ -56,6 +57,7 @@ int run(SDL_Renderer* renderer) {
   auto& character = components.emplace<CharacterManagement>("character");
   auto& settings = components.emplace<SettingsManagement>("settings");
   auto& viewport_debug = components.emplace<ViewportDebug>("viewport_debug");
+  viewport_debug.set_gpu_probe(gpu_probe);
   auto& towers = components.emplace<TowerManagement>("towers");
   auto& log = components.emplace<LogManagement>("log");
   const auto configure = [&] {
@@ -289,16 +291,24 @@ int main(int, char**) {
     SDL_Log("SDL_Init: %s", SDL_GetError());
     return 1;
   }
-  SDL_Window* window = nullptr;
-  SDL_Renderer* renderer = nullptr;
-  if (!SDL_CreateWindowAndRenderer("Fairlanes", width, height, SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY,
-                                   &window, &renderer)) {
+  auto* window = SDL_CreateWindow("Fairlanes", width, height,
+                                  SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY);
+  if (!window) {
     SDL_Log("Create window: %s", SDL_GetError());
     SDL_Quit();
     return 1;
   }
+  const auto gpu_probe = fl::mobile::probe_gpu(window);
+  SDL_Log("Fairlanes %s: %s", gpu_probe.status.c_str(), gpu_probe.detail.c_str());
+  auto* renderer = SDL_CreateRenderer(window, nullptr);
+  if (!renderer) {
+    SDL_Log("Create renderer after GPU probe: %s", SDL_GetError());
+    SDL_DestroyWindow(window);
+    SDL_Quit();
+    return 1;
+  }
   int status = 1;
-  try { status = run(renderer); }
+  try { status = run(renderer, gpu_probe); }
   catch (const std::exception& error) { SDL_Log("Fairlanes: %s", error.what()); }
   catch (...) { SDL_Log("Fairlanes: unknown exception"); }
   SDL_DestroyRenderer(renderer);
