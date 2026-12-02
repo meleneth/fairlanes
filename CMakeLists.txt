@@ -4,6 +4,7 @@ project(fairlanes VERSION 0.1.0 LANGUAGES CXX)
 option(fairlanes_WARNINGS_AS_ERRORS "Treat warnings as errors" OFF)
 option(fairlanes_ENABLE_LTO "Enable link-time optimization" OFF)
 option(BUILD_SHARED_LIBS "Build shared libs (if any)" OFF)
+option(FAIRLANES_BUILD_TUI "Build the FTXUI terminal frontend" ON)
 option(FL_BUILD_TESTS "Build tests" ON)
 option(FL_ENABLE_ASSERTS "Enable runtime asserts" ON)
 option(FAIRLANES_ENABLE_ENGINE_PCH "Precompile stable engine dependencies on native GCC/Clang" ON)
@@ -138,13 +139,15 @@ else()
   add_library(EnTT::EnTT::system ALIAS entt_iface)
 endif()
 
-FetchContent_Declare(
-  ftxui
-  GIT_REPOSITORY https://github.com/ArthurSonzogni/ftxui.git
-  GIT_TAG v5.0.0
-  GIT_SHALLOW TRUE
-)
-FetchContent_MakeAvailable(ftxui)
+if(FAIRLANES_BUILD_TUI)
+  FetchContent_Declare(
+    ftxui
+    GIT_REPOSITORY https://github.com/ArthurSonzogni/ftxui.git
+    GIT_TAG v5.0.0
+    GIT_SHALLOW TRUE
+  )
+  FetchContent_MakeAvailable(ftxui)
+endif()
 
 CPMAddPackage(
   NAME exprtk
@@ -381,25 +384,27 @@ if(FAIRLANES_RUBY_COMMAND)
   message(STATUS "Fairlanes Ruby content runner: ${FAIRLANES_RUBY_RUNNER_DESCRIPTION}")
 endif()
 
-set(FAIRLANES_FTXER_ROOT "${CMAKE_SOURCE_DIR}/../FTXer" CACHE PATH
-    "Path to the FTXer generator used for UI composition")
-if(RUBY_EXECUTABLE AND
-   EXISTS "${FAIRLANES_FTXER_ROOT}/lib/ftxer.rb" AND
-   EXISTS "${CMAKE_SOURCE_DIR}/../CMaker/lib/cmaker.rb")
-  file(GLOB_RECURSE FAIRLANES_FTXER_RUBY_SOURCES CONFIGURE_DEPENDS
-    "${FAIRLANES_FTXER_ROOT}/lib/*.rb")
-  add_custom_target(fairlanes_ftxer_ui_check
-    COMMAND "${RUBY_EXECUTABLE}"
-            "${CMAKE_SOURCE_DIR}/scripts/ftxer_ui.rb"
-            "${CMAKE_SOURCE_DIR}/src/fl/generated"
-            --check
-    DEPENDS
-      "${CMAKE_SOURCE_DIR}/scripts/ftxer_ui.rb"
-      ${FAIRLANES_FTXER_RUBY_SOURCES}
-      "${CMAKE_SOURCE_DIR}/src/fl/generated/ftxer_composition_root.hpp"
-      "${CMAKE_SOURCE_DIR}/src/fl/generated/ftxer_composition_root.cpp"
-    COMMENT "Checking generated FTXer UI composition"
-    VERBATIM)
+if(FAIRLANES_BUILD_TUI)
+  set(FAIRLANES_FTXER_ROOT "${CMAKE_SOURCE_DIR}/../FTXer" CACHE PATH
+      "Path to the FTXer generator used for UI composition")
+  if(RUBY_EXECUTABLE AND
+     EXISTS "${FAIRLANES_FTXER_ROOT}/lib/ftxer.rb" AND
+     EXISTS "${CMAKE_SOURCE_DIR}/../CMaker/lib/cmaker.rb")
+    file(GLOB_RECURSE FAIRLANES_FTXER_RUBY_SOURCES CONFIGURE_DEPENDS
+      "${FAIRLANES_FTXER_ROOT}/lib/*.rb")
+    add_custom_target(fairlanes_ftxer_ui_check
+      COMMAND "${RUBY_EXECUTABLE}"
+              "${CMAKE_SOURCE_DIR}/scripts/ftxer_ui.rb"
+              "${CMAKE_SOURCE_DIR}/src/fl/generated"
+              --check
+      DEPENDS
+        "${CMAKE_SOURCE_DIR}/scripts/ftxer_ui.rb"
+        ${FAIRLANES_FTXER_RUBY_SOURCES}
+        "${CMAKE_SOURCE_DIR}/src/fl/generated/ftxer_composition_root.hpp"
+        "${CMAKE_SOURCE_DIR}/src/fl/generated/ftxer_composition_root.cpp"
+      COMMENT "Checking generated FTXer UI composition"
+      VERBATIM)
+  endif()
 endif()
 
 file(GLOB_RECURSE FAIRLANES_CONTENT_RUBY_SOURCES CONFIGURE_DEPENDS
@@ -733,7 +738,6 @@ add_library(fl_monsters STATIC ${FAIRLANES_MONSTER_SOURCES})
 target_sources(fl_monsters PRIVATE ${FAIRLANES_GENERATED_MONSTER_SOURCES})
 
 add_library(fl STATIC src/fl/grand_central.cpp)
-add_library(fl_widgets STATIC ${FAIRLANES_DESKTOP_SOURCES})
 add_library(fl_regression STATIC ${FAIRLANES_REGRESSION_SOURCES})
 
 set(FAIRLANES_CONTENT_ID_SOURCES
@@ -788,9 +792,14 @@ add_library(fairlanes_engine INTERFACE)
 add_library(Fairlanes::Engine ALIAS fairlanes_engine)
 target_link_libraries(fairlanes_engine INTERFACE ${FAIRLANES_STATIC_LINK_LIBRARIES})
 target_link_libraries(fl_regression PUBLIC Fairlanes::Engine)
-target_link_libraries(fl_widgets PUBLIC Fairlanes::Engine ftxui::component)
+set(FAIRLANES_LIBRARIES fl_core fl_skills fl_monsters fl fl_regression)
+if(FAIRLANES_BUILD_TUI)
+  add_library(fl_widgets STATIC ${FAIRLANES_DESKTOP_SOURCES})
+  target_link_libraries(fl_widgets PUBLIC Fairlanes::Engine ftxui::component)
+  list(APPEND FAIRLANES_LIBRARIES fl_widgets)
+endif()
 
-foreach(fairlanes_lib IN ITEMS fl_core fl_skills fl_monsters fl fl_regression fl_widgets)
+foreach(fairlanes_lib IN LISTS FAIRLANES_LIBRARIES)
 add_dependencies(${fairlanes_lib} fairlanes_content_check)
 target_include_directories(${fairlanes_lib}
   PUBLIC
@@ -882,9 +891,6 @@ if(EMSCRIPTEN)
   target_compile_options(sr PRIVATE -pthread)
 endif()
 
-add_executable(fairlanes ${CMAKE_SOURCE_DIR}/src/fairlanes.cpp)
-add_dependencies(fairlanes fairlanes_content_check)
-
 if(NOT EMSCRIPTEN)
   add_executable(fairlanes_regression
     ${CMAKE_SOURCE_DIR}/src/fairlanes_regression.cpp)
@@ -895,52 +901,57 @@ if(NOT EMSCRIPTEN)
   target_compile_features(fairlanes_regression PRIVATE cxx_std_20)
 endif()
 
-target_include_directories(fairlanes
-  PRIVATE
-    ${entt_SOURCE_DIR}/single_include
-)
-target_include_directories(fairlanes
-    SYSTEM PRIVATE
-    ${eventpp_SOURCE_DIR}/include
-)
+if(FAIRLANES_BUILD_TUI)
+  add_executable(fairlanes ${CMAKE_SOURCE_DIR}/src/fairlanes.cpp)
+  add_dependencies(fairlanes fairlanes_content_check)
 
-target_compile_definitions(fairlanes
-  PUBLIC
-    FL_ENABLE_ASSERTS=$<BOOL:${FL_ENABLE_ASSERTS}>
-)
-
-target_link_libraries(fairlanes PRIVATE fl_widgets fl_regression)
-
-if(EMSCRIPTEN)
-  target_compile_definitions(fairlanes PRIVATE FMT_HEADER_ONLY)
-  target_link_libraries(fairlanes PRIVATE fmt::fmt-header-only)
-
-  target_compile_options(fairlanes PRIVATE
-    -pthread
+  target_include_directories(fairlanes
+    PRIVATE
+      ${entt_SOURCE_DIR}/single_include
+  )
+  target_include_directories(fairlanes
+      SYSTEM PRIVATE
+      ${eventpp_SOURCE_DIR}/include
   )
 
-  target_link_options(fairlanes PRIVATE
-    -pthread
-    -sUSE_PTHREADS=1
-    -sPTHREAD_POOL_SIZE=4
-    -sALLOW_MEMORY_GROWTH=1
-    -sASSERTIONS=1
-    -sSTACK_OVERFLOW_CHECK=2
-    -sPROXY_TO_PTHREAD
-    -sASYNCIFY
+  target_compile_definitions(fairlanes
+    PUBLIC
+      FL_ENABLE_ASSERTS=$<BOOL:${FL_ENABLE_ASSERTS}>
   )
 
-  set_target_properties(fairlanes PROPERTIES OUTPUT_NAME "fairlanes")
-  set(CMAKE_EXECUTABLE_SUFFIX ".html")
-else()
-  target_link_libraries(fairlanes PRIVATE fmt::fmt)
-endif()
+  target_link_libraries(fairlanes PRIVATE fl_widgets fl_regression)
 
-fairlanes_set_warnings(fairlanes)
-target_compile_features(fairlanes PRIVATE cxx_std_20)
+  if(EMSCRIPTEN)
+    target_compile_definitions(fairlanes PRIVATE FMT_HEADER_ONLY)
+    target_link_libraries(fairlanes PRIVATE fmt::fmt-header-only)
 
-if(WIN32)
-  target_compile_definitions(fairlanes PRIVATE UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN)
+    target_compile_options(fairlanes PRIVATE
+      -pthread
+    )
+
+    target_link_options(fairlanes PRIVATE
+      -pthread
+      -sUSE_PTHREADS=1
+      -sPTHREAD_POOL_SIZE=4
+      -sALLOW_MEMORY_GROWTH=1
+      -sASSERTIONS=1
+      -sSTACK_OVERFLOW_CHECK=2
+      -sPROXY_TO_PTHREAD
+      -sASYNCIFY
+    )
+
+    set_target_properties(fairlanes PROPERTIES OUTPUT_NAME "fairlanes")
+    set(CMAKE_EXECUTABLE_SUFFIX ".html")
+  else()
+    target_link_libraries(fairlanes PRIVATE fmt::fmt)
+  endif()
+
+  fairlanes_set_warnings(fairlanes)
+  target_compile_features(fairlanes PRIVATE cxx_std_20)
+
+  if(WIN32)
+    target_compile_definitions(fairlanes PRIVATE UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN)
+  endif()
 endif()
 
 add_custom_target(fairlanes_architecture_check ALL
@@ -972,7 +983,7 @@ if(FL_BUILD_TESTS)
 
   target_link_libraries(fairlanes_tests
     PRIVATE
-      fl_widgets
+      $<$<BOOL:${FAIRLANES_BUILD_TUI}>:fl_widgets>
       fl_regression
       Catch2::Catch2WithMain
       ExprTk::exprtk
