@@ -129,11 +129,31 @@ class BattlefieldScene {
         const auto member=side[slot++];
         if(member.entity==entt::null || !member.alive) continue;
         const auto appearance=member.appearance;
+        const auto& visual=member.visual;
+        const float phase=angle*3.0F+static_cast<float>(slot)*1.31F;
+        const float idle=0.035F*(1.0F+std::sin(phase));
+        const float recoil=visual.hit ? 0.18F : 0.0F;
+        const float windup=visual.casting ? 0.12F*(1.0F+std::sin(phase*2.0F)) : 0.0F;
         const auto emit_character_part=[&](battlefield_content::Part part) {
           const float facing=hostile ? -1.0F : 1.0F;
           part.at[0]=anchor.at[0]+part.at[0]*facing;
           part.at[1]+=anchor.at[1]+anchor.size[1];
           part.at[2]=anchor.at[2]+part.at[2]*facing;
+          part.at[1]+=idle;
+          part.at[2]-=(recoil+windup)*facing;
+          if(part.id.find("wing")!=std::string_view::npos)
+            part.at[1]+=0.12F*std::sin(phase*3.0F);
+          if(visual.casting && (part.id.find("arm")!=std::string_view::npos ||
+              part.id=="sword" || part.id=="sword_guard" || part.id=="staff" || part.id=="axe" || part.id=="bow")) {
+            part.at[1]+=0.12F+windup;
+            part.at[2]+=windup*facing;
+          }
+          if(visual.tint) {
+            const auto tint=*visual.tint;
+            const Point color{tint.red/255.0F,tint.green/255.0F,tint.blue/255.0F};
+            const float strength=visual.hit ? 0.75F : 0.30F;
+            for(std::size_t i=0;i<3;++i) part.tint[i]=part.tint[i]*(1-strength)+color[i]*strength;
+          }
           emit_part(part,facing);
         };
         if(hostile) {
@@ -314,7 +334,8 @@ public:
     if (!error_.empty()) return false;
     if (!device_ && !initialize(renderer)) return false;
     if (bounds.w<1 || bounds.h<1) return false;
-    if (!roster_ || *roster_!=roster || gallery_index_!=gallery_index || (gallery_index && angle!=gallery_angle_)) {
+    if(!gallery_index) angle=static_cast<float>(SDL_GetTicks()%600000ULL)*0.001F;
+    if (!roster_ || *roster_!=roster || gallery_index_!=gallery_index || angle!=gallery_angle_) {
       if (!upload_geometry(roster,gallery_index,angle)) return false;
       roster_=roster;
       gallery_index_=gallery_index;
