@@ -2,6 +2,7 @@
 #include "fl/grand_central.hpp"
 #include "fl/primitives/encounter_builder.hpp"
 #include "fl/widgets/raid_view.hpp"
+#include "fl/widgets/fancy_log.hpp"
 #include "fl/widgets/root_component.hpp"
 #include "production_ui_harness.hpp"
 #include <catch2/catch_test_macros.hpp>
@@ -68,7 +69,8 @@ TEST_CASE("Gameplay root automatically shows the raid and consumed-arrival count
   REQUIRE(raid.result_expired(*raid.resolved_at() + std::chrono::minutes(5)));
   auto log_screen =
       ftxui::Screen::Create(ftxui::Dimension::Fixed(180), ftxui::Dimension::Fixed(12));
-  ftxui::Render(log_screen, gc.game_log().Render());
+  fl::widgets::FancyLog log_view{gc.game_log()};
+  ftxui::Render(log_screen, log_view.Render());
   REQUIRE(log_screen.ToString().find("Visitor raid: Account 1 - wipe") != std::string::npos);
   REQUIRE(output.find("Next Visitor: 22h 3m 0s") != std::string::npos);
   REQUIRE(root.OnEvent(ftxui::Event::Return));
