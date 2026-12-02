@@ -40,4 +40,72 @@ class MobileLayoutCompilerTest < Minitest::Test
       end
     end
   end
+  def test_existing_generated_output_is_unchanged
+    assert_equal File.binread(File.join(__dir__, "../src/mobile/generated/combat_layout.hpp")), @compiler.generate
+  end
+
+  def test_repeated_nested_compositions
+    @compiler.instance_eval do
+      composition :panel do
+        column gap: 4 do
+          component :status, min: 20
+          component :log, flex: 1
+        end
+      end
+      composition(:group) { row { instance :party, of: :panel, flex: 1 } }
+      screen :dashboard do
+        layout :portrait do
+          column do
+            instance :alpha, of: :group, flex: 1
+            instance :bravo, of: :group, flex: 2
+          end
+        end
+        layout :wide do
+          row do
+            instance :bravo, of: :group, flex: 2
+            instance :alpha, of: :group, flex: 1
+          end
+        end
+      end
+    end
+    output = @compiler.generate
+    assert_equal output, @compiler.generate
+    %w[alpha_party_status alpha_party_log bravo_party_status bravo_party_log].each do |name|
+      assert_includes output, "#{name}{}"
+      assert_equal 2, output.scan("out.#{name} =").size
+    end
+    assert_includes output, "Track{0, 1}, Track{0, 2}"
+  end
+
+  def test_duplicate_expanded_identity
+    assert_raises(ArgumentError) do
+      @compiler.instance_eval do
+        composition(:panel) { column { component :log } }
+        screen :dashboard do
+          layout :portrait do
+            column do
+              instance :alpha, of: :panel
+              component :alpha_log
+            end
+          end
+        end
+      end
+    end
+  end
+
+  def test_orientation_identity_mismatch
+    assert_raises(ArgumentError) do
+      @compiler.screen(:dashboard) do
+        layout(:portrait) { column { component :alpha } }
+        layout(:wide) { row { component :bravo } }
+      end
+    end
+  end
+
+  def test_unknown_composition
+    assert_raises(ArgumentError) do
+      @compiler.composition(:panel) { column { instance :child, of: :panel } }
+    end
+  end
+
 end
