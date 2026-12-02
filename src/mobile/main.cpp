@@ -48,11 +48,13 @@ int run(SDL_Renderer* renderer) {
   auto combat_layout = compose_combat(logical_canvas);
   auto management_layout = compose_management(logical_canvas);
   auto settings_layout = compose_settings(logical_canvas);
+  auto tower_layout = compose_towers(logical_canvas);
   const auto configure = [&] {
-    const bool ready = configure_canvas(renderer, navigation.current() == Screen::Combat || management_screen(navigation.current()) || navigation.current() == Screen::Settings, &logical_canvas);
+    const bool ready = configure_canvas(renderer, navigation.current() == Screen::Combat || management_screen(navigation.current()) || navigation.current() == Screen::Settings || navigation.current() == Screen::Towers, &logical_canvas);
     if (ready && navigation.current() == Screen::Combat) combat_layout = compose_combat(logical_canvas);
     if (ready && management_screen(navigation.current())) management_layout = compose_management(logical_canvas);
     if (ready && navigation.current() == Screen::Settings) settings_layout = compose_settings(logical_canvas);
+    if (ready && navigation.current() == Screen::Towers) tower_layout = compose_towers(logical_canvas);
     return ready;
   };
   ComponentRegistry<StoryManagement, CharacterManagement, SettingsManagement,
@@ -100,6 +102,7 @@ int run(SDL_Renderer* renderer) {
         management_screen(navigation.current()) ? management_hit(management_layout, navigation.current(), x, y,
                  pagination->visible(), pagination->has_previous(), pagination->has_next()) :
         navigation.current() == Screen::Settings ? settings_hit(settings_layout, x, y) :
+        navigation.current() == Screen::Towers ? towers_hit(tower_layout, x, y) :
         hit_test(x, y, parties.size(), members, navigation.current(),
                  pagination->visible(), pagination->has_previous(), pagination->has_next());
     if (!action) return;
@@ -254,7 +257,7 @@ int run(SDL_Renderer* renderer) {
         } else if (story.draw(renderer, navigation.current(), game.objectives())) {
         } else if (log.draw(renderer, account, selected, navigation.current())) {
         } else if (navigation.current() == Screen::Towers) {
-          draw_towers(renderer, parties[selected], towers.tower, towers.floor, towers.feedback);
+          draw_towers(renderer, parties[selected], towers.tower, towers.floor, towers.feedback, tower_layout);
         } else if (settings.draw(renderer, navigation.current(), game.world_clock().beat_rate_multiplier(), settings_layout)) {
         } else if (navigation.current() == Screen::Equipment) {
           character.displayed_items = matching_equipment(account, parties[selected], character.slot);
