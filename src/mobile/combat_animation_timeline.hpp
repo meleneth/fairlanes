@@ -3,6 +3,7 @@
 #include "fl/presentation/combat_visual_events.hpp"
 #include <map>
 #include <memory>
+#include "fl/ecs/components/stats.hpp"
 
 namespace fl::mobile {
 class CombatAnimationTimeline {
@@ -55,7 +56,14 @@ public:
       for(const auto& stamp:journal->drain()) consume(stamp);
     advance_to(beat);
     std::erase_if(actors_,[&](const auto& entry){return !reg.valid(entry.first);});
+    for(const auto id:reg.view<fl::ecs::components::Stats>()) {
+      const auto& stats=reg.get<fl::ecs::components::Stats>(id);
+      if(!stats.is_alive()) actor(id).send(pose::Die{},now_);
+      else if(const auto it=actors_.find(id);it!=actors_.end() && it->second->is<pose::Dead>())
+        it->second->send(pose::Revive{},now_);
+    }
   }
+  [[nodiscard]] Beat beat() const noexcept { return now_; }
   CombatPose sample(entt::entity id) const {
     const auto it=actors_.find(id);
     if(it==actors_.end()) return {};
