@@ -12,6 +12,7 @@
 
 #include "layout.hpp"
 #include "combat_view.hpp"
+#include "character_view.hpp"
 #include "viewport.hpp"
 
 namespace {
@@ -26,11 +27,23 @@ int run(SDL_Renderer* renderer) {
   bool running = true;
   bool paused = false;
   std::size_t selected = 0;
+  Screen screen = Screen::Combat;
+  entt::entity inspected = entt::null;
   const auto activate = [&](float x, float y) {
-    const auto action = hit_test(x, y, account.account_data().parties().size());
+    const auto& parties = account.account_data().parties();
+    const auto members = selected < parties.size() ? parties[selected].members().size() : 0;
+    const auto action = hit_test(x, y, parties.size(), members, screen);
     if (!action) return;
     switch (action->kind) {
     case ActionKind::SelectParty: selected = action->party; break;
+    case ActionKind::InspectCharacter:
+      inspected = parties[selected].members()[action->party].member_id();
+      screen = Screen::Character;
+      break;
+    case ActionKind::Back:
+      screen = Screen::Combat;
+      inspected = entt::null;
+      break;
     case ActionKind::ToggleAutoplay:
       if (auto* objectives = game.objectives())
         objectives->request_autoplay(!objectives->autoplay_enabled());
@@ -74,8 +87,20 @@ int run(SDL_Renderer* renderer) {
         pending -= interval;
       }
       game.resolve_visuals_for_render();
-      if (canvas_ready) draw_combat(renderer, account, selected, game.world_clock().elapsed_beats(),
-           game.objectives() && game.objectives()->autoplay_enabled());
+      if (canvas_ready) {
+        const auto& parties = account.account_data().parties();
+        if (screen == Screen::Character &&
+            (selected >= parties.size() || !account.reg().valid(inspected) ||
+             !parties[selected].members().contains(inspected))) {
+          screen = Screen::Combat;
+          inspected = entt::null;
+        }
+        if (screen == Screen::Character)
+          draw_character(renderer, account, inspected);
+        else
+          draw_combat(renderer, account, selected, game.world_clock().elapsed_beats(),
+                      game.objectives() && game.objectives()->autoplay_enabled());
+      }
     }
     previous = now;
     SDL_Delay(paused ? 50 : 8);

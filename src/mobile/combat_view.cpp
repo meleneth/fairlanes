@@ -75,14 +75,15 @@ void draw_combat(SDL_Renderer* renderer, const fl::context::AccountCtx& account,
     label(renderer, 8, 117, "Floor " + std::to_string(route->floor));
   }
   label(renderer, 8, 137, party.in_combat() ? "In combat" : "Between encounters");
-  label(renderer, 8, 160, "HEROES");
+  label(renderer, 8, 160, "HEROES (tap)");
   label(renderer, 188, 160, "ENEMIES");
-  float y = 178;
+  std::size_t index = 0;
   for (const auto& member : party.members()) {
-    if (y + 53 > 480) break;
-    combatant(renderer, account.reg(), member.member_id(), 8, y, false);
-    y += 59;
+    if (index >= member_slots) break;
+    const auto bounds = hero_card(index++);
+    combatant(renderer, account.reg(), member.member_id(), bounds.x, bounds.y, false);
   }
+  float y = 178;
   if (party.has_encounter()) {
     y = 178;
     for (const auto entity : party.encounter_data().defenders().members()) {

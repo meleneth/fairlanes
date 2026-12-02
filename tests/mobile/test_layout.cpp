@@ -31,3 +31,15 @@ TEST_CASE("Mobile canvas fits within safe area without stretching") {
   REQUIRE(canvas_point(canvas, 370, 720)->y == 320);
   REQUIRE_FALSE(canvas_point(fit_canvas({0, 0, 0, 0}), 0, 0));
 }
+
+TEST_CASE("Mobile character navigation uses visible hero cards and isolates screens") {
+  REQUIRE_FALSE(hit_test(10, 180, 1, 0));
+  REQUIRE(hit_test(10, 180, 1, 1)->kind == ActionKind::InspectCharacter);
+  REQUIRE_FALSE(hit_test(10, 234, 1, 5));
+  REQUIRE(hit_test(10, 415, 1, 5)->party == 4);
+  REQUIRE_FALSE(hit_test(10, 415, 1, 4));
+  REQUIRE_FALSE(hit_test(190, 180, 1, 5));
+  REQUIRE_FALSE(hit_test(10, 180, 1, 5, Screen::Character));
+  REQUIRE(hit_test(10, 580, 1, 5, Screen::Character)->kind == ActionKind::Back);
+  REQUIRE_FALSE(hit_test(3, 34, 1, 5, Screen::Character));
+}

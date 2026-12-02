@@ -35,13 +35,26 @@ inline constexpr Rect autoplay_button{8, 574, 344, 40};
 [[nodiscard]] constexpr Rect party_tab(std::size_t index) noexcept {
   return {static_cast<float>(index) * tab_width + 2, 33, tab_width - 4, 38};
 }
-enum class ActionKind { SelectParty, ToggleAutoplay };
+inline constexpr std::size_t member_slots = 5;
+inline constexpr Rect back_button{8, 574, 344, 40};
+[[nodiscard]] constexpr Rect hero_card(std::size_t index) noexcept {
+  return {8, 178 + static_cast<float>(index) * 59, 164, 53};
+}
+enum class Screen { Combat, Character };
+enum class ActionKind { SelectParty, ToggleAutoplay, InspectCharacter, Back };
+
 struct Action { ActionKind kind; std::size_t party{}; };
 
 [[nodiscard]] constexpr std::optional<Action> hit_test(float x, float y,
-                                                        std::size_t available) noexcept {
+                                                        std::size_t available, std::size_t members = 0, Screen screen = Screen::Combat) noexcept {
+  if (screen == Screen::Character) {
+    if (back_button.contains(x, y)) return Action{ActionKind::Back};
+    return std::nullopt;
+  }
   for (std::size_t i = 0; i < party_slots && i < available; ++i)
     if (party_tab(i).contains(x, y)) return Action{ActionKind::SelectParty, i};
+  for (std::size_t i = 0; i < member_slots && i < members; ++i)
+    if (hero_card(i).contains(x, y)) return Action{ActionKind::InspectCharacter, i};
   if (autoplay_button.contains(x, y)) return Action{ActionKind::ToggleAutoplay};
   return std::nullopt;
 }
