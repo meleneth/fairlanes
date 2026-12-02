@@ -29,6 +29,22 @@ model :gear_variants do
   part :cape, shape: :oval, mesh: :cape, at: [0,0.96,-0.46], size: [0.54,0.39,0.18], material: :cloth, tint: [0.48,0.22,0.65]
 end
 
+
+# Small modular silhouette accents; all attachment positions use hero local space.
+model :hero_details do
+  part :hair_short, shape: :oval, mesh: :head, at: [0,1.90,-0.14], size: [0.55,0.27,0.47], material: :cloth, tint: [0.23,0.12,0.07]
+  part :hair_long, shape: :oval, mesh: :head, at: [0,1.56,-0.40], size: [0.49,0.55,0.25], material: :cloth, tint: [0.75,0.47,0.16]
+  part :hair_crest, shape: :oval, mesh: :horn, at: [0,1.99,-0.08], size: [0.20,0.36,0.35], material: :cloth, tint: [0.28,0.18,0.12]
+  part :beard, shape: :oval, mesh: :head, at: [0,1.28,0.43], size: [0.28,0.23,0.15], material: :cloth, tint: [0.29,0.17,0.10]
+  part :robe_skirt, shape: :oval, mesh: :cape, at: [0,0.43,0], size: [0.55,0.48,0.38], material: :cloth, tint: [0.36,0.25,0.68]
+  part :robe_sash, shape: :oval, at: [0,0.67,0], size: [0.55,0.09,0.40], material: :cloth, tint: [0.90,0.72,0.33]
+  part :leather_belt, shape: :oval, at: [0,0.55,0], size: [0.55,0.10,0.41], material: :cloth, tint: [0.30,0.17,0.09]
+  part :leather_buckle, shape: :box, at: [0,0.55,0.42], size: [0.18,0.16,0.08], material: :metal, tint: [0.78,0.58,0.26]
+  part :plate_crest, shape: :oval, mesh: :focus, at: [0,0.93,0.40], size: [0.18,0.23,0.10], material: :metal, tint: [0.95,0.73,0.29]
+  part :staff_gem, shape: :oval, mesh: :focus, at: [0.80,1.92,0], size: [0.17,0.23,0.17], material: :metal, tint: [0.48,0.94,1]
+  part :blade_gem, shape: :oval, mesh: :focus, at: [0.80,0.76,0.11], size: [0.09,0.11,0.06], material: :metal, tint: [0.61,0.83,1]
+end
+
 model :oak do
   part :trunk, shape: :box, at: [0,0,0], size: [0.46,2.3,0.46], material: :cloth, tint: [0.5,0.32,0.19]
   part :crown, shape: :oval, at: [0,2.65,0], size: [1.25,1.4,1.15], material: :ground, tint: [0.65,0.90,0.48]
@@ -371,8 +387,7 @@ monster_model :segfault_loader, of: :segfault_construct
 }.each do |kind, (base, color)|
   name = :"skin_#{kind}"
   model name do
-    instance :skin, of: base
-    part :marking, shape: :oval, mesh: :focus, at: [0,0.92,0.05], size: [0.23,0.28,0.26], material: :metal, tint: color
+    instance :skin, of: base, palette: color
   end
   monster_model kind, of: name
 end

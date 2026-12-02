@@ -59,7 +59,7 @@ class BattlefieldCompiler
     @parts[name] = [shape, at, size, material, tint, repeat, mesh]
   end
 
-  def instance(name, of:, at: [0,0,0], facing: 1, overrides: {}, omit: [])
+  def instance(name, of:, at: [0,0,0], facing: 1, overrides: {}, omit: [], palette: nil)
     raise ArgumentError, "instance outside definition" unless @parts
     raise ArgumentError, "invalid transform" unless [-1,1].include?(facing) && at.size == 3 && at.all? { |n| n.is_a?(Numeric) && n.finite? }
     model = @models.fetch(of)
@@ -68,7 +68,7 @@ class BattlefieldCompiler
       next if omit.include?(id)
       part(:"#{name}_#{id}", shape: shape,
            at: [at[0]+pos[0]*facing, at[1]+pos[1], at[2]+pos[2]*facing],
-           size: size, material: material, tint: overrides.fetch(id,tint), repeat: repeat, mesh: mesh)
+           size: size, material: material, tint: overrides.fetch(id) { palette && !id.to_s.match?(/eye|nose|fang|tusk/) ? tint.zip(palette).map { |a,b| 0.25*a+0.75*b } : tint }, repeat: repeat, mesh: mesh)
     end
   end
 
@@ -108,6 +108,7 @@ class BattlefieldCompiler
         lines << "  {fl::monster::MonsterKind::#{cpp_id}, \"#{kind.to_s.split('_').map(&:capitalize).join(' ')}\"},"
       end
       lines << '}};'
+      lines << 'static_assert([] { for (auto kind : fl::monster::all_monster_kinds) { bool found=false; for (const auto& entry : gallery) if (entry.kind==kind) found=true; if (!found) return false; } return true; }(), "Missing battlefield monster model");'
       lines << 'inline constexpr std::span<const Part> monster_parts(fl::monster::MonsterKind kind) {'
       lines << '  switch(kind) {'
       @monster_models.each do |kind, model|

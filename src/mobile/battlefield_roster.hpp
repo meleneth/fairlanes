@@ -31,6 +31,12 @@ struct EquipmentAppearance {
       if(fl::loot::kEquipmentSlots[i]==slot) return colors[i];
     return std::nullopt;
   }
+  std::array<fl::loot::Tier,fl::loot::kEquipmentSlots.size()> tiers{};
+  [[nodiscard]] fl::loot::Tier tier(fl::loot::EquipmentSlot slot) const {
+    for(std::size_t i=0;i<fl::loot::kEquipmentSlots.size();++i)
+      if(fl::loot::kEquipmentSlots[i]==slot) return tiers[i];
+    return fl::loot::Tier::worn;
+  }
   bool operator==(const EquipmentAppearance&) const = default;
 };
 inline ArmorVisual armor_visual(const fl::ecs::components::Equipment* item) {
@@ -70,10 +76,12 @@ inline EquipmentAppearance equipment_appearance(const entt::registry& registry,e
   EquipmentAppearance result{armor_visual(item(Slot::helm)),armor_visual(item(Slot::chest)),
     armor_visual(item(Slot::boots)),armor_visual(item(Slot::sleeves)),
     hand_visual(item(Slot::mainhand),false),hand_visual(item(Slot::offhand),true),
-    item(Slot::cape)!=nullptr,{}};
+    item(Slot::cape)!=nullptr,{},{}};
   for(std::size_t i=0;i<fl::loot::kEquipmentSlots.size();++i) {
-    if(const auto* gear=item(fl::loot::kEquipmentSlots[i]))
+    if(const auto* gear=item(fl::loot::kEquipmentSlots[i])) {
       result.colors[i]=fl::presentation::color_at(gear->palette_index());
+      result.tiers[i]=gear->tier();
+    }
   }
   return result;
 }

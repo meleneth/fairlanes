@@ -285,14 +285,37 @@ class BattlefieldScene {
           }
         }
 
+        const auto identity=static_cast<std::uint32_t>(member.entity);
+        const auto style=identity%5U;
+        constexpr std::array<Point,5> skin_tones{{{1.0F,0.86F,0.72F},{0.81F,0.58F,0.40F},
+          {0.58F,0.35F,0.23F},{0.95F,0.75F,0.58F},{0.72F,0.48F,0.34F}}};
         const auto emit_character_part=[&](battlefield_content::Part part) {
+          if(!hostile) {
+            const float stature=0.94F+0.03F*static_cast<float>(style);
+            const float breadth=0.94F+0.035F*static_cast<float>((identity/5U)%5U);
+            part.at[0]*=breadth; part.size[0]*=breadth;
+            part.at[1]*=stature; part.size[1]*=stature;
+            if(part.id=="head" || part.id.ends_with("_arm")) part.tint=skin_tones[style];
+          }
+          if(hostile && !visual.frozen && member.alive) {
+            if(part.id.find("satellite_")!=std::string_view::npos) {
+              const float x=part.at[0], z=part.at[2];
+              part.at[0]=x*std::cos(phase)-z*std::sin(phase);
+              part.at[2]=x*std::sin(phase)+z*std::cos(phase);
+            }
+            if(part.id.find("tentacle_")!=std::string_view::npos ||
+               part.id.find("segment_")!=std::string_view::npos)
+              part.at[1]+=0.055F*std::sin(phase*2+part.at[0]*4+part.at[2]*3);
+            if(part.id.find("leg_")!=std::string_view::npos || part.id.find("paw_")!=std::string_view::npos)
+              part.at[2]+=0.035F*std::sin(phase*3+part.at[0]*4+part.at[2]*5);
+          }
           const float facing=hostile ? -1.0F : 1.0F;
           part.at[0]=anchor[0]+part.at[0]*facing;
           part.at[1]+=anchor[1];
           part.at[2]=anchor[2]+part.at[2]*facing;
           part.at[1]+=idle+pose.lift;
           part.at[2]+=(pose.forward-recoil)*facing;
-          if(part.id.find("wing")!=std::string_view::npos)
+          if(!visual.frozen && part.id.find("wing")!=std::string_view::npos)
             part.at[1]+=0.12F*std::sin(phase*3.0F);
           if(part.id.find("arm")!=std::string_view::npos || part.id=="sword" ||
               part.id=="sword_guard" || part.id=="staff" || part.id=="axe" || part.id=="bow") {
@@ -304,7 +327,7 @@ class BattlefieldScene {
             std::optional<Slot> gear_slot;
             if(part.id=="helmet" || part.id=="cloth_helm" || part.id=="leather_helm")
               gear_slot=Slot::helm;
-            else if(part.id=="torso" || part.id=="plate_chest" || part.id=="leather_chest")
+            else if(part.id=="torso" || part.id=="plate_chest" || part.id=="leather_chest" || part.id=="robe_skirt")
               gear_slot=Slot::chest;
             else if(part.id.ends_with("_boot")) gear_slot=Slot::boots;
             else if(part.id.ends_with("_shoulder"))
@@ -354,6 +377,10 @@ class BattlefieldScene {
           for(const auto& part:battlefield_content::gear_variants)
             if(part.id==id) { emit_character_part(part); return; }
         };
+        const auto detail=[&](std::string_view id) {
+          for(const auto& part:battlefield_content::hero_details)
+            if(part.id==id) { emit_character_part(part); return; }
+        };
         for(auto part:battlefield_content::chibi) {
           if(!hostile) {
             if(part.id=="helmet" && appearance.head!=ArmorVisual::Plate) continue;
@@ -368,6 +395,21 @@ class BattlefieldScene {
           emit_character_part(part);
         }
         if(!hostile) {
+          using Slot=fl::loot::EquipmentSlot;
+          if(appearance.head==ArmorVisual::Bare) {
+            if(style==0U || style==3U) detail("hair_short");
+            if(style==1U) detail("hair_long");
+            if(style==2U) detail("hair_crest");
+            if(style==3U || style==4U) detail("beard");
+          }
+          if(appearance.chest==ArmorVisual::Cloth) { detail("robe_skirt"); detail("robe_sash"); }
+          if(appearance.chest==ArmorVisual::Leather) { detail("leather_belt"); detail("leather_buckle"); }
+          if(appearance.chest==ArmorVisual::Plate && appearance.tier(Slot::chest)>=fl::loot::Tier::fine)
+            detail("plate_crest");
+          if(appearance.mainhand==HandVisual::Staff && appearance.tier(Slot::mainhand)>=fl::loot::Tier::sturdy)
+            detail("staff_gem");
+          if(appearance.mainhand==HandVisual::Blade && appearance.tier(Slot::mainhand)>=fl::loot::Tier::fine)
+            detail("blade_gem");
           if(appearance.head==ArmorVisual::Cloth) variant("cloth_helm");
           if(appearance.head==ArmorVisual::Leather) variant("leather_helm");
           if(appearance.chest==ArmorVisual::Plate) variant("plate_chest");
