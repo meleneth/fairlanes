@@ -78,7 +78,9 @@ int main(int argc, char** argv) {
   try {
     if (!replay_path.empty()) {
       const auto expected = fl::regression::read_recording(replay_path);
-      fl::regression::Session replay{fl::regression::options_from_recording(expected)};
+      const auto replay_options = fl::regression::options_from_recording(expected);
+      fl::GrandCentral replay_world{1, 1, fl::regression::party_size_for(replay_options.fixture), false, false, replay_options.seed, false, false, replay_options.tower_balance};
+      fl::regression::Session replay{replay_options, {replay_world.account_context(0), replay_world.world_clock(), [&replay_world] { replay_world.advance_beat(); }, [&replay_world] { replay_world.innervate_event_system(false); }}};
       if (auto divergence = replay.first_divergence(expected)) {
         throw std::runtime_error(*divergence);
       }
@@ -87,18 +89,18 @@ int main(int argc, char** argv) {
         replay.observe_beat();
         divergence = replay.first_divergence(expected);
         if (divergence) {
-          replay.game().accounts().front().parties().front().log().append_plain(
+          replay_world.accounts().front().parties().front().log().append_plain(
               "Replay divergence: " + *divergence);
           return false;
         }
         if (replay.finished()) {
-          replay.game().accounts().front().parties().front().log().append_plain(
+          replay_world.accounts().front().parties().front().log().append_plain(
               "Replay verified: " + std::string(replay.outcome()));
           return false;
         }
         return true;
       };
-      replay.game().world_clock().set_beat_rate_multiplier(opts.overdrive);
+      replay_world.world_clock().set_beat_rate_multiplier(opts.overdrive);
       if (opts.no_ui) {
         while (!replay.finished()) {
           replay.advance_beat();
@@ -107,7 +109,7 @@ int main(int argc, char** argv) {
         }
       } else {
         opts.after_beat = after_beat;
-        make_desktop(replay.game()).main_loop(opts);
+        make_desktop(replay_world).main_loop(opts);
       }
       if (divergence) {
         std::cerr << "replay divergence: " << *divergence << '\n';

@@ -37,7 +37,9 @@
 #include "fl/generated/floor_content.hpp"
 #include "fl/generated/monster_content.hpp"
 #include "fl/generated/regression_content.hpp"
-#include "fl/grand_central.hpp"
+#include "fl/primitives/account_data.hpp"
+#include "fl/primitives/random_hub.hpp"
+#include "fl/presentation/combat_log.hpp"
 #include "fl/loot/equipment_stat_policy.hpp"
 #include "fl/monsters/monster_kind.hpp"
 #include "fl/primitives/encounter_builder.hpp"
@@ -47,7 +49,6 @@
 #include "fl/skills/skill.hpp"
 #include "fl/skills/skill_definition.hpp"
 #include "fl/skills/skill_scaling.hpp"
-#include "fl/widgets/fancy_log.hpp"
 
 namespace fl::regression {
 namespace {
@@ -112,12 +113,12 @@ Json statuses_for(entt::registry& reg, entt::entity actor) {
   return statuses;
 }
 
+} // namespace
+
 int party_size_for(std::string_view fixture) {
   const auto* scenario = generated_content::find(fixture);
   return scenario ? static_cast<int>(scenario->party.size()) : 1;
 }
-
-} // namespace
 
 struct Session::Impl {
   struct Actor {
@@ -127,7 +128,7 @@ struct Session::Impl {
   };
 
   Options options;
-  GrandCentral game;
+  RegressionCtx context;
   fl::context::AccountCtx account_ctx;
   fl::context::PartyCtx party_ctx;
   fl::primitives::EncounterData* encounter{};
@@ -212,13 +213,13 @@ struct Session::Impl {
       entry.id = actor.id;
       entry.side = index < hero_count ? "heroes" : "enemies";
       if (const auto* resources =
-              game.reg().try_get<fl::ecs::components::CombatResources>(actor.entity)) {
+              account_ctx.reg().try_get<fl::ecs::components::CombatResources>(actor.entity)) {
         for (const auto resource : fl::resources::kCombatResources)
           entry.resource_start[fl::resources::index(resource)] =
               resources->get(resource).current;
       }
       if (const auto* buffs =
-              game.reg().try_get<fl::ecs::components::TimedBuffs>(actor.entity))
+              account_ctx.reg().try_get<fl::ecs::components::TimedBuffs>(actor.entity))
         entry.flask_applications = static_cast<int>(buffs->effects.size());
       telemetry.actors.emplace(actor.entity, std::move(entry));
     }
@@ -240,8 +241,8 @@ struct Session::Impl {
   }
 
   bool action_denied(entt::entity actor) const {
-    if (game.reg().all_of<fl::ecs::components::Freeze>(actor)) return true;
-    const auto* statuses = game.reg().try_get<fl::ecs::components::CombatStatuses>(actor);
+    if (account_ctx.reg().all_of<fl::ecs::components::Freeze>(actor)) return true;
+    const auto* statuses = account_ctx.reg().try_get<fl::ecs::components::CombatStatuses>(actor);
     return statuses && std::ranges::any_of(statuses->effects, [](const auto& status) {
              return status.kind == fl::ecs::components::CombatStatusKind::Stun;
            });
@@ -250,7 +251,7 @@ struct Session::Impl {
   void sample_control_denial() {
     for (const auto& actor : actors) {
       auto& entry = telemetry.actors.at(actor.entity);
-      if (game.reg().get<Stats>(actor.entity).is_alive() && action_denied(actor.entity)) {
+      if (account_ctx.reg().get<Stats>(actor.entity).is_alive() && action_denied(actor.entity)) {
         entry.control_denied_uwu += seerin::UWU_PER_BEAT.v;
         entry.current_control_denial_uwu += seerin::UWU_PER_BEAT.v;
         entry.longest_control_denial_uwu =
@@ -267,11 +268,11 @@ struct Session::Impl {
   }
 
   bool resource_starved(entt::entity entity) {
-    const auto* member = game.reg().try_get<fl::ecs::components::PartyMember>(entity);
-    const auto* slots = game.reg().try_get<fl::ecs::components::SkillSlots>(entity);
+    const auto* member = account_ctx.reg().try_get<fl::ecs::components::PartyMember>(entity);
+    const auto* slots = account_ctx.reg().try_get<fl::ecs::components::SkillSlots>(entity);
     const auto inspect = [&](const auto& equipped) {
       return std::ranges::any_of(equipped, [&](const auto& skill) {
-        return skill && !fl::ecs::systems::CombatResourceSystem::eligibility(game.reg(), entity,
+        return skill && !fl::ecs::systems::CombatResourceSystem::eligibility(account_ctx.reg(), entity,
                                                                              *skill)
                              .eligible;
       });
@@ -287,7 +288,7 @@ struct Session::Impl {
     Json consumable_inventory = Json::array();
     std::vector<std::pair<std::string, int>> consumable_rows;
     for (const auto item : party_ctx.party_data().items()) {
-      const auto* consumable = game.reg().try_get<fl::ecs::components::Consumable>(item);
+      const auto* consumable = account_ctx.reg().try_get<fl::ecs::components::Consumable>(item);
       if (!consumable) continue;
       consumable_rows.emplace_back(fl::consumables::stable_id(consumable->kind),
                                    consumable->quantity);
@@ -329,7 +330,7 @@ struct Session::Impl {
            {"resource_scaled_effects", actor->resource_scaled_effects},
            {"resource_bonus_total", actor->resource_bonus_total}});
     }
-    const auto& production = game.accounts().front().economy().metrics();
+    const auto& production = account_ctx.account_data().economy().metrics();
     return {{"schema", "fairlanes-combat-telemetry"},
             {"version", 1},
             {"duration_uwu", duration},
@@ -379,10 +380,9 @@ struct Session::Impl {
               {"resource_ids", Json::array({"adrenaline", "reflexes"})}}}};
   }
 
-  explicit Impl(Options selected)
-      : options(std::move(selected)), game(1, 1, party_size_for(options.fixture), false, false,
-                                           options.seed, false, false, options.tower_balance),
-        account_ctx(game.account_context(0)), party_ctx(account_ctx.party_context(0)) {
+  Impl(Options selected, RegressionCtx supplied)
+      : options(std::move(selected)), context(std::move(supplied)),
+        account_ctx(context.account), party_ctx(account_ctx.party_context(0)) {
     remove_fixture_consumables();
     if (const auto* scenario = generated_content::find(options.fixture)) {
       setup_generated(*scenario);
@@ -402,13 +402,13 @@ struct Session::Impl {
     auto& hero_member = party_ctx.party_data().members().front();
     const auto hero = hero_member.member_id();
     party_ctx.party_data().preserve_terminal_encounter(true);
-    auto& hero_stats = game.reg().get<Stats>(hero);
+    auto& hero_stats = account_ctx.reg().get<Stats>(hero);
     hero_stats.name_ = "Regression Hero";
     hero_stats.hp_ = hero_stats.max_hp_ = armor_fixture ? 8 : 20;
     hero_stats.attack_ = armor_fixture ? 0 : 2;
     hero_stats.armor_ = options.hero_armor;
     hero_stats.resistances_ = {};
-    auto& party_member = game.reg().get<fl::ecs::components::PartyMember>(hero);
+    auto& party_member = account_ctx.reg().get<fl::ecs::components::PartyMember>(hero);
     party_member.closet().unequip_skill(fl::skills::SkillId::Observe);
     hero_member.grimoire().learn(fl::skills::SkillId::Thump);
     if (!party_member.equip_known_skill(fl::skills::SkillId::Thump)) {
@@ -420,13 +420,13 @@ struct Session::Impl {
                       : fl::monster::MonsterKind::FieldMouse);
     encounter = &built;
     const auto mouse = built.attackers().members().front();
-    auto& mouse_stats = game.reg().get<Stats>(mouse);
+    auto& mouse_stats = account_ctx.reg().get<Stats>(mouse);
     mouse_stats.hp_ = mouse_stats.max_hp_ = armor_fixture ? 14 : 8;
     mouse_stats.attack_ = 0;
     mouse_stats.armor_ = 0;
     mouse_stats.resistances_ = {};
     const auto enemy_skill = armor_fixture ? fl::skills::SkillId::Bump : fl::skills::SkillId::Thump;
-    game.reg().replace<fl::ecs::components::SkillSlots>(
+    account_ctx.reg().replace<fl::ecs::components::SkillSlots>(
         mouse, fl::ecs::components::SkillSlots::with_known(fl::skills::SkillKey{enemy_skill}));
 
     actors = {{"hero", hero, {}}, {armor_fixture ? "hare" : "mouse", mouse, {}}};
@@ -444,14 +444,14 @@ struct Session::Impl {
         {"content_sha256", fl::build_identity::content_sha256},
         {"content_identity_policy", "strict"},
         {"gameplay_seed", options.seed},
-        {"gameplay_sequence", game.rng().base_sequence()},
+        {"gameplay_sequence", account_ctx.rng().base_sequence()},
         {"beat_cap", options.beat_cap},
         {"fixture_parameters",
          {{"hero_armor", options.hero_armor},
           {"tower_max_level", options.tower_balance.maximum_monster_level},
           {"tower_max_hp", options.tower_balance.maximum_monster_hp},
           {"tower_max_attack", options.tower_balance.maximum_monster_attack}}},
-        {"starting_world_beat", game.world_clock().elapsed_beats()},
+        {"starting_world_beat", context.clock.elapsed_beats()},
         {"starting_uwu", encounter->visual_time().v},
         {"expected_outcome", armor_fixture ? Json(nullptr) : Json("hero_victory")},
         {"external_inputs", Json::array()},
@@ -459,9 +459,9 @@ struct Session::Impl {
          Json::array({{{"id", "hero"},
                        {"kind", "player"},
                        {"name", hero_stats.name_},
-                       {"stats", stats_json(game.reg(), hero)},
-                       {"atb", atb_json(game.reg().get<fl::ecs::components::AtbCharge>(hero))},
-                       {"statuses", statuses_for(game.reg(), hero)},
+                       {"stats", stats_json(account_ctx.reg(), hero)},
+                       {"atb", atb_json(account_ctx.reg().get<fl::ecs::components::AtbCharge>(hero))},
+                       {"statuses", statuses_for(account_ctx.reg(), hero)},
                        {"loadout", Json::array({"thump/1"})},
                        {"known_skills", Json::array({"observe/1", "thump/1"})},
                        {"action_policy", "single_equipped_skill"},
@@ -469,9 +469,9 @@ struct Session::Impl {
                       {{"id", armor_fixture ? "hare" : "mouse"},
                        {"kind", armor_fixture ? "bumpkin_hare" : "field_mouse"},
                        {"name", mouse_stats.name_},
-                       {"stats", stats_json(game.reg(), mouse)},
-                       {"atb", atb_json(game.reg().get<fl::ecs::components::AtbCharge>(mouse))},
-                       {"statuses", statuses_for(game.reg(), mouse)},
+                       {"stats", stats_json(account_ctx.reg(), mouse)},
+                       {"atb", atb_json(account_ctx.reg().get<fl::ecs::components::AtbCharge>(mouse))},
+                       {"statuses", statuses_for(account_ctx.reg(), mouse)},
                        {"loadout", Json::array({armor_fixture ? "bump/1" : "thump/1"})},
                        {"known_skills", Json::array({armor_fixture ? "bump/1" : "thump/1"})},
                        {"action_policy", "single_known_skill"},
@@ -482,14 +482,14 @@ struct Session::Impl {
     for (const auto& actor : actors) bind_events(actor.entity);
     initial_party_snapshot = party_state();
     encounter_party_states.push_back(initial_party_snapshot);
-    game.innervate_event_system(false);
+    context.start();
   }
 
   void remove_fixture_consumables() {
     std::vector<entt::entity> retained;
     for (const auto item : party_ctx.party_data().items()) {
-      if (game.reg().all_of<fl::ecs::components::Consumable>(item))
-        game.reg().destroy(item);
+      if (account_ctx.reg().all_of<fl::ecs::components::Consumable>(item))
+        account_ctx.reg().destroy(item);
       else
         retained.push_back(item);
     }
@@ -513,13 +513,13 @@ struct Session::Impl {
       if (setup.policy != generated_content::ActionPolicy::SingleEquippedSkill)
         throw std::invalid_argument("unsupported regression action policy");
       const auto entity = member.member_id();
-      auto& stats = game.reg().get<Stats>(entity);
+      auto& stats = account_ctx.reg().get<Stats>(entity);
       stats.name_ = "Regression Hero " + std::to_string(index + 1);
       stats.hp_ = stats.max_hp_ = setup.hp;
       stats.attack_ = setup.attack;
       stats.armor_ = setup.armor;
       stats.resistances_ = setup.resistances;
-      auto& party_member = game.reg().get<fl::ecs::components::PartyMember>(entity);
+      auto& party_member = account_ctx.reg().get<fl::ecs::components::PartyMember>(entity);
       party_member.closet().skill_slots.fill(std::nullopt);
       const auto configured_skill = variant->skill_overrides[index].value_or(setup.skill);
       member.grimoire().learn(configured_skill);
@@ -533,7 +533,7 @@ struct Session::Impl {
         if (!party_member.equip_known_skill(*variant->secondary_skills[index]))
           throw std::runtime_error("could not equip generated regression secondary skill");
       }
-      auto& resources = game.reg().get<fl::ecs::components::CombatResources>(entity);
+      auto& resources = account_ctx.reg().get<fl::ecs::components::CombatResources>(entity);
       if (variant->starting_adrenaline[index] >= 0)
         resources.set(fl::resources::CombatResource::Adrenaline,
                       variant->starting_adrenaline[index]);
@@ -549,9 +549,9 @@ struct Session::Impl {
     if (variant->equipped_item) {
       // Variant gear travels through inventory and the ordinary equip system.
       const auto item =
-          fl::loot::generated_content::definition(*variant->equipped_item).item.create(game.reg());
+          fl::loot::generated_content::definition(*variant->equipped_item).item.create(account_ctx.reg());
       party.add_item(item);
-      const auto& gear = game.reg().get<fl::ecs::components::Equipment>(item);
+      const auto& gear = account_ctx.reg().get<fl::ecs::components::Equipment>(item);
       const auto request =
           fl::events::EquipmentEquipRequested{actors.front().entity, gear.slot(), item};
       if (!fl::ecs::systems::ManualEquipmentSystem::commit(party_ctx, request))
@@ -567,11 +567,11 @@ struct Session::Impl {
                                            .name = "Regression " + std::string(generated.biome_id) +
                                                    " equipment"};
         fl::loot::apply_ordinary_equipment_stats(
-            builder, game.rng(), generated.biome_id,
+            builder, account_ctx.rng(), generated.biome_id,
             fmt::format("regression.equipment.{}.{}", variant->id, hero_index));
-        const auto item = builder.create(game.reg());
+        const auto item = builder.create(account_ctx.reg());
         party.add_item(item);
-        auto& xp = game.reg().get<fl::ecs::components::TrackXP>(actors[hero_index].entity);
+        auto& xp = account_ctx.reg().get<fl::ecs::components::TrackXP>(actors[hero_index].entity);
         xp.level_ = std::max(xp.level_, fl::loot::equipment_minimum_level(generated.tier));
         const auto request =
             fl::events::EquipmentEquipRequested{actors[hero_index].entity, generated.slot, item};
@@ -592,16 +592,16 @@ struct Session::Impl {
       const int quantity = variant->consumable_quantities[kind];
       if (quantity <= 0) continue;
       party.add_item(fl::ecs::systems::ConsumableSystem::create(
-          game.reg(), consumable_kinds[kind], quantity));
+          account_ctx.reg(), consumable_kinds[kind], quantity));
     }
     if (variant->prepared_flask) {
       const auto item = std::ranges::find_if(party.items(), [&](const auto candidate) {
-        const auto* consumable = game.reg().try_get<fl::ecs::components::Consumable>(candidate);
+        const auto* consumable = account_ctx.reg().try_get<fl::ecs::components::Consumable>(candidate);
         return consumable && consumable->kind == *variant->prepared_flask;
       });
       if (item == party.items().end() ||
           !fl::ecs::systems::ConsumableSystem::prepare_flask(
-              party_ctx, actors.front().entity, *item, game.world_clock().elapsed_beats()))
+              party_ctx, actors.front().entity, *item, context.clock.elapsed_beats()))
         throw std::runtime_error("could not prepare regression flask");
     }
     party.revitalize_members();
@@ -624,7 +624,7 @@ struct Session::Impl {
     Json initial = Json::array();
     for (std::size_t i = 0; i < actors.size(); ++i) {
       const auto& actor = actors[i];
-      const auto& stats = game.reg().get<Stats>(actor.entity);
+      const auto& stats = account_ctx.reg().get<Stats>(actor.entity);
       const bool hero = i < hero_count;
       Json known = Json::array();
       Json loadout = Json::array();
@@ -632,7 +632,7 @@ struct Session::Impl {
         const auto& member = party.members()[i];
         for (const auto skill : member.grimoire().known_skills()) known.push_back(skill_id(skill));
         const auto& closet =
-            game.reg().get<fl::ecs::components::PartyMember>(actor.entity).closet();
+            account_ctx.reg().get<fl::ecs::components::PartyMember>(actor.entity).closet();
         for (const auto skill : closet.skill_slots)
           if (skill) loadout.push_back(skill_id(*skill));
       } else {
@@ -645,11 +645,11 @@ struct Session::Impl {
           {{"id", actor.id},
            {"kind", hero ? "player" : "monster"},
            {"name", stats.name_},
-           {"level", game.reg().get<fl::ecs::components::TrackXP>(actor.entity).level_},
-           {"affinities", affinities_json(game.reg(), actor.entity)},
-           {"stats", stats_json(game.reg(), actor.entity)},
-           {"atb", atb_json(game.reg().get<fl::ecs::components::AtbCharge>(actor.entity))},
-           {"statuses", statuses_for(game.reg(), actor.entity)},
+           {"level", account_ctx.reg().get<fl::ecs::components::TrackXP>(actor.entity).level_},
+           {"affinities", affinities_json(account_ctx.reg(), actor.entity)},
+           {"stats", stats_json(account_ctx.reg(), actor.entity)},
+           {"atb", atb_json(account_ctx.reg().get<fl::ecs::components::AtbCharge>(actor.entity))},
+           {"statuses", statuses_for(account_ctx.reg(), actor.entity)},
            {"loadout", loadout},
            {"known_skills", known},
            {"action_policy", hero ? "single_equipped_skill" : "monster_decision_rules"},
@@ -666,7 +666,7 @@ struct Session::Impl {
                  {"content_sha256", fl::build_identity::content_sha256},
                  {"content_identity_policy", "strict"},
                  {"gameplay_seed", options.seed},
-                 {"gameplay_sequence", game.rng().base_sequence()},
+                 {"gameplay_sequence", account_ctx.rng().base_sequence()},
                  {"beat_cap", options.beat_cap},
                  {"fixture_parameters",
                   {{"variant", options.variant},
@@ -674,7 +674,7 @@ struct Session::Impl {
                    {"tower_max_level", options.tower_balance.maximum_monster_level},
                    {"tower_max_hp", options.tower_balance.maximum_monster_hp},
                    {"tower_max_attack", options.tower_balance.maximum_monster_attack}}},
-                 {"starting_world_beat", game.world_clock().elapsed_beats()},
+                 {"starting_world_beat", context.clock.elapsed_beats()},
                  {"starting_uwu", encounter->visual_time().v},
                  {"expected_outcome", nullptr},
                  {"external_inputs", Json::array()},
@@ -698,7 +698,7 @@ struct Session::Impl {
                                  });
     initial_party_snapshot = party_state();
     encounter_party_states.push_back(initial_party_snapshot);
-    game.innervate_event_system(false);
+    context.start();
   }
 
   std::string_view actor_id(entt::entity entity) const {
@@ -709,8 +709,8 @@ struct Session::Impl {
   }
 
   Json state(entt::entity entity) {
-    return {{"hp", game.reg().get<Stats>(entity).hp_},
-            {"statuses", statuses_for(game.reg(), entity)}};
+    return {{"hp", account_ctx.reg().get<Stats>(entity).hp_},
+            {"statuses", statuses_for(account_ctx.reg(), entity)}};
   }
 
   Json party_state() {
@@ -722,12 +722,12 @@ struct Session::Impl {
       for (const auto skill : party.members()[index].grimoire().known_skills())
         known.push_back(skill_id(skill));
       Json loadout = Json::array();
-      const auto& closet = game.reg().get<fl::ecs::components::PartyMember>(entity).closet();
+      const auto& closet = account_ctx.reg().get<fl::ecs::components::PartyMember>(entity).closet();
       for (const auto skill : closet.skill_slots)
         if (skill) loadout.push_back(skill_id(*skill));
       result.push_back({{"id", "hero" + std::to_string(index + 1)},
-                        {"hp", game.reg().get<Stats>(entity).hp_},
-                        {"stats", stats_json(game.reg(), entity)},
+                        {"hp", account_ctx.reg().get<Stats>(entity).hp_},
+                        {"stats", stats_json(account_ctx.reg(), entity)},
                         {"known_skills", std::move(known)},
                         {"loadout", std::move(loadout)}});
     }
@@ -741,7 +741,7 @@ struct Session::Impl {
       event["uwu"] = encounter->visual_time().v;
     } else {
       event["encounter_index"] = encounter_index;
-      event["world_beat"] = game.world_clock().elapsed_beats();
+      event["world_beat"] = context.clock.elapsed_beats();
       event["uwu"] = static_cast<std::int64_t>(beats) * seerin::UWU_PER_BEAT.v;
       event["encounter_uwu"] = encounter->visual_time().v;
     }
@@ -789,7 +789,7 @@ struct Session::Impl {
                                ++actor.resource_scaled_effects;
                                actor.resource_bonus_total +=
                                    fl::skills::evaluate_scaling(
-                                       game.reg(), event.source, definition.scaling, 0, event.skill)
+                                       account_ctx.reg(), event.source, definition.scaling, 0, event.skill)
                                        .resource_bonus;
                              }
                              note_meaningful_action(event.source);
@@ -798,7 +798,7 @@ struct Session::Impl {
                                      {"target", actor_id(event.target)},
                                      {"skill", skill_id(event.skill)},
                                      {"damage", event.damage},
-                                     {"hp_after", game.reg().get<Stats>(event.target).hp_}});
+                                     {"hp_after", account_ctx.reg().get<Stats>(event.target).hp_}});
                            });
     listeners.emplace_back(bus, std::in_place_type<fl::events::DireBleedApplied>,
                            [this](const auto& event) {
@@ -910,7 +910,7 @@ struct Session::Impl {
     Json remaining_hp = Json::object();
     int survivors = 0;
     for (std::size_t index = 0; index < actors.size(); ++index) {
-      const auto hp = game.reg().get<Stats>(actors[index].entity).hp_;
+      const auto hp = account_ctx.reg().get<Stats>(actors[index].entity).hp_;
       remaining_hp[actors[index].id] = hp;
       if (index < hero_count && hp > 0) ++survivors;
     }
@@ -957,7 +957,7 @@ struct Session::Impl {
 
     if (!variant->next_skill)
       throw std::runtime_error("progression regression has no next skill selection");
-    auto& member = game.reg().get<fl::ecs::components::PartyMember>(actors.front().entity);
+    auto& member = account_ctx.reg().get<fl::ecs::components::PartyMember>(actors.front().entity);
     std::vector<fl::skills::SkillKey> equipped;
     for (const auto skill : member.closet().skill_slots)
       if (skill) equipped.push_back(*skill);
@@ -988,7 +988,7 @@ struct Session::Impl {
                                             {"encounter_index", encounter_index},
                                             {"member", "hero1"},
                                             {"skill", selection},
-                                            {"world_beat", game.world_clock().elapsed_beats()}});
+                                            {"world_beat", context.clock.elapsed_beats()}});
     append({{"type", "encounter_start"},
             {"biome", setup.biome_id},
             {"floor", setup.floor},
@@ -1000,7 +1000,7 @@ struct Session::Impl {
     int remaining_party_hp = 0;
     int survivors = 0;
     for (std::size_t index = 0; index < hero_count; ++index) {
-      const auto hp = game.reg().get<Stats>(actors[index].entity).hp_;
+      const auto hp = account_ctx.reg().get<Stats>(actors[index].entity).hp_;
       remaining_party_hp += hp;
       if (hp > 0) ++survivors;
     }
@@ -1060,10 +1060,10 @@ struct Session::Impl {
     sample_control_denial();
     const bool hero_alive = std::ranges::any_of(
         actors.begin(), actors.begin() + static_cast<std::ptrdiff_t>(hero_count),
-        [this](const Actor& actor) { return game.reg().get<Stats>(actor.entity).is_alive(); });
+        [this](const Actor& actor) { return account_ctx.reg().get<Stats>(actor.entity).is_alive(); });
     const bool enemy_alive = std::ranges::any_of(
         actors.begin() + static_cast<std::ptrdiff_t>(hero_count), actors.end(),
-        [this](const Actor& actor) { return game.reg().get<Stats>(actor.entity).is_alive(); });
+        [this](const Actor& actor) { return account_ctx.reg().get<Stats>(actor.entity).is_alive(); });
     if (!hero_alive && !enemy_alive)
       outcome = "mutual_destruction";
     else if (!enemy_alive)
@@ -1097,7 +1097,7 @@ struct Session::Impl {
       if (recording.value("version", 1) == 1) {
         Json remaining_hp = Json::object();
         for (const auto& actor : actors)
-          remaining_hp[actor.id] = game.reg().get<Stats>(actor.entity).hp_;
+          remaining_hp[actor.id] = account_ctx.reg().get<Stats>(actor.entity).hp_;
         recording["result"] = {
             {"outcome", outcome},
             {"beats", beats},
@@ -1117,11 +1117,12 @@ struct Session::Impl {
   }
 };
 
-Session::Session(Options options) : impl_(std::make_unique<Impl>(std::move(options))) {}
+Session::Session(Options options, RegressionCtx context)
+    : impl_(std::make_unique<Impl>(std::move(options), std::move(context))) {}
 Session::~Session() = default;
 void Session::advance_beat() {
   if (finished()) return;
-  impl_->game.advance_beat();
+  impl_->context.advance();
   impl_->observe();
 }
 void Session::observe_beat() {
@@ -1146,9 +1147,6 @@ const nlohmann::json& Session::recording() const {
 }
 const nlohmann::json& Session::summary() const {
   return impl_->compact_summary;
-}
-fl::GrandCentral& Session::game() {
-  return impl_->game;
 }
 
 void Session::write(const std::string& path) const {

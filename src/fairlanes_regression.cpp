@@ -10,6 +10,7 @@
 #include "fl/generated/regression_content.hpp"
 #include "fl/primitives/world_clock.hpp"
 #include "fl/regression/session.hpp"
+#include "fl/grand_central.hpp"
 
 int main(int argc, char** argv) {
   CLI::App app{"Fairlanes seeded combat regression runner"};
@@ -61,7 +62,8 @@ int main(int argc, char** argv) {
       int caps = 0;
       for (const auto seed : scenario->seeds) {
         options.seed = seed;
-        fl::regression::Session session{options};
+        fl::GrandCentral world{1, 1, fl::regression::party_size_for(options.fixture), false, false, options.seed, false, false, options.tower_balance};
+        fl::regression::Session session{options, {world.account_context(0), world.world_clock(), [&world] { world.advance_beat(); }, [&world] { world.innervate_event_system(false); }}};
         while (!session.finished()) session.advance_beat();
         const auto path =
             (std::filesystem::path(output_dir) /
@@ -94,7 +96,8 @@ int main(int argc, char** argv) {
     }
     if (seed_option->count() == 0 || output_path.empty())
       throw std::invalid_argument("single run needs --seed and --record");
-    fl::regression::Session session{options};
+    fl::GrandCentral world{1, 1, fl::regression::party_size_for(options.fixture), false, false, options.seed, false, false, options.tower_balance};
+        fl::regression::Session session{options, {world.account_context(0), world.world_clock(), [&world] { world.advance_beat(); }, [&world] { world.innervate_event_system(false); }}};
     while (!session.finished()) session.advance_beat();
     session.write(output_path);
     if (!summary_path.empty()) session.write_summary(summary_path);

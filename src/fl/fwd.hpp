@@ -1,9 +1,5 @@
 #pragma once
 
-namespace fl {
-class GrandCentral;
-}
-
 namespace fl::context {
 struct AccountCtx;
 struct AttackCtx;

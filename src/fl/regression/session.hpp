@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <memory>
+#include <functional>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -9,10 +10,9 @@
 #include <nlohmann/json_fwd.hpp>
 
 #include "fl/primitives/tower_balance.hpp"
+#include "fl/context.hpp"
 
-namespace fl {
-class GrandCentral;
-}
+namespace fl::primitives { class WorldClock; }
 
 namespace fl::regression {
 
@@ -28,15 +28,25 @@ struct Options {
   fl::primitives::TowerBalance tower_balance{};
 };
 
+// Borrowed fixture authority; the owner must outlive the session.
+struct RegressionCtx {
+  fl::context::AccountCtx account;
+  fl::primitives::WorldClock& clock;
+  std::function<void()> advance;
+  std::function<void()> start;
+};
+
+int party_size_for(std::string_view fixture);
+
 class Session {
 public:
-  explicit Session(Options options);
+  Session(Options options, RegressionCtx context);
   ~Session();
   Session(const Session&) = delete;
   Session& operator=(const Session&) = delete;
 
   void advance_beat();
-  // Call after GrandCentral has dispatched a beat in its client loop.
+  // Call after the simulation has dispatched a beat.
   void observe_beat();
   [[nodiscard]] bool finished() const;
   [[nodiscard]] std::string_view outcome() const;
@@ -44,7 +54,6 @@ public:
   [[nodiscard]] std::int64_t uwu() const;
   [[nodiscard]] const nlohmann::json& recording() const;
   [[nodiscard]] const nlohmann::json& summary() const;
-  [[nodiscard]] fl::GrandCentral& game();
   void write(const std::string& path) const;
   void write_summary(const std::string& path) const;
   [[nodiscard]] std::optional<std::string> first_divergence(const nlohmann::json& expected) const;
