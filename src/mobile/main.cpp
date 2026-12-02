@@ -24,7 +24,7 @@
 #include "tower_view.hpp"
 #include "tower_management.hpp"
 #include "log_view.hpp"
-#include "progression_view.hpp"
+#include "story_management.hpp"
 #include "fl/primitives/objective_system.hpp"
 #include "fl/ecs/systems/manual_equipment.hpp"
 #include "viewport.hpp"
@@ -51,13 +51,11 @@ int run(SDL_Renderer* renderer) {
     if (ready && management_screen(navigation.current())) management_layout = compose_management(logical_canvas);
     return ready;
   };
-  Pagination story_pages;
+  StoryManagement story;
   CharacterManagement character;
   std::string update_feedback;
   TowerManagement towers;
   LogHistory history;
-  StoryState story;
-  std::vector<std::string> displayed_recruits;
   RowDrag log_drag{theme::log_row_height};
   const auto touch_pointer = [](const SDL_TouchFingerEvent& e) {
     return PointerId{PointerDevice::Touch, static_cast<std::int64_t>(e.touchID), static_cast<std::int64_t>(e.fingerID)};
@@ -78,7 +76,7 @@ int run(SDL_Renderer* renderer) {
       history.live();
     }
     character.clear_lists();
-    displayed_recruits.clear();
+    story.clear_lists();
   };
   const auto activate = [&](float x, float y) {
     const auto& parties = account.account_data().parties();
@@ -89,12 +87,9 @@ int run(SDL_Renderer* renderer) {
     if (navigation.current() == Screen::Skills) {
       pagination = &character.skill_pages; count = character.displayed_skills.size(); size = skill_page_size;
     }
-    if (navigation.current() == Screen::Dialogue || navigation.current() == Screen::Recruitment ||
-        navigation.current() == Screen::Objectives) {
-      pagination = &story_pages; size = story_page_size;
-      if (navigation.current() == Screen::Dialogue) count = dialogue_count(story);
-      else if (navigation.current() == Screen::Recruitment) count = displayed_recruits.size();
-      else count = game.objectives() ? objective_count(*game.objectives()) : 0;
+    if (StoryManagement::paginated(navigation.current())) {
+      pagination = &story.story_pages; size = story_page_size;
+      count = story.count(navigation.current(), game.objectives());
     }
     pagination->refresh(count, size);
     const auto first = pagination->first();
@@ -107,6 +102,7 @@ int run(SDL_Renderer* renderer) {
     if (!action) return;
     if (character.handle(*action, account, selected, navigation, first)) return;
     if (towers.handle(*action, account, selected, navigation)) return;
+    if (story.handle(*action, game.objectives(), navigation, first)) return;
     switch (action->kind) {
     case ActionKind::OpenSkills:
     case ActionKind::ChooseSkill:
@@ -116,42 +112,13 @@ int run(SDL_Renderer* renderer) {
     case ActionKind::SelectSlot:
     case ActionKind::EquipItem: break;
     case ActionKind::OpenVillage:
-      if (game.objectives()) navigation.open<Screen::Village>();
-      break;
     case ActionKind::OpenPub:
     case ActionKind::OpenVolunteer:
-      if (auto* objectives = game.objectives())
-        if (open_dialogue(story, *objectives, action->kind == ActionKind::OpenPub ? "angry_fellow" : "second_volunteer")) {
-          story_pages.reset();
-          navigation.open<Screen::Dialogue>();
-        }
-      break;
     case ActionKind::BuyGear:
-      if (auto* objectives = game.objectives())
-        if (objectives->can_buy_village_guard_hide()) objectives->request_purchase("village_guard_hide");
-      break;
     case ActionKind::OpenRecruitment:
-      story_pages.reset();
-      story.page = 0;
-      displayed_recruits.clear();
-      navigation.open<Screen::Recruitment>();
-      break;
     case ActionKind::OpenObjectives:
-      story.page = 0;
-      navigation.open<Screen::Objectives>();
-      break;
     case ActionKind::StoryChoice:
-      if (auto* objectives = game.objectives())
-        {
-          if (!choose_dialogue(story, *objectives, first + action->party)) navigation.back();
-          story_pages.reset();
-        }
-      break;
-    case ActionKind::ClaimRecruit:
-      if (auto* objectives = game.objectives())
-        if (first + action->party < displayed_recruits.size())
-          claim_recruitment(*objectives, displayed_recruits[first + action->party]);
-      break;
+    case ActionKind::ClaimRecruit: break;
     case ActionKind::OpenLog:
       history.live();
       navigation.open<Screen::Log>();
@@ -291,20 +258,7 @@ int run(SDL_Renderer* renderer) {
         if (navigation.current() == Screen::Skills) {
           character.refresh_skills(account);
           draw_skills(renderer, account, character.inspected, character.displayed_skills, character.skill_pages.page(), character.chosen_skill.value(), character.feedback, management_layout);
-        } else if (navigation.current() == Screen::Village && game.objectives()) {
-          draw_village(renderer, *game.objectives());
-        } else if (navigation.current() == Screen::Dialogue) {
-          story_pages.refresh(dialogue_count(story), story_page_size);
-          story.page = story_pages.page();
-          draw_dialogue(renderer, story);
-        } else if (navigation.current() == Screen::Recruitment && game.objectives()) {
-          displayed_recruits = recruitment_ids(*game.objectives());
-          story_pages.refresh(displayed_recruits.size(), story_page_size);
-          story.page = story_pages.page();
-          draw_recruitment(renderer, *game.objectives(), displayed_recruits, story.page);
-        } else if (navigation.current() == Screen::Objectives && game.objectives()) {
-          story_pages.refresh(objective_count(*game.objectives()), story_page_size);
-          draw_objectives(renderer, *game.objectives(), story_pages.page());
+        } else if (story.draw(renderer, navigation.current(), game.objectives())) {
         } else if (navigation.current() == Screen::Log) {
           draw_log(renderer, parties[selected].log(), history);
         } else if (navigation.current() == Screen::Towers) {
