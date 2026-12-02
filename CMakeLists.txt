@@ -168,7 +168,7 @@ CPMAddPackage(
 
 if(eventpp_ADDED)
   add_library(eventpp INTERFACE)
-  target_include_directories(eventpp INTERFACE "${eventpp_SOURCE_DIR}/include")
+  target_include_directories(eventpp SYSTEM INTERFACE "${eventpp_SOURCE_DIR}/include")
   add_library(eventpp::eventpp ALIAS eventpp)
 endif()
 
@@ -802,7 +802,7 @@ target_compile_definitions(${fairlanes_lib}
 target_link_libraries(${fairlanes_lib}
   PUBLIC
     pcg-cpp
-    EnTT::EnTT
+    EnTT::EnTT::system
     Boost::sml::system
     ftxui::screen
     ftxui::dom
@@ -860,7 +860,7 @@ target_include_directories(sr
 target_link_libraries(sr
   PUBLIC
     pcg-cpp
-    EnTT::EnTT
+    EnTT::EnTT::system
     Boost::sml::system
     ExprTk::exprtk
     spdlog::spdlog
