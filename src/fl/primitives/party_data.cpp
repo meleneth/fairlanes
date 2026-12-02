@@ -101,6 +101,14 @@ PartyData::PartyData(entt::entity party_id, fl::context::AccountCtx& account_ctx
         }
         party_bus_.emit(fl::events::PartyEvent{fl::events::CombatAffinityResolved{request.member, outcome}});
       }};
+  tower_selection_sub_ = fl::events::ScopedPartyListener{
+      party_bus_, std::in_place_type<fl::events::TowerSelectionRequested>,
+      [this](const fl::events::TowerSelectionRequested& request) {
+        const bool queued = has_encounter();
+        const bool accepted = select_tower(request.biome_id, request.floor);
+        party_bus_.emit(fl::events::PartyEvent{fl::events::TowerSelectionResolved{
+            request.biome_id, request.floor, accepted, accepted && queued}});
+      }};
   tower_progress_sub_ = fl::events::ScopedPartyListener{
       party_bus_, std::in_place_type<fl::events::PartyVictory>,
       [this](const fl::events::PartyVictory&) { commit_tower_victory(); }};

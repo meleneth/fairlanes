@@ -31,6 +31,10 @@ foreach(source IN LISTS sources)
     message(FATAL_ERROR "Direct domain commit forbidden in mobile frontend: ${relative}")
   endif()
 
+  if(relative MATCHES "^src/mobile/" AND contents MATCHES "(select_tower|equip_known_skill|unequip_skill|request_purchase|request_recruitment|request_autoplay|claim_recruitment)[ \t\r\n]*\\(")
+    message(FATAL_ERROR "Direct gameplay command forbidden in mobile frontend: ${relative}")
+  endif()
+
   if(source IN_LIST generated_sources OR relative MATCHES "^src/(fl|sr)/")
     if(NOT source IN_LIST generated_sources AND relative MATCHES
        "^src/fl/(widgets/|generated/ftxer_|(desktop_session|chaos_attract_session|web_screen_bridge|lospec500)[.])")

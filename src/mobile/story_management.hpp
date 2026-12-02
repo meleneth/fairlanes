@@ -27,15 +27,21 @@ public:
       return true;
     case ActionKind::OpenPub:
     case ActionKind::OpenVolunteer:
-      if (auto* objectives = system)
-        if (open_dialogue(story, *objectives, action.kind == ActionKind::OpenPub ? "angry_fellow" : "second_volunteer")) {
+      if (auto* objectives = system) {
+        auto& bus = objectives->bus();
+        auto response = bus.subscribe<fl::events::DialogueResolved>([&](const auto& event) {
+          if (!event.open) return;
+          story = StoryState{event.dialogue, event.node, 0};
           story_pages.reset();
           navigation.open<Screen::Dialogue>();
-        }
+        });
+        bus.emit(fl::events::StoryEvent{fl::events::DialogueOpenRequested{
+            action.kind == ActionKind::OpenPub ? "angry_fellow" : "second_volunteer"}});
+      }
       return true;
     case ActionKind::BuyGear:
       if (auto* objectives = system)
-        if (objectives->can_buy_village_guard_hide()) objectives->request_purchase("village_guard_hide");
+        objectives->bus().emit(fl::events::StoryEvent{fl::events::VillagePurchaseRequested{"village_guard_hide"}});
       return true;
     case ActionKind::OpenRecruitment:
       story_pages.reset();
@@ -50,14 +56,21 @@ public:
     case ActionKind::StoryChoice:
       if (auto* objectives = system)
         {
-          if (!choose_dialogue(story, *objectives, first + action.party)) navigation.back();
-          story_pages.reset();
+          auto& bus = objectives->bus();
+          auto response = bus.subscribe<fl::events::DialogueResolved>([&](const auto& event) {
+            if (event.dialogue != story.dialogue) return;
+            if (!event.open) navigation.back();
+            else story = StoryState{event.dialogue, event.node, 0};
+            story_pages.reset();
+          });
+          bus.emit(fl::events::StoryEvent{fl::events::DialogueChoiceRequested{
+              story.dialogue, story.node, first + action.party}});
         }
       return true;
     case ActionKind::ClaimRecruit:
       if (auto* objectives = system)
         if (first + action.party < displayed_recruits.size())
-          claim_recruitment(*objectives, displayed_recruits[first + action.party]);
+          objectives->bus().emit(fl::events::StoryEvent{fl::events::RecruitmentClaimRequested{displayed_recruits[first + action.party]}});
       return true;
     default: return false;
     }

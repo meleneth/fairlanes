@@ -60,6 +60,10 @@ private:
   std::vector<std::string> unhandled_;
   fl::events::StoryBus bus_;
   fl::events::ScopedStoryListener fact_sub_;
+  fl::events::ScopedStoryListener dialogue_open_sub_;
+  fl::events::ScopedStoryListener dialogue_choice_sub_;
+  std::string active_dialogue_;
+  std::string active_node_;
   fl::events::ScopedStoryListener autoplay_sub_;
   fl::events::ScopedStoryListener purchase_sub_;
   fl::events::ScopedStoryListener recruitment_sub_;

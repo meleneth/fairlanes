@@ -24,6 +24,35 @@ ObjectiveSystem::ObjectiveSystem(fl::context::AccountCtx account) : account_(acc
   fact_sub_ = fl::events::ScopedStoryListener{
       bus_, std::in_place_type<fl::events::StoryFact>,
       [this](const fl::events::StoryFact& event) { receive(event.id); }};
+  dialogue_open_sub_ = fl::events::ScopedStoryListener{
+      bus_, std::in_place_type<fl::events::DialogueOpenRequested>,
+      [this](const auto& event) {
+        const auto* dialogue = fl::story::generated_content::find_dialogue(event.dialogue);
+        if (!dialogue || !can_talk(event.dialogue)) {
+          bus_.emit(fl::events::StoryEvent{fl::events::DialogueResolved{event.dialogue, {}, false}});
+          return;
+        }
+        active_dialogue_ = event.dialogue;
+        active_node_ = dialogue->start_node;
+        bus_.emit(fl::events::StoryEvent{fl::events::DialogueResolved{active_dialogue_, active_node_, true}});
+      }};
+  dialogue_choice_sub_ = fl::events::ScopedStoryListener{
+      bus_, std::in_place_type<fl::events::DialogueChoiceRequested>,
+      [this](const auto& event) {
+        const auto* dialogue = fl::story::generated_content::find_dialogue(active_dialogue_);
+        const auto* node = dialogue ? fl::story::generated_content::find_node(*dialogue, active_node_) : nullptr;
+        if (event.dialogue != active_dialogue_ || event.node != active_node_ || !node ||
+            event.choice >= node->choices.size() || !can_talk(active_dialogue_)) {
+          bus_.emit(fl::events::StoryEvent{fl::events::DialogueResolved{event.dialogue, {}, false}});
+          return;
+        }
+        const auto& choice = node->choices[event.choice];
+        if (!choice.event_id.empty()) emit(choice.event_id);
+        const bool remains_open = choice.next_node != "exit";
+        active_node_ = remains_open ? std::string(choice.next_node) : std::string{};
+        if (!remains_open) active_dialogue_.clear();
+        bus_.emit(fl::events::StoryEvent{fl::events::DialogueResolved{event.dialogue, active_node_, remains_open}});
+      }};
   autoplay_sub_ = fl::events::ScopedStoryListener{
       bus_, std::in_place_type<fl::events::AutoplayRequested>,
       [this](const fl::events::AutoplayRequested& event) {

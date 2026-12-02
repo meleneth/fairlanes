@@ -55,10 +55,14 @@ public:
     case ActionKind::ConfirmTower:
       if (selected < parties.size()) {
         auto& party = account.account_data().party(selected);
-        const bool queued = party.has_encounter();
-        if (party.select_tower(fl::primitives::PartyData::kOriginBiomeIds[tower], floor))
-          feedback = queued ? "Queued for next encounter." : "Destination selected.";
-        else feedback = "Destination rejected.";
+        auto& bus = party.party_bus();
+        const std::string biome{fl::primitives::PartyData::kOriginBiomeIds[tower]};
+        auto response = bus.subscribe<fl::events::TowerSelectionResolved>([&](const auto& event) {
+          if (event.biome_id != biome || event.floor != floor) return;
+          feedback = !event.accepted ? "Destination rejected." :
+              event.queued ? "Queued for next encounter." : "Destination selected.";
+        });
+        bus.emit(fl::events::PartyEvent{fl::events::TowerSelectionRequested{biome, floor}});
       }
       return true;
     default: return false;

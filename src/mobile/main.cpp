@@ -207,7 +207,7 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe) {
     case ActionKind::ToggleAutoplay:
       if (chaos_game) { chaos_autoplay=!chaos_autoplay; pending=0; previous=Clock::now(); }
       else if (auto* objectives = game.objectives())
-        objectives->request_autoplay(!objectives->autoplay_enabled());
+        objectives->bus().emit(fl::events::StoryEvent{fl::events::AutoplayRequested{!objectives->autoplay_enabled()}});
       break;
     }
   };

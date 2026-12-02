@@ -71,27 +71,9 @@ void draw_skills(SDL_Renderer* renderer, const fl::context::AccountCtx& account,
   draw_paged_controls(renderer,c.skill_pages,page,skill_page_size,skills.size());
   
 }
-bool open_dialogue(StoryState& state, const ObjectiveSystem& objectives, std::string_view id) {
-  const auto* dialogue = story::find_dialogue(id);
-  if (!dialogue || !objectives.can_talk(id)) return false;
-  state.dialogue = id;
-  state.node = dialogue->start_node;
-  state.page = 0;
-  return true;
-}
 std::size_t dialogue_count(const StoryState& state) {
   const auto* node = node_for(state);
   return node ? node->choices.size() : 0;
-}
-bool choose_dialogue(StoryState& state, ObjectiveSystem& objectives, std::size_t index) {
-  const auto* node = node_for(state);
-  if (!node || index >= node->choices.size() || !objectives.can_talk(state.dialogue)) return false;
-  const auto& choice = node->choices[index];
-  if (!choice.event_id.empty()) objectives.emit(choice.event_id);
-  if (choice.next_node == "exit") return false;
-  state.node = choice.next_node;
-  state.page = 0;
-  return true;
 }
 std::vector<std::string> recruitment_ids(const ObjectiveSystem& objectives) {
   std::vector<std::string> ids;
@@ -102,12 +84,6 @@ std::vector<std::string> recruitment_ids(const ObjectiveSystem& objectives) {
 std::size_t objective_count(const ObjectiveSystem& objectives) {
   return static_cast<std::size_t>(std::count_if(story::kObjectives.begin(), story::kObjectives.end(),
     [&](const auto& entry) { return objectives.active(entry.id) || objectives.completed(entry.id); }));
-}
-void claim_recruitment(ObjectiveSystem& objectives, std::string_view id) {
-  const auto& entries = objectives.recruitment_opportunities();
-  const auto it = std::find_if(entries.begin(), entries.end(), [&](const auto& entry) { return entry.id == id; });
-  if (it != entries.end() && it->state == fl::primitives::RecruitmentOpportunityState::Available)
-    objectives.request_recruitment(id);
 }
 void draw_village(SDL_Renderer* renderer, const ObjectiveSystem& objectives, const StoryLayout& c) {
   clear(renderer, c.village.summary, "VILLAGE");

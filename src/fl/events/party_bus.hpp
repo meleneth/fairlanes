@@ -39,6 +39,17 @@ struct TowerFloorCleared {
 struct TowerCompleted {
   std::string biome_id;
 };
+// User intent is distinct from the existing accepted-destination notification.
+struct TowerSelectionRequested {
+  std::string biome_id;
+  int floor{1};
+};
+struct TowerSelectionResolved {
+  std::string biome_id;
+  int floor{1};
+  bool accepted{};
+  bool queued{};
+};
 struct TowerDestinationRequested {
   std::string biome_id;
   int floor{1};
@@ -187,7 +198,7 @@ struct ProductionBlocked {
 
 using PartyEvent = std::variant<
     PartyCreated, MemberJoined, PartyWiped, PartyVictory, PartyEncounterBoundary, TowerFloorCleared,
-    TowerCompleted, TowerDestinationRequested, TowerDestinationChanged, FarmingTargetRequested,
+    TowerCompleted, TowerSelectionRequested, TowerSelectionResolved, TowerDestinationRequested, TowerDestinationChanged, FarmingTargetRequested,
     FarmingTargetChanged, RosterTransferRequested, RosterTransferCommitted,
     RecruitmentOpportunityUnlocked, HeroRecruited, PartyRosterCompleted, PartyUnlocked,
     BiomeUnlocked, CycleUnlocked, PartyCombatStarted, PartyLeftCombat, PartyReturnToTownRequested,
