@@ -22,6 +22,7 @@
 #include "fl/ecs/systems/take_damage.hpp"
 #include "fl/events/party_bus.hpp"
 #include "fl/presentation/palette.hpp"
+#include "fl/presentation/combat_visual_events.hpp"
 #include "fl/primitives/damage.hpp"
 #include "fl/primitives/party_data.hpp"
 #include "fl/skills/skill_definition.hpp"
@@ -38,6 +39,12 @@ namespace {
 
 static constexpr int kFlameWaveExtraHeight = 2;
 static constexpr int kHitpointNumberExtraHeight = 2;
+
+void record_execution(fl::context::EncounterCtx& ctx, entt::entity source,
+                      entt::entity target, SkillKey skill) {
+  fl::presentation::record_combat_visual_event(ctx.reg(),
+      fl::presentation::SkillExecutionReached{source, target, skill});
+}
 
 int decal_extra_height(fl::presentation::DecalAnimationKind kind) {
   switch (kind) {
@@ -104,6 +111,7 @@ int apply_damage_skill(fl::context::EncounterCtx& party_ctx, entt::entity attack
   if (!eligible_target(party_ctx, attacker, target, false) ||
       !target_meets_skill_requirements(party_ctx.reg(), target, skill))
     return 0;
+  record_execution(party_ctx, attacker, target, skill);
   int damage = 0;
   if (definition(skill).effect_damage > 0) {
     auto attack = fl::context::AttackCtx::make_attack(party_ctx, attacker, target);
@@ -133,6 +141,7 @@ void apply_status_detonation(fl::context::EncounterCtx& ctx, entt::entity attack
   const auto& entry = definition(skill);
   if (!fl::ecs::systems::CombatStatusSystem::clear_status(ctx, target, *entry.consumes_status))
     return;
+  record_execution(ctx, attacker, target, skill);
   auto attack = fl::context::AttackCtx::make_attack(ctx, attacker, target);
   attack.damage().fire =
       evaluate_scaling(ctx.reg(), attacker, entry.scaling, entry.effect_damage, skill).total;
@@ -491,6 +500,7 @@ int apply_healing(fl::context::EncounterCtx& party_ctx, entt::entity healer, ent
     return 0;
   }
 
+  record_execution(party_ctx, healer, target, skill);
   heal_amount =
       evaluate_scaling(party_ctx.reg(), healer, definition(skill).scaling, heal_amount, skill).total;
   const int before = target_stats->hp_;
@@ -654,6 +664,8 @@ void SkillSequencer::schedule_eviscerate(entt::entity attacker, entt::entity tar
             evaluate_scaling(party_ctx.reg(), attacker, definition(SkillId::Eviscerate).scaling,
                              base_damage, SkillId::Eviscerate)
                 .total;
+        if (const auto* stats = party_ctx.reg().try_get<fl::ecs::components::Stats>(attacker);
+            stats && stats->is_alive()) record_execution(party_ctx, attacker, target, SkillId::Eviscerate);
         fl::ecs::systems::DireBleedSystem::apply(party_ctx, scheduler, attacker, target,
                                                  scaled_damage);
         finish_turn(attacker);
@@ -680,6 +692,8 @@ void SkillSequencer::schedule_poison(entt::entity attacker, entt::entity target)
             evaluate_scaling(party_ctx.reg(), attacker, definition(SkillId::Poison).scaling,
                              definition(SkillId::Poison).scaling.base_effect, SkillId::Poison)
                 .total;
+        if (const auto* stats = party_ctx.reg().try_get<fl::ecs::components::Stats>(attacker);
+            stats && stats->is_alive()) record_execution(party_ctx, attacker, target, SkillId::Poison);
         party_ctx.encounter().combatant_bus(target).emit(
             fl::events::CombatantEvent{fl::events::PoisonApplied{attacker, target, 1, duration}});
         finish_turn(attacker);
@@ -705,6 +719,8 @@ void SkillSequencer::schedule_cold_snap(entt::entity attacker, entt::entity targ
             evaluate_scaling(party_ctx.reg(), attacker, definition(SkillId::ColdSnap).scaling,
                              definition(SkillId::ColdSnap).scaling.base_effect, SkillId::ColdSnap)
                 .total;
+        if (const auto* stats = party_ctx.reg().try_get<fl::ecs::components::Stats>(attacker);
+            stats && stats->is_alive()) record_execution(party_ctx, attacker, target, SkillId::ColdSnap);
         party_ctx.encounter().combatant_bus(target).emit(
             fl::events::CombatantEvent{fl::events::FreezeApplied{attacker, target, duration}});
         finish_turn(attacker);
@@ -970,6 +986,8 @@ void SkillSequencer::schedule_wired_status_effect(entt::entity attacker, entt::e
   scheduler_.schedule_smelly_in_beats(
       1, fmt::format("{}: apply shared status effect", display_name(skill)),
       [&party_ctx = party_ctx_, &scheduler = scheduler_, attacker, target, skill] {
+        const auto* stats = party_ctx.reg().try_get<fl::ecs::components::Stats>(attacker);
+        if (stats && stats->is_alive()) record_execution(party_ctx, attacker, target, skill);
         apply_wired_skill_effect(party_ctx, scheduler, attacker, target, skill);
       });
 
@@ -1053,6 +1071,7 @@ void SkillSequencer::schedule_observe(entt::entity attacker) {
   ZoneScopedN("SkillSequencer::schedule_observe");
   scheduler_.schedule_smelly_in_beats(1, "observe: log", [&party_ctx = party_ctx_, attacker] {
     auto& stats = party_ctx.reg().get<fl::ecs::components::Stats>(attacker);
+    if (stats.is_alive()) record_execution(party_ctx, attacker, attacker, SkillId::Observe);
     party_ctx.log().append_markup(
         fmt::format("[player_name]({}) used [ability](Observe).", stats.name_));
   });
