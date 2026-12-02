@@ -692,8 +692,12 @@ file(GLOB_RECURSE FAIRLANES_SOURCES CONFIGURE_DEPENDS
   ${CMAKE_SOURCE_DIR}/src/fl/*.cpp
 )
 
-set(FAIRLANES_WIDGET_SOURCES ${FAIRLANES_SOURCES})
-list(FILTER FAIRLANES_WIDGET_SOURCES INCLUDE REGEX "/src/fl/widgets/")
+set(FAIRLANES_DESKTOP_SOURCES ${FAIRLANES_SOURCES})
+list(FILTER FAIRLANES_DESKTOP_SOURCES INCLUDE REGEX
+  "/src/fl/(widgets/|generated/ftxer_|desktop_session[.]cpp$|chaos_attract_session[.]cpp$|web_screen_bridge[.]cpp$)")
+
+set(FAIRLANES_REGRESSION_SOURCES ${FAIRLANES_SOURCES})
+list(FILTER FAIRLANES_REGRESSION_SOURCES INCLUDE REGEX "/src/fl/regression/")
 
 set(FAIRLANES_SKILL_SOURCES ${FAIRLANES_SOURCES})
 list(FILTER FAIRLANES_SKILL_SOURCES INCLUDE REGEX "/src/fl/skills/")
@@ -701,14 +705,11 @@ list(FILTER FAIRLANES_SKILL_SOURCES INCLUDE REGEX "/src/fl/skills/")
 set(FAIRLANES_MONSTER_SOURCES ${FAIRLANES_SOURCES})
 list(FILTER FAIRLANES_MONSTER_SOURCES INCLUDE REGEX "/src/fl/monsters/")
 
-set(FAIRLANES_APP_SOURCES ${FAIRLANES_SOURCES})
-list(FILTER FAIRLANES_APP_SOURCES INCLUDE REGEX "/src/fl/(grand_central|desktop_session|chaos_attract_session|web_screen_bridge|regression/.*)\\.cpp$")
-
 set(FAIRLANES_CORE_SOURCES ${FAIRLANES_SOURCES})
-list(FILTER FAIRLANES_CORE_SOURCES EXCLUDE REGEX "/src/fl/widgets/")
-list(FILTER FAIRLANES_CORE_SOURCES EXCLUDE REGEX "/src/fl/skills/")
-list(FILTER FAIRLANES_CORE_SOURCES EXCLUDE REGEX "/src/fl/monsters/")
-list(FILTER FAIRLANES_CORE_SOURCES EXCLUDE REGEX "/src/fl/(grand_central|desktop_session|chaos_attract_session|web_screen_bridge|regression/.*)\\.cpp$")
+list(REMOVE_ITEM FAIRLANES_CORE_SOURCES
+  ${FAIRLANES_DESKTOP_SOURCES} ${FAIRLANES_REGRESSION_SOURCES}
+  ${FAIRLANES_SKILL_SOURCES} ${FAIRLANES_MONSTER_SOURCES}
+  "${CMAKE_SOURCE_DIR}/src/fl/grand_central.cpp")
 
 set(FAIRLANES_GENERATED_SKILL_SOURCES ${FAIRLANES_CONTENT_GENERATED_FL_SOURCES})
 list(FILTER FAIRLANES_GENERATED_SKILL_SOURCES INCLUDE REGEX "/fl/generated/(skills/|skill_content\\.cpp$)")
@@ -731,10 +732,10 @@ target_sources(fl_skills PRIVATE ${FAIRLANES_GENERATED_SKILL_SOURCES})
 add_library(fl_monsters STATIC ${FAIRLANES_MONSTER_SOURCES})
 target_sources(fl_monsters PRIVATE ${FAIRLANES_GENERATED_MONSTER_SOURCES})
 
-add_library(fl_widgets STATIC ${FAIRLANES_WIDGET_SOURCES})
+add_library(fl STATIC src/fl/grand_central.cpp)
+add_library(fl_widgets STATIC ${FAIRLANES_DESKTOP_SOURCES})
+add_library(fl_regression STATIC ${FAIRLANES_REGRESSION_SOURCES})
 
-add_library(fl STATIC ${FAIRLANES_APP_SOURCES})
-target_link_libraries(fl PUBLIC fl_core fl_skills fl_monsters fl_widgets)
 set(FAIRLANES_CONTENT_ID_SOURCES
   "${CMAKE_SOURCE_DIR}/scripts/fairlanes_content_declarations.rb"
   "${CMAKE_SOURCE_DIR}/scripts/fairlanes_regression_declarations.rb"
@@ -771,7 +772,7 @@ configure_file(
   "${CMAKE_SOURCE_DIR}/cmake/fairlanes_build_identity.hpp.in"
   "${CMAKE_BINARY_DIR}/generated/fl/build_identity.hpp" @ONLY)
 
-set(FAIRLANES_STATIC_LINK_LIBRARIES fl fl_widgets fl_monsters fl_skills fl_core sr)
+set(FAIRLANES_STATIC_LINK_LIBRARIES fl fl_monsters fl_skills fl_core sr)
 if(CMAKE_CXX_LINK_GROUP_USING_RESCAN_SUPPORTED)
   list(JOIN FAIRLANES_STATIC_LINK_LIBRARIES "," FAIRLANES_STATIC_LINK_GROUP_MEMBERS)
   set(FAIRLANES_STATIC_LINK_LIBRARIES
@@ -779,11 +780,17 @@ if(CMAKE_CXX_LINK_GROUP_USING_RESCAN_SUPPORTED)
   )
 else()
   list(APPEND FAIRLANES_STATIC_LINK_LIBRARIES
-    fl fl_widgets fl_monsters fl_skills fl_core sr
+    fl fl_monsters fl_skills fl_core sr
   )
 endif()
 
-foreach(fairlanes_lib IN ITEMS fl_core fl_skills fl_monsters fl_widgets fl)
+add_library(fairlanes_engine INTERFACE)
+add_library(Fairlanes::Engine ALIAS fairlanes_engine)
+target_link_libraries(fairlanes_engine INTERFACE ${FAIRLANES_STATIC_LINK_LIBRARIES})
+target_link_libraries(fl_regression PUBLIC Fairlanes::Engine)
+target_link_libraries(fl_widgets PUBLIC Fairlanes::Engine ftxui::component)
+
+foreach(fairlanes_lib IN ITEMS fl_core fl_skills fl_monsters fl fl_regression fl_widgets)
 add_dependencies(${fairlanes_lib} fairlanes_content_check)
 target_include_directories(${fairlanes_lib}
   PUBLIC
@@ -804,9 +811,6 @@ target_link_libraries(${fairlanes_lib}
     pcg-cpp
     EnTT::EnTT::system
     Boost::sml::system
-    ftxui::screen
-    ftxui::dom
-    ftxui::component
     ExprTk::exprtk
     spdlog::spdlog
     eventpp::eventpp
@@ -826,18 +830,17 @@ endif()
 endforeach()
 
 # Only stable third-party headers: changing game/content headers must not rebuild
-# the PCH. All five engine libraries above have matching flags and definitions.
+# the PCH. Engine libraries reusing it have matching flags and definitions.
 # Generated metadata is deliberately light and does not benefit from this PCH.
 if(FAIRLANES_ENABLE_ENGINE_PCH AND NOT EMSCRIPTEN AND
    CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
   set(FAIRLANES_ENGINE_PCH_HEADERS
     <chrono>
     <entt/entity/registry.hpp>
-    <ftxui/component/component.hpp>
     <boost/sml.hpp>
   )
   target_precompile_headers(fl_core PRIVATE ${FAIRLANES_ENGINE_PCH_HEADERS})
-  foreach(fairlanes_lib IN ITEMS fl_skills fl_monsters fl_widgets fl)
+  foreach(fairlanes_lib IN ITEMS fl_skills fl_monsters fl)
     target_precompile_headers(${fairlanes_lib} REUSE_FROM fl_core)
   endforeach()
   set_source_files_properties(${FAIRLANES_CONTENT_GENERATED_FL_SOURCES}
@@ -887,7 +890,7 @@ if(NOT EMSCRIPTEN)
     ${CMAKE_SOURCE_DIR}/src/fairlanes_regression.cpp)
   add_dependencies(fairlanes_regression fairlanes_content_check)
   target_link_libraries(fairlanes_regression PRIVATE
-    ${FAIRLANES_STATIC_LINK_LIBRARIES} CLI11 nlohmann_json::nlohmann_json)
+    fl_regression)
   fairlanes_set_warnings(fairlanes_regression)
   target_compile_features(fairlanes_regression PRIVATE cxx_std_20)
 endif()
@@ -906,21 +909,7 @@ target_compile_definitions(fairlanes
     FL_ENABLE_ASSERTS=$<BOOL:${FL_ENABLE_ASSERTS}>
 )
 
-target_link_libraries(fairlanes
-  PRIVATE
-    ${FAIRLANES_STATIC_LINK_LIBRARIES}
-    pcg-cpp
-    ftxui::screen
-    ftxui::dom
-    ftxui::component
-    Boost::sml::system
-    EnTT::EnTT::system
-    ExprTk::exprtk
-    eventpp::eventpp
-    CLI11
-    spdlog::spdlog
-    Fairlanes::Tracy
-)
+target_link_libraries(fairlanes PRIVATE fl_widgets fl_regression)
 
 if(EMSCRIPTEN)
   target_compile_definitions(fairlanes PRIVATE FMT_HEADER_ONLY)
@@ -983,7 +972,8 @@ if(FL_BUILD_TESTS)
 
   target_link_libraries(fairlanes_tests
     PRIVATE
-      ${FAIRLANES_STATIC_LINK_LIBRARIES}
+      fl_widgets
+      fl_regression
       Catch2::Catch2WithMain
       ExprTk::exprtk
       eventpp::eventpp
