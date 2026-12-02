@@ -12,7 +12,8 @@ namespace fl::mobile {
 using LogRow = std::vector<fl::presentation::LogSpan>;
 inline constexpr std::size_t log_columns = 43;
 inline constexpr float log_glyph_width = 8;
-inline std::vector<LogRow> wrap_log(const std::deque<fl::presentation::LogEntry>& entries) {
+inline std::vector<LogRow> wrap_log(const std::deque<fl::presentation::LogEntry>& entries, std::size_t columns = log_columns) {
+  columns = std::max(std::size_t{1}, columns);
   std::vector<LogRow> rows;
   for (const auto& entry : entries) {
     rows.emplace_back();
@@ -22,10 +23,10 @@ inline std::vector<LogRow> wrap_log(const std::deque<fl::presentation::LogEntry>
     for (const auto& span : spans) {
       std::size_t start = 0;
       while (start < span.text.size()) {
-        if (column == log_columns) { rows.emplace_back(); column = 0; }
+        if (column == columns) { rows.emplace_back(); column = 0; }
         if (span.text[start] == '\n') { rows.emplace_back(); column = 0; ++start; continue; }
         const auto newline = span.text.find('\n', start);
-        const auto count = std::min(log_columns - column,
+        const auto count = std::min(columns - column,
             newline == std::string::npos ? span.text.size() - start : newline - start);
         rows.back().push_back({span.text.substr(start, count), span.tag});
         start += count;

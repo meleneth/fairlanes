@@ -1,6 +1,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include "mobile/navigation.hpp"
 #include "mobile/component_layout.hpp"
+#include "mobile/combat_composition.hpp"
 using namespace fl::mobile;
 
 TEST_CASE("Mobile navigation rejects illegal transitions and returns to parents") {
@@ -32,4 +33,25 @@ TEST_CASE("Component tracks divide space without overlap") {
   REQUIRE(cramped[0].w == 20);
   REQUIRE(cramped[1].x == 30);
   REQUIRE(cramped[1].w == 20);
+}
+
+TEST_CASE("Responsive combat uses uniform scale and shared hit rectangles") {
+  const auto metrics = responsive_canvas({0, 24, 1080, 2300});
+  REQUIRE(metrics.scale == 3);
+  REQUIRE(metrics.bounds.w == 360);
+  REQUIRE(metrics.bounds.h > 640);
+  const auto portrait = compose_combat(metrics.bounds);
+  REQUIRE(portrait.footer.y + portrait.footer.h <= metrics.bounds.h);
+  REQUIRE(portrait.log.h > 88);
+  const auto hero = portrait.heroes[2];
+  const auto action = combat_hit(portrait, hero.x + 2, hero.y + 2, 1, 3);
+  REQUIRE(action.has_value());
+  REQUIRE(action->kind == ActionKind::InspectCharacter);
+  REQUIRE(action->party == 2);
+  REQUIRE_FALSE(combat_hit(portrait, hero.x + 2, hero.y + 2, 1, 2));
+  const auto landscape = compose_combat(responsive_canvas({0,0,1920,1080}).bounds);
+  REQUIRE(landscape.log.x > landscape.enemies[0].x);
+  REQUIRE(landscape.log.h > 0);
+  REQUIRE(landscape.heroes[4].y + landscape.heroes[4].h <= landscape.autoplay.y);
+  REQUIRE(combat_hit(landscape, landscape.log.x + 1, landscape.log.y + 1, 1, 1)->kind == ActionKind::OpenLog);
 }

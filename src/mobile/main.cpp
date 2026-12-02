@@ -35,6 +35,13 @@ int run(SDL_Renderer* renderer) {
   bool paused = false;
   std::size_t selected = 0;
   Navigation navigation;
+  Rect logical_canvas{0, 0, static_cast<float>(width), static_cast<float>(height)};
+  auto combat_layout = compose_combat(logical_canvas);
+  const auto configure = [&] {
+    const bool ready = configure_canvas(renderer, navigation.current() == Screen::Combat, &logical_canvas);
+    if (ready && navigation.current() == Screen::Combat) combat_layout = compose_combat(logical_canvas);
+    return ready;
+  };
   entt::entity inspected = entt::null;
   auto slot = fl::loot::EquipmentSlot::mainhand;
   std::size_t page = 0;
@@ -73,7 +80,9 @@ int run(SDL_Renderer* renderer) {
     }
     const auto first = current_page * size;
     const auto shown = first < count ? std::min(size, count - first) : 0;
-    const auto action = hit_test(x, y, parties.size(), members, navigation.current(),
+    const auto action = navigation.current() == Screen::Combat ?
+        combat_hit(combat_layout, x, y, parties.size(), members) :
+        hit_test(x, y, parties.size(), members, navigation.current(),
         navigation.current() == Screen::Equipment ? visible : shown, current_page > 0, first + size < count);
     if (!action) return;
     switch (action->kind) {
@@ -237,15 +246,16 @@ int run(SDL_Renderer* renderer) {
     }
   };
   while (running) {
-    bool canvas_ready = configure_canvas(renderer);
+    bool canvas_ready = configure();
     SDL_Event event{};
     while (SDL_PollEvent(&event)) {
+      const auto previous_screen = navigation.current();
       switch (event.type) {
       case SDL_EVENT_QUIT: running = false; break;
       case SDL_EVENT_WINDOW_RESIZED:
       case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
       case SDL_EVENT_WINDOW_SAFE_AREA_CHANGED:
-        canvas_ready = configure_canvas(renderer); break;
+        canvas_ready = configure(); break;
       case SDL_EVENT_WILL_ENTER_BACKGROUND: paused = true; pending = 0; break;
       case SDL_EVENT_DID_ENTER_FOREGROUND: paused = false; previous = Clock::now(); break;
       case SDL_EVENT_MOUSE_BUTTON_DOWN:
@@ -278,6 +288,7 @@ int run(SDL_Renderer* renderer) {
         break;
       default: break;
       }
+      if (previous_screen != navigation.current()) canvas_ready = configure();
     }
     if (!running) break;
     const auto now = Clock::now();
@@ -293,6 +304,7 @@ int run(SDL_Renderer* renderer) {
       for (const auto& party : account.account_data().parties())
         if (party.log().max_entries() != log_capacity) party.log().set_max_entries(log_capacity);
       if (canvas_ready) {
+        const auto before_validation = navigation.current();
         const auto& parties = account.account_data().parties();
         if ((navigation.current() == Screen::Character || navigation.current() == Screen::Equipment || navigation.current() == Screen::Skills) &&
             (selected >= parties.size() || !account.reg().valid(inspected) ||
@@ -302,6 +314,7 @@ int run(SDL_Renderer* renderer) {
         }
         if ((navigation.current() == Screen::Log || navigation.current() == Screen::Towers) && selected >= parties.size())
           navigation.reset();
+        if (before_validation != navigation.current() && !configure()) continue;
         if (navigation.current() == Screen::Skills) {
           displayed_skills = known_skills(account, inspected);
           page = std::min(page, displayed_skills.empty() ? std::size_t{0} :
@@ -334,7 +347,7 @@ int run(SDL_Renderer* renderer) {
         else
           draw_combat(renderer, account, selected, game.world_clock().elapsed_beats(),
                       game.objectives() && game.objectives()->autoplay_enabled(),
-                      game.world_clock().beat_rate_multiplier());
+                      game.world_clock().beat_rate_multiplier(), combat_layout);
       }
     }
     previous = now;
