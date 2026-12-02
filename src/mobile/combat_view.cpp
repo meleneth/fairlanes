@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <array>
 #include "combat_roster.hpp"
+#include "combatant_card.hpp"
 #include <string>
 #include <entt/entity/registry.hpp>
 #include "fl/context.hpp"
@@ -22,10 +23,6 @@ namespace {
 void color(SDL_Renderer* renderer, Uint8 r, Uint8 g, Uint8 b) {
   SDL_SetRenderDrawColor(renderer, r, g, b, 255);
 }
-void rect(SDL_Renderer* renderer, float x, float y, float w, float h) {
-  const SDL_FRect area{x, y, w, h};
-  SDL_RenderFillRect(renderer, &area);
-}
 void draw_settings_gear(SDL_Renderer* renderer) {
   fill(renderer, settings_button, {40, 70, 85});
   const float cx = settings_button.x + settings_button.w / 2;
@@ -40,33 +37,22 @@ void draw_settings_gear(SDL_Renderer* renderer) {
   fill(renderer, {cx - 5, cy - 5, 10, 10}, {40, 70, 85});
 }
 void combatant(SDL_Renderer* renderer, entt::registry& registry,
-               entt::entity entity, float x, float y, bool hostile) {
+               entt::entity entity, Rect bounds, bool hostile) {
   if (!registry.valid(entity)) return;
   const auto* stats = registry.try_get<fl::ecs::components::Stats>(entity);
   if (!stats) return;
-  const int max_hp = fl::ecs::systems::effective_combat_stats(registry, entity).max_hp;
-  color(renderer, 30, 43, 55);
-  rect(renderer, x, y, 164, 53);
-  if (hostile) color(renderer, 173, 91, 78);
-  else color(renderer, 83, 155, 122);
-  rect(renderer, x + 5, y + 5, 24, 24);
-  label(renderer, x + 34, y + 6, stats->name_.substr(0, 15));
-  label(renderer, x + 34, y + 20,
-        std::to_string(stats->hp_) + "/" + std::to_string(max_hp));
-  const auto ratio = std::clamp(static_cast<float>(stats->hp_) /
-      static_cast<float>(std::max(1, max_hp)), 0.0F, 1.0F);
-  meter(renderer, {x + 5, y + 39, 154, 6}, ratio, {112, 190, 117});
-  if (const auto* atb = registry.try_get<fl::ecs::components::AtbCharge>(entity)) {
-    const float charge = atb->max_charge > 0 ? std::clamp(static_cast<float>(atb->charge) /
-        static_cast<float>(atb->max_charge), 0.0F, 1.0F) : 0.0F;
-    meter(renderer, {x + 5, y + 47, 154, 3}, charge, {100, 175, 230});
-  }
+  CombatantModel model{stats->name_, stats->hp_,
+      fl::ecs::systems::effective_combat_stats(registry, entity).max_hp, std::nullopt, {}, hostile};
+  if (const auto* atb = registry.try_get<fl::ecs::components::AtbCharge>(entity))
+    model.atb = atb->max_charge > 0 ? static_cast<float>(atb->charge) /
+        static_cast<float>(atb->max_charge) : 0.0F;
   if (const auto* resources = registry.try_get<fl::ecs::components::CombatResources>(entity)) {
     const auto& adrenaline = resources->get(fl::resources::CombatResource::Adrenaline);
     const auto& reflexes = resources->get(fl::resources::CombatResource::Reflexes);
-    label(renderer, x + 5, y + 30, "A:" + std::to_string(adrenaline.current) +
-          " R:" + std::to_string(reflexes.current));
+    model.resources = "A:" + std::to_string(adrenaline.current) +
+                      " R:" + std::to_string(reflexes.current);
   }
+  draw_combatant_card(renderer, bounds, model);
 }
 } // namespace
 void draw_combat(SDL_Renderer* renderer, const fl::context::AccountCtx& account,
@@ -101,14 +87,14 @@ void draw_combat(SDL_Renderer* renderer, const fl::context::AccountCtx& account,
   for (const auto& member : party.members()) {
     if (index >= member_slots) break;
     const auto bounds = hero_card(index++);
-    combatant(renderer, account.reg(), member.member_id(), bounds.x, bounds.y, false);
+    combatant(renderer, account.reg(), member.member_id(), bounds, false);
   }
   float y = 178;
   if (party.has_encounter()) {
     y = 178;
     for (const auto entity : hostile_combatants(party.encounter_data())) {
       if (y + 53 > 480) break;
-      combatant(renderer, account.reg(), entity, 188, y, true);
+      combatant(renderer, account.reg(), entity, {188, y, 164, 53}, true);
       y += 59;
     }
   }

@@ -8,6 +8,8 @@
 namespace fl::mobile {
 inline constexpr int width = 360;
 inline constexpr int height = 640;
+// Compatibility canvas: the portrait screens still use their original coordinates.
+// Tall portrait devices use the entire safe area; wide layouts migrate separately.
 inline constexpr std::size_t party_slots = 5;
 inline constexpr float tab_width = static_cast<float>(width) / party_slots;
 
@@ -25,6 +27,14 @@ struct Rect {
   const float w = static_cast<float>(width) * scale;
   const float h = static_cast<float>(height) * scale;
   return {safe.x + (safe.w - w) / 2, safe.y + (safe.h - h) / 2, w, h};
+}
+// Transitional portrait layout fills tall screens; wide screens keep the
+// aspect-preserving legacy canvas until their component compositions arrive.
+[[nodiscard]] constexpr Rect portrait_canvas(Rect safe) noexcept {
+  if (safe.w <= 0 || safe.h <= 0) return {safe.x, safe.y, 0, 0};
+  if (safe.h / safe.w >= static_cast<float>(height) / static_cast<float>(width))
+    return safe;
+  return fit_canvas(safe);
 }
 struct Point { float x, y; };
 [[nodiscard]] constexpr std::optional<Point> canvas_point(Rect canvas, float x, float y) noexcept {

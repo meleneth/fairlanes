@@ -11,6 +11,7 @@
 #include "fl/grand_central.hpp"
 
 #include "layout.hpp"
+#include "navigation.hpp"
 #include "combat_view.hpp"
 #include "character_view.hpp"
 #include "equipment_view.hpp"
@@ -33,7 +34,7 @@ int run(SDL_Renderer* renderer) {
   bool running = true;
   bool paused = false;
   std::size_t selected = 0;
-  Screen screen = Screen::Combat;
+  Navigation navigation;
   entt::entity inspected = entt::null;
   auto slot = fl::loot::EquipmentSlot::mainhand;
   std::size_t page = 0;
@@ -50,7 +51,7 @@ int run(SDL_Renderer* renderer) {
   bool dragging_log = false;
   const auto scroll_log = [&](int delta) {
     const auto& parties = account.account_data().parties();
-    if (screen == Screen::Log && selected < parties.size())
+    if (navigation.current() == Screen::Log && selected < parties.size())
       history.scroll(parties[selected].log().entries(), delta);
   };
   const auto activate = [&](float x, float y) {
@@ -62,18 +63,18 @@ int run(SDL_Renderer* renderer) {
     std::size_t count = displayed_items.size();
     std::size_t size = inventory_page_size;
     std::size_t current_page = page;
-    if (screen == Screen::Skills) { count = displayed_skills.size(); size = skill_page_size; }
-    if (screen == Screen::Dialogue || screen == Screen::Recruitment || screen == Screen::Objectives) {
+    if (navigation.current() == Screen::Skills) { count = displayed_skills.size(); size = skill_page_size; }
+    if (navigation.current() == Screen::Dialogue || navigation.current() == Screen::Recruitment || navigation.current() == Screen::Objectives) {
       size = story_page_size;
       current_page = story.page;
-      if (screen == Screen::Dialogue) count = dialogue_count(story);
-      else if (screen == Screen::Recruitment) count = displayed_recruits.size();
+      if (navigation.current() == Screen::Dialogue) count = dialogue_count(story);
+      else if (navigation.current() == Screen::Recruitment) count = displayed_recruits.size();
       else count = game.objectives() ? objective_count(*game.objectives()) : 0;
     }
     const auto first = current_page * size;
     const auto shown = first < count ? std::min(size, count - first) : 0;
-    const auto action = hit_test(x, y, parties.size(), members, screen,
-        screen == Screen::Equipment ? visible : shown, current_page > 0, first + size < count);
+    const auto action = hit_test(x, y, parties.size(), members, navigation.current(),
+        navigation.current() == Screen::Equipment ? visible : shown, current_page > 0, first + size < count);
     if (!action) return;
     switch (action->kind) {
     case ActionKind::OpenSkills:
@@ -81,7 +82,7 @@ int run(SDL_Renderer* renderer) {
       chosen_skill.reset();
       displayed_skills.clear();
       feedback.clear();
-      screen = Screen::Skills;
+      navigation.open<Screen::Skills>();
       break;
     case ActionKind::ChooseSkill:
       if (first + action->party < displayed_skills.size()) {
@@ -96,13 +97,13 @@ int run(SDL_Renderer* renderer) {
             ? "Skills updated." : "Skill change rejected.";
       break;
     case ActionKind::OpenVillage:
-      if (game.objectives()) screen = Screen::Village;
+      if (game.objectives()) navigation.open<Screen::Village>();
       break;
     case ActionKind::OpenPub:
     case ActionKind::OpenVolunteer:
       if (auto* objectives = game.objectives())
         if (open_dialogue(story, *objectives, action->kind == ActionKind::OpenPub ? "angry_fellow" : "second_volunteer"))
-          screen = Screen::Dialogue;
+          navigation.open<Screen::Dialogue>();
       break;
     case ActionKind::BuyGear:
       if (auto* objectives = game.objectives())
@@ -111,15 +112,15 @@ int run(SDL_Renderer* renderer) {
     case ActionKind::OpenRecruitment:
       story.page = 0;
       displayed_recruits.clear();
-      screen = Screen::Recruitment;
+      navigation.open<Screen::Recruitment>();
       break;
     case ActionKind::OpenObjectives:
       story.page = 0;
-      screen = Screen::Objectives;
+      navigation.open<Screen::Objectives>();
       break;
     case ActionKind::StoryChoice:
       if (auto* objectives = game.objectives())
-        if (!choose_dialogue(story, *objectives, first + action->party)) screen = Screen::Village;
+        if (!choose_dialogue(story, *objectives, first + action->party)) navigation.back();
       break;
     case ActionKind::ClaimRecruit:
       if (auto* objectives = game.objectives())
@@ -128,7 +129,7 @@ int run(SDL_Renderer* renderer) {
       break;
     case ActionKind::OpenLog:
       history.live();
-      screen = Screen::Log;
+      navigation.open<Screen::Log>();
       break;
     case ActionKind::LogOlder: scroll_log(static_cast<int>(log_visible_rows)); break;
     case ActionKind::LogNewer: scroll_log(-static_cast<int>(log_visible_rows)); break;
@@ -145,7 +146,7 @@ int run(SDL_Renderer* renderer) {
           floor = route->floor;
         }
         feedback.clear();
-        screen = Screen::Towers;
+        navigation.open<Screen::Towers>();
       }
       break;
     case ActionKind::ChooseTower:
@@ -178,7 +179,7 @@ int run(SDL_Renderer* renderer) {
         else feedback = "Destination rejected.";
       }
       break;
-    case ActionKind::OpenSettings: screen = Screen::Settings; break;
+    case ActionKind::OpenSettings: navigation.open<Screen::Settings>(); break;
     case ActionKind::SetOverdrive:
       game.world_clock().set_beat_rate_multiplier(static_cast<int>(action->party));
       // Do not reinterpret time accumulated at the previous speed.
@@ -188,18 +189,18 @@ int run(SDL_Renderer* renderer) {
     case ActionKind::SelectParty: selected = action->party; break;
     case ActionKind::InspectCharacter:
       inspected = parties[selected].members()[action->party].member_id();
-      screen = Screen::Character;
+      navigation.open<Screen::Character>();
       break;
     case ActionKind::SelectSlot:
       slot = fl::loot::kEquipmentSlots[action->party];
       page = 0;
       feedback.clear();
       displayed_items.clear();
-      screen = Screen::Equipment;
+      navigation.open<Screen::Equipment>();
       break;
     case ActionKind::PreviousPage:
     case ActionKind::NextPage:
-      if (screen == Screen::Dialogue || screen == Screen::Recruitment || screen == Screen::Objectives) {
+      if (navigation.current() == Screen::Dialogue || navigation.current() == Screen::Recruitment || navigation.current() == Screen::Objectives) {
         if (action->kind == ActionKind::PreviousPage) --story.page; else ++story.page;
         displayed_recruits.clear();
       } else {
@@ -219,19 +220,15 @@ int run(SDL_Renderer* renderer) {
       }
       break;
     case ActionKind::Back:
-      if (screen == Screen::Dialogue || screen == Screen::Recruitment || screen == Screen::Objectives) {
-        screen = Screen::Village;
-        break;
+      navigation.back();
+      if (navigation.current() == Screen::Combat) {
+        inspected = entt::null;
+        history.live();
+        dragging_log = false;
       }
-      if (screen == Screen::Equipment || screen == Screen::Skills) {
-        screen = Screen::Character;
-        displayed_items.clear();
-        break;
-      }
-      screen = Screen::Combat;
-      inspected = entt::null;
-      history.live();
-      dragging_log = false;
+      displayed_items.clear();
+      displayed_skills.clear();
+      displayed_recruits.clear();
       break;
     case ActionKind::ToggleAutoplay:
       if (auto* objectives = game.objectives())
@@ -260,7 +257,7 @@ int run(SDL_Renderer* renderer) {
       case SDL_EVENT_FINGER_DOWN:
         if (canvas_ready && !paused && event.tfinger.touchID != SDL_MOUSE_TOUCHID &&
             SDL_ConvertEventToRenderCoordinates(renderer, &event)) {
-          dragging_log = screen == Screen::Log && log_body.contains(event.tfinger.x, event.tfinger.y);
+          dragging_log = navigation.current() == Screen::Log && log_body.contains(event.tfinger.x, event.tfinger.y);
           drag_remainder = 0;
           if (!dragging_log) activate(event.tfinger.x, event.tfinger.y);
         }
@@ -276,7 +273,7 @@ int run(SDL_Renderer* renderer) {
         break;
       case SDL_EVENT_FINGER_UP: dragging_log = false; break;
       case SDL_EVENT_MOUSE_WHEEL:
-        if (!paused && screen == Screen::Log)
+        if (!paused && navigation.current() == Screen::Log)
           scroll_log(static_cast<int>(event.wheel.y * 3.0F));
         break;
       default: break;
@@ -297,42 +294,42 @@ int run(SDL_Renderer* renderer) {
         if (party.log().max_entries() != log_capacity) party.log().set_max_entries(log_capacity);
       if (canvas_ready) {
         const auto& parties = account.account_data().parties();
-        if ((screen == Screen::Character || screen == Screen::Equipment || screen == Screen::Skills) &&
+        if ((navigation.current() == Screen::Character || navigation.current() == Screen::Equipment || navigation.current() == Screen::Skills) &&
             (selected >= parties.size() || !account.reg().valid(inspected) ||
              !parties[selected].members().contains(inspected))) {
-          screen = Screen::Combat;
+          navigation.reset();
           inspected = entt::null;
         }
-        if ((screen == Screen::Log || screen == Screen::Towers) && selected >= parties.size())
-          screen = Screen::Combat;
-        if (screen == Screen::Skills) {
+        if ((navigation.current() == Screen::Log || navigation.current() == Screen::Towers) && selected >= parties.size())
+          navigation.reset();
+        if (navigation.current() == Screen::Skills) {
           displayed_skills = known_skills(account, inspected);
           page = std::min(page, displayed_skills.empty() ? std::size_t{0} :
               (displayed_skills.size() - 1) / skill_page_size);
           draw_skills(renderer, account, inspected, displayed_skills, page, chosen_skill, feedback);
-        } else if (screen == Screen::Village && game.objectives()) {
+        } else if (navigation.current() == Screen::Village && game.objectives()) {
           draw_village(renderer, *game.objectives());
-        } else if (screen == Screen::Dialogue) {
+        } else if (navigation.current() == Screen::Dialogue) {
           draw_dialogue(renderer, story);
-        } else if (screen == Screen::Recruitment && game.objectives()) {
+        } else if (navigation.current() == Screen::Recruitment && game.objectives()) {
           displayed_recruits = recruitment_ids(*game.objectives());
           story.page = std::min(story.page, displayed_recruits.empty() ? std::size_t{0} :
               (displayed_recruits.size() - 1) / story_page_size);
           draw_recruitment(renderer, *game.objectives(), displayed_recruits, story.page);
-        } else if (screen == Screen::Objectives && game.objectives()) {
+        } else if (navigation.current() == Screen::Objectives && game.objectives()) {
           draw_objectives(renderer, *game.objectives(), story.page);
-        } else if (screen == Screen::Log) {
+        } else if (navigation.current() == Screen::Log) {
           draw_log(renderer, parties[selected].log(), history);
-        } else if (screen == Screen::Towers) {
+        } else if (navigation.current() == Screen::Towers) {
           draw_towers(renderer, parties[selected], tower, floor, feedback);
-        } else if (screen == Screen::Settings) {
+        } else if (navigation.current() == Screen::Settings) {
           draw_settings(renderer, game.world_clock().beat_rate_multiplier());
-        } else if (screen == Screen::Equipment) {
+        } else if (navigation.current() == Screen::Equipment) {
           displayed_items = matching_equipment(account, parties[selected], slot);
           page = std::min(page, displayed_items.empty() ? std::size_t{0} :
               (displayed_items.size() - 1) / inventory_page_size);
           draw_equipment(renderer, account, inspected, slot, displayed_items, page, feedback);
-        } else if (screen == Screen::Character)
+        } else if (navigation.current() == Screen::Character)
           draw_character(renderer, account, inspected);
         else
           draw_combat(renderer, account, selected, game.world_clock().elapsed_beats(),

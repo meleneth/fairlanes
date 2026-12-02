@@ -14,16 +14,18 @@ inline bool configure_canvas(SDL_Renderer* renderer) {
     safe.x = 0;
     safe.y = 0;
   }
-  const auto canvas = fit_canvas({static_cast<float>(safe.x), static_cast<float>(safe.y),
-                                  static_cast<float>(safe.w), static_cast<float>(safe.h)});
-  const float scale = canvas.w / static_cast<float>(width);
-  if (scale <= 0) return false;
+  const Rect safe_bounds{static_cast<float>(safe.x), static_cast<float>(safe.y),
+                         static_cast<float>(safe.w), static_cast<float>(safe.h)};
+  const auto canvas = portrait_canvas(safe_bounds);
+  const float scale_x = canvas.w / static_cast<float>(width);
+  const float scale_y = canvas.h / static_cast<float>(height);
+  if (scale_x <= 0 || scale_y <= 0) return false;
   // SDL stores viewport coordinates in render units, not output pixels.
   // Changing scale also rescales the existing viewport. Convert the fitted
   // pixel origin back to render units and keep the extent in logical units.
-  const SDL_Rect viewport{static_cast<int>(canvas.x / scale),
-                          static_cast<int>(canvas.y / scale), width, height};
-  return SDL_SetRenderScale(renderer, scale, scale) &&
+  const SDL_Rect viewport{static_cast<int>(canvas.x / scale_x),
+                          static_cast<int>(canvas.y / scale_y), width, height};
+  return SDL_SetRenderScale(renderer, scale_x, scale_y) &&
          SDL_SetRenderViewport(renderer, &viewport);
 }
 } // namespace fl::mobile

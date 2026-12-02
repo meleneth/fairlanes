@@ -92,3 +92,15 @@ TEST_CASE("Mobile skills and village routes isolate input") {
   REQUIRE_FALSE(hit_test(9, 97, 1, 1, Screen::Objectives, 1));
   REQUIRE(hit_test(9, 97, 1, 1, Screen::Recruitment, 1)->kind == ActionKind::ClaimRecruit);
 }
+
+TEST_CASE("Tall portrait compatibility canvas uses all safe pixels") {
+  const auto canvas = portrait_canvas({0, 24, 1080, 2300});
+  REQUIRE(canvas.y == 24);
+  REQUIRE(canvas.h == 2300);
+  REQUIRE(canvas.w == 1080);
+  const auto point = canvas_point(canvas, 540, 1174);
+  REQUIRE(point.has_value());
+  REQUIRE(point->x == 180);
+  REQUIRE(point->y == 320);
+  REQUIRE(portrait_canvas({0, 0, 1920, 1080}).w < 1920);
+}
