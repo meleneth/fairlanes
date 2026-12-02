@@ -8,6 +8,8 @@
 #include <cmath>
 #include "png_material.hpp"
 #include "battlefield_content.hpp"
+#include "battlefield_roster.hpp"
+#include <optional>
 #include "ground_png.hpp"
 #include "cloth_png.hpp"
 #include "metal_png.hpp"
@@ -35,9 +37,10 @@ class BattlefieldScene {
   SDL_GPUTexture* depth_{};
   int w_{}, h_{};
   std::string error_;
+  std::optional<BattlefieldRoster> roster_;
   static constexpr auto color_format = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM;
   static constexpr auto depth_format = SDL_GPU_TEXTUREFORMAT_D16_UNORM;
-  std::vector<Vertex> geometry() {
+  std::vector<Vertex> geometry(const BattlefieldRoster& roster) {
     std::array<std::vector<Vertex>,material_count> groups;
     const auto triangle = [&](Point a,Point b,Point c,Point tint,Material material,
                               std::array<float,2> uv_a,std::array<float,2> uv_b,std::array<float,2> uv_c) {
@@ -81,7 +84,7 @@ class BattlefieldScene {
         triangle(a,c,d,tint,m,{u,v},{un,vn},{u,vn});
       }
     };
-    for(const auto& part:battlefield_content::woodland_clearing) {
+    const auto emit_part=[&](const battlefield_content::Part& part) {
       const auto m=part.material;
       const auto& p=part.at;
       const auto& s=part.size;
@@ -95,7 +98,32 @@ class BattlefieldScene {
         quad({l,p[1],f},{r,p[1],f},{r,p[1],n},{l,p[1],n},part.tint,m,part.repeat); break;
       }
       }
-    }
+    };
+    for(const auto& part:battlefield_content::woodland_clearing) emit_part(part);
+    const auto place=[&](const auto& side,bool hostile) {
+      std::size_t slot=0;
+      const std::string_view prefix=hostile ? "slot_enemy_" : "slot_hero_";
+      for(const auto& anchor:battlefield_content::woodland_clearing) {
+        if(!anchor.id.starts_with(prefix)) continue;
+        if(slot>=side.size()) break;
+        const auto member=side[slot++];
+        if(member.entity==entt::null || !member.alive) continue;
+        for(auto part:battlefield_content::chibi) {
+          const float facing=hostile ? -1.0F : 1.0F;
+          part.at[0]=anchor.at[0]+part.at[0]*facing;
+          part.at[1]+=anchor.at[1]+anchor.size[1];
+          part.at[2]=anchor.at[2]+part.at[2]*facing;
+          if(hostile) {
+            if(part.id=="head" || part.id.ends_with("_arm")) part.tint={0.62F,0.88F,0.53F};
+            else if(part.id=="torso" || part.id=="helmet" || part.id=="shield" ||
+                    part.id.ends_with("_shoulder")) part.tint={0.86F,0.38F,0.25F};
+          }
+          emit_part(part);
+        }
+      }
+    };
+    place(roster.heroes,false);
+    place(roster.enemies,true);
     std::vector<Vertex> result;
     for(std::size_t i=0;i<groups.size();++i) {
       batches_[i]={static_cast<Uint32>(result.size()),static_cast<Uint32>(groups[i].size())};
@@ -160,9 +188,13 @@ class BattlefieldScene {
     sampler.address_mode_w=SDL_GPU_SAMPLERADDRESSMODE_REPEAT;
     sampler_=SDL_CreateGPUSampler(device_,&sampler);
     if (!sampler_) return fail("Material sampler");
-    const auto mesh=geometry();
+    return true;
+  }
+  bool upload_geometry(const BattlefieldRoster& roster) {
+    const auto mesh=geometry(roster);
     const auto bytes=static_cast<Uint32>(mesh.size()*sizeof(Vertex));
     SDL_GPUBufferCreateInfo bi{}; bi.usage=SDL_GPU_BUFFERUSAGE_VERTEX; bi.size=bytes;
+    if(vertices_) SDL_ReleaseGPUBuffer(device_,vertices_);
     vertices_=SDL_CreateGPUBuffer(device_,&bi);
     if (!vertices_) return fail("Vertex buffer");
     SDL_GPUTransferBufferCreateInfo ti{}; ti.usage=SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD; ti.size=bytes;
@@ -210,10 +242,14 @@ public:
     if (sampler_) SDL_ReleaseGPUSampler(device_,sampler_);
     for(auto* material:materials_) if (material) SDL_ReleaseGPUTexture(device_,material);
   }
-  bool draw(SDL_Renderer* renderer,Rect bounds) {
+  bool draw(SDL_Renderer* renderer,Rect bounds,const BattlefieldRoster& roster) {
     if (!error_.empty()) return false;
     if (!device_ && !initialize(renderer)) return false;
     if (bounds.w<1 || bounds.h<1) return false;
+    if (!roster_ || *roster_!=roster) {
+      if (!upload_geometry(roster)) return false;
+      roster_=roster;
+    }
     float sx=1,sy=1;
     SDL_GetRenderScale(renderer,&sx,&sy);
     const int w=std::clamp(static_cast<int>(bounds.w*sx),1,2048);

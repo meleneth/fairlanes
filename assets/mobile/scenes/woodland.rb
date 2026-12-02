@@ -30,19 +30,13 @@ scene :woodland_clearing do
   part :terrain, shape: :plane, at: [0,0,0], size: [14,1,14], material: :ground, repeat: 7
   [-1,1].each do |side|
     tint = side == -1 ? [0.4,0.64,0.95] : [0.95,0.43,0.29]
-    3.times do |column|
-      [2.4,4.5].each_with_index do |distance, rank|
+    [2.4,4.5].each_with_index do |distance, rank|
+      3.times do |column|
         part :"slot_#{side == -1 ? 'hero' : 'enemy'}_#{rank}_#{column}", shape: :box,
           at: [(column-1)*2.1,0.015,distance*side], size: [1.65,0.05,1.65], material: :metal, tint: tint
       end
     end
   end
-  instance :hero, of: :chibi, at: [0,0,-2.4]
-  red = [0.86,0.38,0.25]
-  green = [0.62,0.88,0.53]
-  instance :enemy, of: :chibi, at: [0,0,2.4], facing: -1,
-    overrides: {torso: red, helmet: red, left_shoulder: red, right_shoulder: red,
-      shield: red, head: green, left_arm: green, right_arm: green}
   [-5.5,5.5].each_with_index do |x, side|
     [-4,0,4].each_with_index do |z, row|
       instance :"tree_#{side}_#{row}", of: :oak, at: [x,0,z]

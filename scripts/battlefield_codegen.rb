@@ -44,7 +44,7 @@ class BattlefieldCompiler
              '#include <array>', '#include <string_view>', 'namespace fl::mobile::battlefield_content {',
              'enum class Shape { Box, Oval, Plane };', 'enum class Material { Ground, Cloth, Metal };',
              'struct Part { std::string_view id; Shape shape; std::array<float,3> at, size; Material material; std::array<float,3> tint; float repeat; };']
-    @scenes.each do |name, parts|
+    @models.merge(@scenes).each do |name, parts|
       lines << "inline constexpr std::array<Part, #{parts.size}> #{name}{{"
       parts.each do |id, (shape, at, size, material, tint, repeat)|
         lines << "  {\"#{id}\", Shape::#{shape.capitalize}, #{vec(at)}, #{vec(size)}, Material::#{material.capitalize}, #{vec(tint)}, #{number(repeat)}},"

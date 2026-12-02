@@ -279,8 +279,8 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe) {
                       game.world_clock().beat_rate_multiplier(), combat_layout);
         if (navigation.current() == Screen::Combat) {
           const auto region = combat_layout.log;
-          if (battlefield.draw(renderer, region))
-            label(renderer, region.x + 4, region.y + 4, "3D preview / tap for log");
+          if (battlefield.draw(renderer, region, battlefield_roster(account, selected)))
+            label(renderer, region.x + 4, region.y + 4, "Battlefield / tap for log");
           else if (!battlefield.error().empty())
             label(renderer, region.x + 4, region.y + 4, "3D unavailable / tap for log");
         }
