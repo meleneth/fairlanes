@@ -43,6 +43,8 @@ class BattlefieldScene {
   std::string error_;
   struct FloatingNumber { Point position; int amount; Color color; };
   std::vector<FloatingNumber> floating_numbers_;
+  struct FloatingLabel { Point position; Color color; };
+  std::vector<FloatingLabel> level_labels_;
   std::optional<BattlefieldRoster> roster_;
   std::optional<std::size_t> gallery_index_;
   float gallery_radius_{1.0F}, gallery_center_y_{}, gallery_angle_{};
@@ -52,6 +54,7 @@ class BattlefieldScene {
   std::vector<Vertex> geometry(const BattlefieldRoster& roster,std::optional<std::size_t> gallery_index,float angle) {
     std::array<std::vector<Vertex>,material_count> groups;
     floating_numbers_.clear();
+    level_labels_.clear();
     const auto triangle = [&](Point a,Point b,Point c,Point tint,Material material,
                               std::array<float,2> uv_a,std::array<float,2> uv_b,std::array<float,2> uv_c) {
       const Point ab{b[0]-a[0],b[1]-a[1],b[2]-a[2]}, ac{c[0]-a[0],c[1]-a[1],c[2]-a[2]};
@@ -232,6 +235,22 @@ class BattlefieldScene {
         const float phase=angle*2.1F+static_cast<float>(slot)*2.39996F+(hostile ? 1.17F : 0.0F);
         const float idle=visual.frozen ? 0.0F : 0.010F*(1.0F+std::sin(phase));
         const float recoil=visual.hit ? 0.24F : 0.0F;
+        if(visual.level_up) {
+          const float progress=*visual.level_up;
+          const float descent=1.0F-std::min(1.0F,progress*4.0F);
+          level_labels_.push_back({{anchor[0],anchor[1]+2.65F+descent*descent*0.85F,anchor[2]},
+            {1.0F,0.88F,0.32F}});
+          for(int i=0;i<16;++i) {
+            const float p=static_cast<float>(i)/16.0F;
+            const float a=p*6.2831853F+progress*14.0F;
+            const float rise=std::fmod(p+progress*2.0F,1.0F);
+            const float shimmer=0.035F+0.045F*std::abs(std::sin(a*3.0F));
+            const float x=anchor[0]+0.78F*std::cos(a);
+            const float z=anchor[2]+0.70F*std::sin(a);
+            box(x,anchor[1]+0.15F+rise*2.5F,z,shimmer,shimmer*1.8F,shimmer,
+              {1.0F,0.83F+0.17F*p,0.35F+0.65F*p},Material::Metal);
+          }
+        }
         if(member.alive) {
           const float time=static_cast<float>(roster.beat)*0.19F;
           for(int i=0;i<8;++i) {
@@ -531,6 +550,16 @@ public:
     if (!SDL_SubmitGPUCommandBuffer(commands)) return fail("Frame submit");
     const SDL_FRect dest{bounds.x,bounds.y,bounds.w,bounds.h};
     if(!SDL_RenderTexture(renderer,image_,nullptr,&dest)) return fail("Composite");
+    for(const auto& entry:level_labels_) {
+      const auto p=camera.project(entry.position);
+      constexpr std::string_view value="LEVEL UP!";
+      const float x=bounds.x+bounds.w*(0.5F+0.5F*p[0])-static_cast<float>(value.size())*theme::glyph_width*0.5F;
+      const float y=std::clamp(bounds.y+bounds.h*(0.5F-0.5F*p[1]),bounds.y,bounds.y+bounds.h-8.0F);
+      if(bounds.contains(x,y) && bounds.contains(x+static_cast<float>(value.size())*theme::glyph_width,y+8)) {
+        label(renderer,x+1,y+1,value,{0,0,0});
+        label(renderer,x,y,value,entry.color);
+      }
+    }
     for(const auto& number:floating_numbers_) {
       const auto p=camera.project(number.position);
       const float x=bounds.x+bounds.w*(0.5F+0.5F*p[0]);
