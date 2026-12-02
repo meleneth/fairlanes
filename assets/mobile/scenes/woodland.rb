@@ -350,6 +350,150 @@ monster_model :segfault_loader, of: :segfault_construct
 
 # Arena recipes: authored landmarks and fixed terrain, with separate formation metadata.
 # All coordinates are world units; props remain outside the central combat lanes.
+
+# Palette variants retain a shared body plan while adding distinctive markings.
+{
+  prairie_meerkat: [:mouse, [0.84,0.69,0.43]],
+  squirrel_brigand: [:hare, [0.72,0.38,0.18]],
+  moss_wolf: [:wolf, [0.32,0.70,0.27]],
+  dust_hare: [:hare, [0.85,0.72,0.46]],
+  rimefang_hare: [:hare, [0.62,0.89,1.0]],
+  miasma_toad: [:toad, [0.51,0.24,0.74]],
+  briar_hexling: [:barkling, [0.45,0.24,0.38]],
+  sludge_saint: [:slime, [0.67,0.42,0.81]],
+  powder_rat: [:mouse, [0.38,0.35,0.32]],
+  rifle_hare: [:hare, [0.38,0.48,0.29]],
+  trench_wolf: [:wolf, [0.39,0.42,0.34]],
+  grenadier_badger: [:badger, [0.45,0.49,0.31]],
+  holo_tarantula: [:tarantula, [0.28,0.88,0.95]],
+  cache_bat: [:bat, [0.25,0.72,0.83]],
+  blue_screen_wisp: [:wisp, [0.18,0.40,1.0]]
+}.each do |kind, (base, color)|
+  name = :"skin_#{kind}"
+  model name do
+    instance :skin, of: base
+    part :marking, shape: :oval, mesh: :focus, at: [0,0.92,0.05], size: [0.23,0.28,0.26], material: :metal, tint: color
+  end
+  monster_model kind, of: name
+end
+
+# Flying insects and birds: narrow or broad bodies, distinct wing palettes.
+{
+  mosquito_choir: [[0.17,0.22,0.60], [0.53,0.26,0.28], [0.77,0.85,0.72], true],
+  dragonfly_cutter: [[0.16,0.20,0.75], [0.21,0.68,0.57], [0.46,0.87,0.95], true],
+  carrion_dragonfly: [[0.23,0.25,0.72], [0.40,0.25,0.51], [0.76,0.49,0.72], true],
+  owlshade: [[0.40,0.55,0.32], [0.27,0.21,0.40], [0.44,0.36,0.58], false],
+  mine_canary_revenant: [[0.25,0.36,0.27], [0.72,0.83,0.36], [0.83,0.96,0.64], false],
+  smoke_crow: [[0.32,0.44,0.38], [0.18,0.20,0.23], [0.38,0.40,0.48], false]
+}.each do |kind,(body,color,wing,insect)|
+  model kind do
+    part :body, shape: :oval, mesh: :torso, at: [0,1.0,0], size: body, material: :cloth, tint: color
+    part :head, shape: :oval, mesh: :head, at: [0,1.22,body[2]*0.72], size: [0.24,0.25,0.25], material: :cloth, tint: color
+    [-1,1].each_with_index do |sign,i|
+      part :"wing_#{i}", shape: :oval, mesh: sign == -1 ? :wing_left : :wing_right, at: [sign*0.54,1.15,-0.1], size: [0.72,insect ? 0.24 : 0.55,0.15], material: :cloth, tint: wing
+      part :"eye_#{i}", shape: :oval, mesh: :eye, at: [sign*0.15,1.28,body[2]*0.72+0.20], size: [0.09,0.11,0.06], material: :metal, tint: [1,0.76,0.24]
+    end
+    part :beak, shape: :oval, mesh: :stinger, at: [0,1.12,body[2]*0.72+0.27], size: [0.09,insect ? 0.33 : 0.15,0.13], material: :metal, tint: [0.87,0.67,0.30]
+  end
+  monster_model kind, of: kind
+end
+
+# Upright beasts, imps and goblins have independent fur, equipment and claws.
+{
+  yeti: [[0.67,0.77,0.46], [0.78,0.86,0.91], [0.35,0.59,0.78]],
+  orbital_yeti: [[0.72,0.81,0.50], [0.35,0.46,0.65], [0.40,0.94,1]],
+  stormtick_imp: [[0.35,0.48,0.30], [0.60,0.30,0.78], [1,0.83,0.21]],
+  fork_bomb_imp: [[0.40,0.50,0.33], [0.24,0.35,0.45], [1,0.27,0.64]],
+  pickaxe_goblin: [[0.42,0.52,0.34], [0.43,0.65,0.25], [0.75,0.78,0.84]],
+  visitor_herald: [[0.65,0.82,0.46], [0.22,0.19,0.36], [0.94,0.72,0.31]]
+}.each do |kind,(body,color,accent)|
+  model kind do
+    part :body, shape: :oval, mesh: :torso, at: [0,0.87,0], size: body, material: :cloth, tint: color
+    part :head, shape: :oval, mesh: :head, at: [0,1.58,0.08], size: [body[0]*0.75,0.36,0.34], material: :cloth, tint: color
+    [-1,1].each_with_index do |sign,i|
+      part :"arm_#{i}", shape: :oval, mesh: :arm, at: [sign*(body[0]+0.14),0.86,0], size: [0.23,0.52,0.24], material: :cloth, tint: color
+      part :"fist_#{i}", shape: :oval, mesh: :rock_fist, at: [sign*(body[0]+0.17),0.37,0.12], size: [0.23,0.24,0.24], material: :metal, tint: accent
+      part :"foot_#{i}", shape: :oval, mesh: :boot, at: [sign*0.28,0.17,0.08], size: [0.24,0.22,0.30], material: :cloth, tint: color
+      part :"eye_#{i}", shape: :oval, mesh: :eye, at: [sign*0.17,1.64,0.39], size: [0.08,0.10,0.05], material: :metal, tint: accent
+      part :"horn_#{i}", shape: :oval, mesh: :horn, at: [sign*0.24,1.94,0.06], size: [0.15,0.27,0.13], material: :metal, tint: accent
+    end
+    part :chest_core, shape: :oval, mesh: :focus, at: [0,0.96,body[2]], size: [0.19,0.25,0.10], material: :metal, tint: accent
+    if kind == :pickaxe_goblin
+      part :pick_handle, shape: :oval, mesh: :staff, at: [0.75,0.95,0.12], size: [0.10,0.82,0.10], material: :cloth, tint: [0.64,0.43,0.23]
+      part :pick_head, shape: :oval, mesh: :axe_head, at: [0.75,1.65,0.12], size: [0.42,0.20,0.14], material: :metal, tint: accent
+    end
+  end
+  monster_model kind, of: kind
+end
+
+# Serpentine and aquatic kit with a curved chain of individually named segments.
+{
+  berg_wyrm: [[0.48,0.79,1], 0.30],
+  packet_snake: [[0.25,0.92,0.72], 0.23],
+  bilge_eel: [[0.35,0.48,0.28], 0.23],
+  swordfish_duelist: [[0.43,0.69,0.90], 0.29],
+  narwhal_gunner: [[0.63,0.76,0.86], 0.38]
+}.each do |kind,(color,radius)|
+  model kind do
+    7.times do |i|
+      scale = 1.0-i*0.075
+      part :"segment_#{i}", shape: :oval, mesh: :torso, at: [0.25*Math.sin(i*0.8),0.64+0.18*Math.sin(i*0.7),0.48-i*0.23], size: [radius*scale,radius*scale,0.25], material: :metal, tint: color
+    end
+    part :head, shape: :oval, mesh: :head, at: [0,0.88,0.68], size: [radius*1.15,radius,0.32], material: :cloth, tint: color
+    [-1,1].each_with_index do |sign,i|
+      part :"eye_#{i}", shape: :oval, mesh: :eye, at: [sign*radius*0.7,0.97,0.93], size: [0.07,0.09,0.06], material: :metal, tint: [1,0.63,0.22]
+      part :"fin_#{i}", shape: :oval, mesh: sign == -1 ? :wing_left : :wing_right, at: [sign*0.39,0.63,0.06], size: [0.36,0.23,0.12], material: :cloth, tint: color
+    end
+    part :snout, shape: :oval, mesh: :horn, at: [0,0.88,1.06], size: [0.10,0.12,kind == :swordfish_duelist || kind == :narwhal_gunner ? 0.58 : 0.19], material: :metal, tint: [0.88,0.92,1]
+  end
+  monster_model kind, of: kind
+end
+
+{
+  deck_kraken: [0.49,0.28,0.61],
+  null_kraken: [0.29,0.15,0.60]
+}.each do |kind,color|
+  model kind do
+    part :mantle, shape: :oval, mesh: :head, at: [0,1.0,0], size: [0.55,0.64,0.52], material: :cloth, tint: color
+    8.times do |i|
+      a = i*Math::PI/4
+      3.times do |j|
+        radius = 0.35+j*0.25
+        part :"tentacle_#{i}_#{j}", shape: :oval, mesh: :arm, at: [Math.cos(a)*radius,0.58-j*0.17,Math.sin(a)*radius], size: [0.20-j*0.035,0.22,0.20-j*0.035], material: :cloth, tint: color
+      end
+    end
+    [-1,1].each_with_index do |sign,i|
+      part :"eye_#{i}", shape: :oval, mesh: :eye, at: [sign*0.22,1.12,0.47], size: [0.13,0.16,0.06], material: :metal, tint: [0.95,0.58,1]
+    end
+  end
+  monster_model kind, of: kind
+end
+
+model :drill_beetle do
+  instance :shell, of: :scorpion, omit: %i[tail_segment_0 tail_segment_1 tail_segment_2 tail_segment_3 stinger]
+  part :drill, shape: :oval, mesh: :horn, at: [0,0.55,0.90], size: [0.25,0.20,0.47], material: :metal, tint: [0.75,0.81,0.89]
+end
+monster_model :drill_beetle, of: :drill_beetle
+
+model :neon_orchid do
+  part :stem, shape: :oval, mesh: :arm, at: [0,0.65,0], size: [0.15,0.65,0.15], material: :cloth, tint: [0.23,0.73,0.48]
+  6.times do |i|
+    a = i*Math::PI/3
+    part :"petal_#{i}", shape: :oval, at: [0.43*Math.cos(a),1.38+0.43*Math.sin(a),0], size: [0.31,0.31,0.16], material: :metal, tint: [0.85,0.24,0.82]
+  end
+  part :core, shape: :oval, mesh: :focus, at: [0,1.38,0.20], size: [0.26,0.26,0.24], material: :metal, tint: [0.43,1,0.65]
+end
+monster_model :neon_orchid, of: :neon_orchid
+
+model :starfire_anomaly do
+  part :core, shape: :oval, mesh: :focus, at: [0,1.12,0], size: [0.43,0.43,0.43], material: :metal, tint: [1,0.72,0.30]
+  12.times do |i|
+    a = i*Math::PI/6
+    part :"satellite_#{i}", shape: :oval, mesh: :focus, at: [0.77*Math.cos(a),1.12+0.64*Math.sin(a),0.25*Math.sin(a*2)], size: [0.12,0.17,0.12], material: :metal, tint: i.even? ? [1,0.34,0.17] : [0.42,0.65,1]
+  end
+end
+monster_model :starfire_anomaly, of: :starfire_anomaly
+
 model :monolith do
   part :base, shape: :box, at: [0,0,0], size: [1.4,0.35,1.4], material: :metal, tint: [0.48,0.47,0.44]
   part :pillar, shape: :box, at: [0,0.35,0], size: [0.85,2.2,0.85], material: :metal, tint: [0.65,0.62,0.55]
