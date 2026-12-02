@@ -12,7 +12,7 @@ TEST_CASE("HPBarColorOverride shim: safe_add_hp_bar_color ignores invalid entity
           "[ecs][components][hp_bar_color_override]") {
   entt::registry reg;
 
-  safe_add_hp_bar_color(reg, entt::null, ftxui::Color::Red);
+  safe_add_hp_bar_color(reg, entt::null, (fl::presentation::RgbColor{255, 0, 0}));
 
   REQUIRE_FALSE(reg.any_of<StatusTint>(entt::null));
 }
@@ -22,11 +22,11 @@ TEST_CASE("HPBarColorOverride shim: safe_add_hp_bar_color adds status tint",
   entt::registry reg;
   const auto entity = reg.create();
 
-  safe_add_hp_bar_color(reg, entity, ftxui::Color::Red);
-  safe_add_hp_bar_color(reg, entity, ftxui::Color::Yellow);
+  safe_add_hp_bar_color(reg, entity, (fl::presentation::RgbColor{255, 0, 0}));
+  safe_add_hp_bar_color(reg, entity, (fl::presentation::RgbColor{255, 255, 0}));
 
   REQUIRE(reg.any_of<StatusTint>(entity));
-  REQUIRE(reg.get<StatusTint>(entity).hp_bar_color == ftxui::Color::Yellow);
+  REQUIRE(reg.get<StatusTint>(entity).hp_bar_color == (fl::presentation::RgbColor{255, 255, 0}));
 }
 
 TEST_CASE("HPBarColorOverride shim: resolver emits final HP bar color",
@@ -34,11 +34,11 @@ TEST_CASE("HPBarColorOverride shim: resolver emits final HP bar color",
   entt::registry reg;
   const auto entity = reg.create();
 
-  safe_add_hp_bar_color(reg, entity, ftxui::Color::Red);
+  safe_add_hp_bar_color(reg, entity, (fl::presentation::RgbColor{255, 0, 0}));
   fl::ecs::systems::VisualResolver::resolve(reg, seerin::uWu{0});
 
   REQUIRE(reg.any_of<HPBarColorOverride>(entity));
-  REQUIRE(reg.get<HPBarColorOverride>(entity).color == ftxui::Color::Red);
+  REQUIRE(reg.get<HPBarColorOverride>(entity).color == (fl::presentation::RgbColor{255, 0, 0}));
 }
 
 TEST_CASE("HPBarColorOverride shim: safe_clear_hp_bar_color removes status tint",
@@ -47,7 +47,7 @@ TEST_CASE("HPBarColorOverride shim: safe_clear_hp_bar_color removes status tint"
   const auto entity = reg.create();
 
   safe_clear_hp_bar_color(reg, entity);
-  safe_add_hp_bar_color(reg, entity, ftxui::Color::Red);
+  safe_add_hp_bar_color(reg, entity, (fl::presentation::RgbColor{255, 0, 0}));
   safe_clear_hp_bar_color(reg, entity);
   safe_clear_hp_bar_color(reg, entity);
 

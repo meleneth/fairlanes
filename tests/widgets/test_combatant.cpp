@@ -323,7 +323,7 @@ TEST_CASE("Combatant can render multiple decals without changing dimensions",
           std::chrono::milliseconds{1000}, fl::widgets::effects::DecalAnimationKind::Shock});
 
   fl::widgets::effects::DecalConfig config;
-  config.color = ftxui::Color::Red;
+  config.color = fl::presentation::RgbColor{255, 0, 0};
   config.hitpoints = 12;
   fl::ecs::components::add_combatant_decal(
       party_ctx.reg(), entity,

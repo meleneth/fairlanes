@@ -1,3 +1,5 @@
+#include "fl/widgets/ftxui_color.hpp"
+#include "fl/presentation/palette.hpp"
 #include "fl/widgets/effects/decal.hpp"
 
 #include "fl/widgets/effects/archetype_decal.hpp"
@@ -31,7 +33,7 @@ std::shared_ptr<const DecalAnimation> make_decal_animation(DecalAnimationKind ki
   case DecalAnimationKind::Starfire: return std::make_shared<Starfire>(width, height, config);
   case DecalAnimationKind::HitpointNumber:
     return std::make_shared<HitpointNumber>(
-        width, height, config.color.value_or(ftxui::Color::White), config.hitpoints, config);
+        width, height, fl::widgets::terminal_color(config.color.value_or(fl::presentation::RgbColor{255, 255, 255})), config.hitpoints, config);
   case DecalAnimationKind::Impact:
   case DecalAnimationKind::Slash:
   case DecalAnimationKind::Bite:

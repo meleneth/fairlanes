@@ -5,6 +5,7 @@
 #include <string_view>
 
 #include "fl/lospec500.hpp"
+#include "fl/presentation/palette.hpp"
 #include "fl/widgets/effects/archetype_decal.hpp"
 #include "fl/widgets/effects/decal.hpp"
 #include "fl/widgets/effects/starfire.hpp"
@@ -405,7 +406,7 @@ TEST_CASE("Decal animation render is scrubbable for an existing object",
 
 TEST_CASE("Hitpoint number decal drops a colored value", "[widgets][effects][decal][hitpoints]") {
   fl::widgets::effects::DecalConfig config;
-  config.color = fl::lospec500::color_at(15);
+  config.color = fl::presentation::color_at(15);
   config.hitpoints = 42;
 
   const auto animation = fl::widgets::effects::make_decal_animation(

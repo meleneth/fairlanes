@@ -1,3 +1,5 @@
+#include "fl/widgets/ftxui_color.hpp"
+#include "fl/presentation/palette.hpp"
 #include "fl/widgets/effects/archetype_decal.hpp"
 
 #include "fl/widgets/effects/decal_helpers.hpp"
@@ -265,8 +267,8 @@ void render_burst(Frame& frame, float t) {
 void render_beam(Frame& frame, float t, DecalConfig const& config) {
   const int y = frame.height / 2;
   const auto span = beam_span_for_progress(frame.width, t);
-  const auto core = config.color.value_or(palette(41));
-  const auto glow = config.color.value_or(palette(30));
+  const auto core = fl::widgets::terminal_color(config.color.value_or(fl::presentation::color_at(41)));
+  const auto glow = fl::widgets::terminal_color(config.color.value_or(fl::presentation::color_at(30)));
   const char glyph = config.glyph.value_or('=');
 
   for (int x = span.start; x <= span.end; ++x) {
@@ -295,7 +297,7 @@ void render_heal(Frame& frame, float t) {
 }
 
 void render_cleanse(Frame& frame, float t, DecalConfig const& config) {
-  const auto blue = config.color.value_or(palette(27));
+  const auto blue = fl::widgets::terminal_color(config.color.value_or(fl::presentation::color_at(27)));
   const auto white = palette(41);
   const char beam_glyph = config.glyph.value_or('|');
   const auto span = beam_span_for_progress(frame.width, t);

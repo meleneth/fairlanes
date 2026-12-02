@@ -3,19 +3,17 @@
 #include <chrono>
 
 #include <entt/entity/registry.hpp>
-#include <ftxui/screen/color.hpp>
+#include "fl/presentation/rgb_color.hpp"
 
 #include "fl/ecs/components/stats.hpp"
 #include "fl/ecs/components/visual_effects.hpp"
 #include "fl/ecs/systems/visual_resolver.hpp"
-#include "fl/lospec500.hpp"
+#include "fl/presentation/palette.hpp"
 #include "sr/uWu.hpp"
 
 namespace {
 
-std::string print(ftxui::Color color) {
-  return color.Print(false);
-}
+
 
 } // namespace
 
@@ -24,7 +22,7 @@ TEST_CASE("VisualResolver expires transient visual effects", "[ecs][systems][vis
   const auto entity = reg.create();
 
   reg.emplace<fl::ecs::components::DamageFlash>(
-      entity, fl::ecs::components::DamageFlash{ftxui::Color::Red, seerin::uWu{10}});
+      entity, fl::ecs::components::DamageFlash{(fl::presentation::RgbColor{255, 0, 0}), seerin::uWu{10}});
 
   fl::ecs::systems::VisualResolver::resolve(reg, seerin::uWu{9});
   REQUIRE(reg.any_of<fl::ecs::components::DamageFlash>(entity));
@@ -57,17 +55,17 @@ TEST_CASE("VisualResolver gives dead visuals precedence over effects", "[ecs][sy
   auto& stats = reg.emplace<fl::ecs::components::Stats>(entity);
   stats.hp_ = 0;
   reg.emplace<fl::ecs::components::DamageFlash>(
-      entity, fl::ecs::components::DamageFlash{ftxui::Color::Red, seerin::uWu{100}});
+      entity, fl::ecs::components::DamageFlash{(fl::presentation::RgbColor{255, 0, 0}), seerin::uWu{100}});
   reg.emplace<fl::ecs::components::StatusTint>(
-      entity, fl::ecs::components::StatusTint{ftxui::Color::Green, ftxui::Color::Yellow,
-                                              ftxui::Color::Blue});
+      entity, fl::ecs::components::StatusTint{(fl::presentation::RgbColor{0, 255, 0}), (fl::presentation::RgbColor{255, 255, 0}),
+                                              (fl::presentation::RgbColor{0, 0, 255})});
   reg.emplace<fl::ecs::components::ResolvedBackgroundColorOverride>(
-      entity, fl::ecs::components::ResolvedBackgroundColorOverride{ftxui::Color::Blue});
+      entity, fl::ecs::components::ResolvedBackgroundColorOverride{(fl::presentation::RgbColor{0, 0, 255})});
 
   fl::ecs::systems::VisualResolver::resolve(reg, seerin::uWu{1});
 
-  REQUIRE(print(reg.get<fl::ecs::components::ResolvedColorOverride>(entity).color) ==
-          print(fl::lospec500::color_at(6)));
+  REQUIRE(reg.get<fl::ecs::components::ResolvedColorOverride>(entity).color ==
+          fl::presentation::color_at(6));
   REQUIRE_FALSE(reg.any_of<fl::ecs::components::ResolvedHPBarColorOverride>(entity));
   REQUIRE_FALSE(reg.any_of<fl::ecs::components::ResolvedBackgroundColorOverride>(entity));
 }
@@ -78,34 +76,34 @@ TEST_CASE("VisualResolver resolves overlapping effects deterministically",
   const auto entity = reg.create();
 
   reg.emplace<fl::ecs::components::BaseVisual>(entity,
-                                               fl::ecs::components::BaseVisual{ftxui::Color::Blue});
+                                               fl::ecs::components::BaseVisual{(fl::presentation::RgbColor{0, 0, 255})});
   reg.emplace<fl::ecs::components::StatusTint>(
-      entity, fl::ecs::components::StatusTint{ftxui::Color::Green, ftxui::Color::Yellow});
+      entity, fl::ecs::components::StatusTint{(fl::presentation::RgbColor{0, 255, 0}), (fl::presentation::RgbColor{255, 255, 0})});
   reg.emplace<fl::ecs::components::ActiveGlow>(
-      entity, fl::ecs::components::ActiveGlow{ftxui::Color::Cyan, seerin::uWu{100}});
+      entity, fl::ecs::components::ActiveGlow{(fl::presentation::RgbColor{0, 255, 255}), seerin::uWu{100}});
   reg.emplace<fl::ecs::components::DamageFlash>(
-      entity, fl::ecs::components::DamageFlash{ftxui::Color::Red, seerin::uWu{100}});
+      entity, fl::ecs::components::DamageFlash{(fl::presentation::RgbColor{255, 0, 0}), seerin::uWu{100}});
 
   fl::ecs::systems::VisualResolver::resolve(reg, seerin::uWu{1});
 
-  REQUIRE(reg.get<fl::ecs::components::ResolvedColorOverride>(entity).color == ftxui::Color::Red);
+  REQUIRE(reg.get<fl::ecs::components::ResolvedColorOverride>(entity).color == (fl::presentation::RgbColor{255, 0, 0}));
   REQUIRE(reg.get<fl::ecs::components::ResolvedHPBarColorOverride>(entity).color ==
-          ftxui::Color::Yellow);
+          (fl::presentation::RgbColor{255, 255, 0}));
 
-  reg.get<fl::ecs::components::StatusTint>(entity).background_color = ftxui::Color::BlueLight;
+  reg.get<fl::ecs::components::StatusTint>(entity).background_color = (fl::presentation::RgbColor{85, 85, 255});
   fl::ecs::systems::VisualResolver::resolve(reg, seerin::uWu{1});
   REQUIRE(reg.get<fl::ecs::components::ResolvedBackgroundColorOverride>(entity).color ==
-          ftxui::Color::BlueLight);
+          (fl::presentation::RgbColor{85, 85, 255}));
 
   reg.remove<fl::ecs::components::DamageFlash>(entity);
   fl::ecs::systems::VisualResolver::resolve(reg, seerin::uWu{2});
-  REQUIRE(reg.get<fl::ecs::components::ResolvedColorOverride>(entity).color == ftxui::Color::Cyan);
+  REQUIRE(reg.get<fl::ecs::components::ResolvedColorOverride>(entity).color == (fl::presentation::RgbColor{0, 255, 255}));
 
   reg.remove<fl::ecs::components::ActiveGlow>(entity);
   fl::ecs::systems::VisualResolver::resolve(reg, seerin::uWu{3});
-  REQUIRE(reg.get<fl::ecs::components::ResolvedColorOverride>(entity).color == ftxui::Color::Green);
+  REQUIRE(reg.get<fl::ecs::components::ResolvedColorOverride>(entity).color == (fl::presentation::RgbColor{0, 255, 0}));
 
   reg.remove<fl::ecs::components::StatusTint>(entity);
   fl::ecs::systems::VisualResolver::resolve(reg, seerin::uWu{4});
-  REQUIRE(reg.get<fl::ecs::components::ResolvedColorOverride>(entity).color == ftxui::Color::Blue);
+  REQUIRE(reg.get<fl::ecs::components::ResolvedColorOverride>(entity).color == (fl::presentation::RgbColor{0, 0, 255}));
 }

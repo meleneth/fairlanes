@@ -1,3 +1,5 @@
+#include "fl/widgets/ftxui_color.hpp"
+#include "fl/presentation/palette.hpp"
 #include "combatant.hpp"
 
 #include "fill_bar.hpp"
@@ -447,7 +449,7 @@ std::vector<DebuffLabel> debuff_rows_for(entt::registry& reg, entt::entity entit
   for (const auto& visual : visuals) {
     if (!visual.label.empty()) {
       debuffs.push_back(
-          DebuffLabel{visual.label, visual.color.value_or(fl::lospec500::color_at(32))});
+          DebuffLabel{visual.label, fl::widgets::terminal_color(visual.color.value_or(fl::presentation::color_at(32)))});
     }
   }
   return debuffs;
@@ -513,7 +515,7 @@ ftxui::Element Combatant::Render() {
                        std::to_string(stats.hp_) + "/" + std::to_string(max_hp));
   if (auto* hp_color = reg.try_get<HPBarColorOverride>(entity);
       hp_color != nullptr && stats.is_alive()) {
-    hp_line = hp_line | ftxui::color(hp_color->color);
+    hp_line = hp_line | ftxui::color(fl::widgets::terminal_color(hp_color->color));
   }
 
   // Build the uWu (ATB charge) bar if requested
@@ -564,11 +566,11 @@ ftxui::Element Combatant::Render() {
   }
 
   if (auto* co = reg.try_get<ResolvedColorOverride>(entity)) {
-    border = border | ftxui::color(co->color);
+    border = border | ftxui::color(fl::widgets::terminal_color(co->color));
   }
 
   if (auto* bg = reg.try_get<ResolvedBackgroundColorOverride>(entity)) {
-    border = border | ftxui::bgcolor(bg->color);
+    border = border | ftxui::bgcolor(fl::widgets::terminal_color(bg->color));
   }
 
   if (active_) {

@@ -12,7 +12,7 @@ TEST_CASE("ColorOverride shim: safe_add_color ignores invalid entity",
           "[ecs][components][color_override]") {
   entt::registry reg;
 
-  safe_add_color(reg, entt::null, ftxui::Color::Red);
+  safe_add_color(reg, entt::null, (fl::presentation::RgbColor{255, 0, 0}));
 
   REQUIRE_FALSE(reg.any_of<DamageFlash>(entt::null));
 }
@@ -31,10 +31,10 @@ TEST_CASE("ColorOverride shim: safe_add_color records DamageFlash",
   entt::registry reg;
   const entt::entity e = reg.create();
 
-  safe_add_color(reg, e, ftxui::Color::Red);
+  safe_add_color(reg, e, (fl::presentation::RgbColor{255, 0, 0}));
 
   REQUIRE(reg.any_of<DamageFlash>(e));
-  REQUIRE(reg.get<DamageFlash>(e).color == ftxui::Color::Red);
+  REQUIRE(reg.get<DamageFlash>(e).color == (fl::presentation::RgbColor{255, 0, 0}));
   REQUIRE_FALSE(reg.any_of<ColorOverride>(e));
 }
 
@@ -43,11 +43,11 @@ TEST_CASE("ColorOverride shim: safe_add_color replaces DamageFlash",
   entt::registry reg;
   const entt::entity e = reg.create();
 
-  safe_add_color(reg, e, ftxui::Color::Red);
-  safe_add_color(reg, e, ftxui::Color::Yellow);
+  safe_add_color(reg, e, (fl::presentation::RgbColor{255, 0, 0}));
+  safe_add_color(reg, e, (fl::presentation::RgbColor{255, 255, 0}));
 
   REQUIRE(reg.any_of<DamageFlash>(e));
-  REQUIRE(reg.get<DamageFlash>(e).color == ftxui::Color::Yellow);
+  REQUIRE(reg.get<DamageFlash>(e).color == (fl::presentation::RgbColor{255, 255, 0}));
 }
 
 TEST_CASE("ColorOverride shim: safe_clear_color removes DamageFlash",
@@ -55,7 +55,7 @@ TEST_CASE("ColorOverride shim: safe_clear_color removes DamageFlash",
   entt::registry reg;
   const entt::entity e = reg.create();
 
-  safe_add_color(reg, e, ftxui::Color::Red);
+  safe_add_color(reg, e, (fl::presentation::RgbColor{255, 0, 0}));
   REQUIRE(reg.any_of<DamageFlash>(e));
 
   safe_clear_color(reg, e);
@@ -71,7 +71,7 @@ TEST_CASE("ColorOverride shim: safe_clear_color is idempotent",
   safe_clear_color(reg, e);
   REQUIRE_FALSE(reg.any_of<DamageFlash>(e));
 
-  safe_add_color(reg, e, ftxui::Color::Red);
+  safe_add_color(reg, e, (fl::presentation::RgbColor{255, 0, 0}));
   safe_clear_color(reg, e);
   safe_clear_color(reg, e);
 
