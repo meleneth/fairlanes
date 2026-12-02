@@ -472,6 +472,48 @@ class BattlefieldScene {
     };
     place(roster.heroes,false);
     place(roster.enemies,true);
+    // A party-level pedestal occupies the open central lane, independent of
+    // the monster that dropped the item or the lifetime of its encounter.
+    for(std::size_t i=0;i<roster.loot.size();++i) {
+      const auto& loot=roster.loot[i];
+      using T=fl::loot::Tier;
+      constexpr std::array<Point,7> colors{{{0.62F,0.65F,0.69F},{0.85F,0.88F,0.93F},
+        {0.36F,1,0.48F},{0.32F,0.70F,1},{0.78F,0.38F,1},{1,0.74F,0.20F},{1,0.30F,0.48F}}};
+      const Point tint=loot.unique ? Point{1,0.83F,0.30F} : colors[static_cast<std::size_t>(loot.tier)];
+      const float p=loot.progress;
+      const float fade=std::min(1.0F,(1-p)*5.0F);
+      const float x=(static_cast<float>(i)-0.5F*static_cast<float>(roster.loot.size()-1))*1.9F;
+      const bool rare=loot.unique || loot.tier>=T::fine;
+      const float lift=0.45F+0.38F*std::sin(p*3.14159265F);
+      constexpr float tau=6.2831853F;
+      const int sparks=rare ? 24 : 10;
+      for(int j=0;j<sparks;++j) {
+        const float u=static_cast<float>(j)/static_cast<float>(sparks);
+        const float a=tau*u+p*9.0F;
+        const float rise=std::fmod(u+p*1.8F,1.0F);
+        const float radius=(0.40F+0.28F*rise)*(rare ? 1.3F : 0.8F);
+        const float size=(0.045F+0.035F*std::abs(std::sin(a*3)))*fade;
+        box(x+radius*std::cos(a),0.14F+rise*(rare ? 2.7F : 1.4F),radius*std::sin(a),
+          size,size*2.2F,size,tint,Material::Metal);
+      }
+      // Faceted floating drop marker and a tier-colored segmented beam.
+      const Point top{x,lift+0.42F,0}, bottom{x,lift-0.30F,0};
+      const float radius=0.24F*fade;
+      for(int j=0;j<4;++j) {
+        const float a=tau*static_cast<float>(j)/4.0F+p*7.0F;
+        const float b=a+tau/4;
+        const Point first{x+radius*std::cos(a),lift,radius*std::sin(a)};
+        const Point next{x+radius*std::cos(b),lift,radius*std::sin(b)};
+        triangle(first,next,top,tint,Material::Metal,{0,0},{1,0},{0.5F,1});
+        triangle(next,first,bottom,tint,Material::Metal,{0,0},{1,0},{0.5F,1});
+      }
+      if(rare) {
+        for(int j=0;j<7;++j) {
+          const float u=static_cast<float>(j)/7.0F;
+          box(x,0.12F+u*2.6F,0,0.10F*fade,0.24F,0.10F*fade,tint,Material::Metal);
+        }
+      }
+    }
     }
     std::vector<Vertex> result;
     for(std::size_t i=0;i<groups.size();++i) {
@@ -651,6 +693,24 @@ public:
     if (!SDL_SubmitGPUCommandBuffer(commands)) return fail("Frame submit");
     const SDL_FRect dest{bounds.x,bounds.y,bounds.w,bounds.h};
     if(!SDL_RenderTexture(renderer,image_,nullptr,&dest)) return fail("Composite");
+    if(!gallery_index) {
+      float y=bounds.y+8.0F;
+      for(auto it=roster.loot.rbegin();it!=roster.loot.rend();++it) {
+        using T=fl::loot::Tier;
+        constexpr std::array<Color,7> colors{{{160,166,176},{220,226,237},{92,255,122},
+          {82,179,255},{199,97,255},{255,189,51},{255,77,122}}};
+        const Color tint=it->unique ? Color{255,212,77} : colors[static_cast<std::size_t>(it->tier)];
+        const auto value=std::string(it->unique ? "UNIQUE! " : "LOOT! ")+it->name;
+        const auto max_chars=static_cast<std::size_t>(std::max(0.0F,(bounds.w-8.0F)/theme::glyph_width));
+        const auto shown=value.substr(0,max_chars);
+        const float x=bounds.x+(bounds.w-static_cast<float>(shown.size())*theme::glyph_width)*0.5F;
+        if(bounds.contains(x,y) && bounds.contains(x+static_cast<float>(shown.size())*theme::glyph_width,y+8)) {
+          label(renderer,x+1,y+1,shown,{0,0,0});
+          label(renderer,x,y,shown,tint);
+        }
+        y+=11.0F;
+      }
+    }
     for(const auto& entry:level_labels_) {
       const auto p=camera.project(entry.position);
       const std::string_view value=entry.text;

@@ -94,9 +94,17 @@ struct BattlefieldOccupant {
   fl::presentation::CombatPose pose{};
   bool operator==(const BattlefieldOccupant&) const = default;
 };
+struct BattlefieldLoot {
+  std::string name;
+  fl::loot::Tier tier{};
+  bool unique{};
+  float progress{};
+  bool operator==(const BattlefieldLoot&) const = default;
+};
 struct BattlefieldRoster {
   std::array<BattlefieldOccupant,battlefield_capacity> heroes{}, enemies{};
   std::uint64_t beat{};
+  std::vector<BattlefieldLoot> loot;
   std::string_view arena_id{fl::primitives::arena_ids[0][0]};
   bool operator==(const BattlefieldRoster&) const = default;
 };
@@ -106,6 +114,12 @@ inline BattlefieldRoster battlefield_roster(const fl::context::AccountCtx& accou
   if(selected>=parties.size()) return result;
   const auto& party=parties[selected];
   const auto now=fl::ecs::components::decal_time(account.reg());
+  if(const auto* recent=account.reg().try_get<fl::ecs::components::LootCelebrations>(party.party_id())) {
+    for(const auto& entry:recent->entries) {
+      const float progress=entry.progress(now);
+      if(progress<1.0F) result.loot.push_back({entry.name,entry.tier,entry.unique,progress});
+    }
+  }
   const auto* timeline=account.reg().ctx().find<fl::presentation::CombatAnimationTimeline>();
   if(timeline) result.beat=timeline->beat();
   const auto occupant=[&](entt::entity entity) {

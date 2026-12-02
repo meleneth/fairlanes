@@ -4,6 +4,8 @@
 #include <chrono>
 #include <memory>
 #include <optional>
+#include <string>
+#include "fl/loot/tier.hpp"
 #include <utility>
 #include <vector>
 
@@ -49,6 +51,23 @@ struct LevelUpSparkle {
     constexpr auto ticks = duration_seconds * seerin::UWU_PER_BEAT.v * seerin::BEATS_PER_SEC;
     return std::clamp(static_cast<float>(now.v-started.v)/static_cast<float>(ticks),0.0F,1.0F);
   }
+};
+
+// Party-scoped so a drop remains visible after its source is destroyed.
+struct LootCelebration {
+  seerin::uWu started{};
+  std::string name;
+  fl::loot::Tier tier{};
+  bool unique{};
+  static constexpr int duration_seconds=4;
+  [[nodiscard]] float progress(seerin::uWu now) const noexcept {
+    constexpr auto ticks=duration_seconds*seerin::UWU_PER_BEAT.v*seerin::BEATS_PER_SEC;
+    return std::clamp(static_cast<float>(now.v-started.v)/static_cast<float>(ticks),0.0F,1.0F);
+  }
+};
+struct LootCelebrations {
+  static constexpr std::size_t capacity=4;
+  std::vector<LootCelebration> entries;
 };
 
 struct DecalEffect {

@@ -2,6 +2,7 @@
 
 
 #include "fl/ecs/components/equipment.hpp"
+#include "fl/ecs/components/visual_effects.hpp"
 #include "fl/generated/gear_content.hpp"
 #include "fl/economy/material.hpp"
 #include "fl/generated/production_content.hpp"
@@ -21,7 +22,14 @@ bool grant_builder(fl::context::PartyCtx& ctx, const fl::loot::EquipmentBuilder&
   const auto item = builder.create(ctx.reg());
   const auto& equipment = ctx.reg().get<fl::ecs::components::Equipment>(item);
   ctx.log().append_markup("[ok](Loot found: )" + fl::presentation::equipment_log_markup(equipment));
+  using namespace fl::ecs::components;
+  const LootCelebration celebration{decal_time(ctx.reg()),std::string(equipment.name()),
+    equipment.tier(),equipment.is_unique()};
   party.add_item(item);
+  auto& recent=ctx.reg().get_or_emplace<LootCelebrations>(ctx.self()).entries;
+  std::erase_if(recent,[&](const auto& entry) { return entry.progress(celebration.started)>=1.0F; });
+  if(recent.size()>=LootCelebrations::capacity) recent.erase(recent.begin());
+  recent.push_back(celebration);
   return true;
 }
 } // namespace
