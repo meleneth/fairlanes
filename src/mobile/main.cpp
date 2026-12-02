@@ -59,7 +59,7 @@ int run(SDL_Renderer* renderer) {
   auto& towers = components.emplace<TowerManagement>("towers");
   auto& log = components.emplace<LogManagement>("log");
   const auto configure = [&] {
-    const bool ready = configure_canvas(renderer, navigation.current() == Screen::Combat || management_screen(navigation.current()) || navigation.current() == Screen::Settings || navigation.current() == Screen::Towers || story_screen(navigation.current()) || navigation.current() == Screen::Log, &logical_canvas);
+    const bool ready = configure_canvas(renderer, &logical_canvas);
     if (ready && navigation.current() == Screen::Combat) combat_layout = compose_combat(logical_canvas);
     if (ready && management_screen(navigation.current())) management_layout = compose_management(logical_canvas);
     if (ready && navigation.current() == Screen::Settings) settings_layout = compose_settings(logical_canvas);
