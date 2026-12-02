@@ -35,7 +35,15 @@ class BattlefieldCompiler
     raise ArgumentError, 'formation outside scene' unless @scene_name && @parts
     raise ArgumentError, 'duplicate formation' if @formations.key?(@scene_name)
     raise ArgumentError, 'invalid formation scale' unless [width,depth].all? { |v| v.is_a?(Numeric) && v.finite? && v > 0 && v <= 1 } && width*depth >= 0.5
-    @formations[@scene_name] = [-1,1].map { |side| [2.4,4.5].flat_map { |distance| [-1,0,1].map { |column| [column*2.1*width,0.065,distance*side*depth] } } }
+    # Leave an open central combat lane in the shallow perspective view.
+    # Offset the rear ranks to keep silhouettes from stacking vertically.
+    @formations[@scene_name] = [-1,1].map do |side|
+      [4.0,5.8].each_with_index.flat_map do |distance, rank|
+        [-1,0,1].map do |column|
+          [(column*2.1 + rank*side*0.65)*width,0.065,distance*side*depth]
+        end
+      end
+    end
   end
 
   def part(name, shape:, at:, size:, material:, tint: [1,1,1], repeat: 1, mesh: nil)
