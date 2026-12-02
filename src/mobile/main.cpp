@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <exception>
 #include <optional>
+#include <memory>
 #include <string>
 
 #include "fl/context.hpp"
@@ -50,7 +51,13 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe) {
   Navigation navigation;
   BattlefieldScene battlefield;
   BestiaryView bestiary;
-  ChaosAttractView chaos;
+  constexpr std::uint64_t chaos_seed=0xFA17ULL;
+  constexpr std::uint8_t chaos_parties=5;
+  std::unique_ptr<fl::GrandCentral> chaos_game;
+  double chaos_pending=0;
+  ChaosAttractView chaos{chaos_seed,chaos_parties,[&](std::size_t party) {
+    return battlefield_roster(chaos_game->account_context(0),party);
+  }};
   const auto zoo_button=[](Rect title) { return Rect{title.x,title.y,title.w/2-2,title.h}; };
   const auto chaos_button=[](Rect title) { return Rect{title.x+title.w/2+2,title.y,title.w/2-2,title.h}; };
   Rect logical_canvas{0, 0, static_cast<float>(width), static_cast<float>(height)};
@@ -88,7 +95,7 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe) {
     const auto leaving=navigation.current();
     const auto result = navigation.request_back(log.active(), [&] { log.cancel(); });
     if (result != BackResult::Navigated) return;
-    if (leaving==Screen::ChaosAttract) chaos.leave();
+    if (leaving==Screen::ChaosAttract) { chaos.leave(); chaos_game.reset(); chaos_pending=0; }
     if (navigation.current() == Screen::Combat) {
       character.inspected = entt::null;
       log.live();
@@ -102,7 +109,9 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe) {
       return;
     }
     if (navigation.current() == Screen::ChaosAttract) {
+      const auto old_speed=chaos.speed();
       if (chaos.activate(logical_canvas,x,y)) request_back();
+      if (old_speed!=chaos.speed()) chaos_pending=0;
       return;
     }
     if (navigation.current() == Screen::Combat) {
@@ -110,6 +119,9 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe) {
         navigation.open<Screen::Bestiary>(); return;
       }
       if (chaos_button(combat_layout.title).contains(x,y)) {
+        chaos_game=std::make_unique<fl::GrandCentral>(1,chaos_parties,5,false,false,chaos_seed,false,false);
+        chaos_game->innervate_event_system(false);
+        chaos_pending=0;
         chaos.enter(); navigation.open<Screen::ChaosAttract>(); return;
       }
     }
@@ -260,7 +272,16 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe) {
     if (!paused) {
       const auto frame_seconds=std::chrono::duration<double>(now - previous).count();
       if (navigation.current() == Screen::Bestiary) bestiary.advance(frame_seconds);
-      else if (navigation.current() == Screen::ChaosAttract) chaos.advance(frame_seconds);
+      else if (navigation.current() == Screen::ChaosAttract && chaos_game) {
+        chaos_pending+=frame_seconds;
+        const double interval=1.0/(chaos_game->world_clock().effective_beats_per_wall_second()*chaos.speed());
+        for(int i=0;i<32 && chaos_pending>=interval;++i) {
+          chaos_game->advance_beat(); chaos_pending-=interval;
+        }
+        chaos_game->resolve_visuals_for_render();
+        for(const auto& party:chaos_game->accounts().front().parties())
+          if(party.log().max_entries()!=log_capacity) party.log().set_max_entries(log_capacity);
+      }
       else pending += frame_seconds;
       const double interval = 1.0 / game.world_clock().effective_beats_per_wall_second();
       // Bound work per frame, retaining unprocessed simulation time.
