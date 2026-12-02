@@ -91,3 +91,51 @@ TEST_CASE("Back cancels a gesture before navigating and is harmless at root") {
   CHECK(nav.request_back(false, cancel) == BackResult::Navigated);
   CHECK(nav.current() == Screen::Character);
 }
+
+TEST_CASE("SML lifecycle records only successful route transitions") {
+  Navigation nav;
+  const auto initial_revision = nav.lifecycle().revision;
+  CHECK(nav.lifecycle().entered == Screen::Combat);
+  CHECK_FALSE(nav.lifecycle().exited);
+  CHECK_FALSE(nav.open<Screen::Skills>());
+  CHECK(nav.lifecycle().revision == initial_revision);
+  REQUIRE(nav.open<Screen::Character>());
+  CHECK(nav.lifecycle().revision == initial_revision + 1);
+  CHECK(nav.lifecycle().exited == Screen::Combat);
+  CHECK(nav.lifecycle().entered == Screen::Character);
+  REQUIRE(nav.open<Screen::Skills>());
+  CHECK(nav.lifecycle().exited == Screen::Character);
+  CHECK(nav.lifecycle().entered == Screen::Skills);
+  const auto before_cancel = nav.lifecycle().revision;
+  CHECK(nav.request_back(true, [] {}) == BackResult::CancelledGesture);
+  CHECK(nav.lifecycle().revision == before_cancel);
+  REQUIRE(nav.back());
+  CHECK(nav.lifecycle().exited == Screen::Skills);
+  CHECK(nav.lifecycle().entered == Screen::Character);
+  nav.reset();
+  CHECK(nav.lifecycle().exited == Screen::Character);
+  CHECK(nav.lifecycle().entered == Screen::Combat);
+  const auto at_root = nav.lifecycle().revision;
+  CHECK_FALSE(nav.back());
+  CHECK(nav.lifecycle().revision == at_root);
+}
+
+TEST_CASE("SML visitation exposes the current compile-time screen identity") {
+  Navigation nav;
+  const auto check = [&](Screen expected) {
+    unsigned visits = 0;
+    nav.visit([&](auto screen) {
+      constexpr auto route = decltype(screen)::value;
+      CHECK(route == expected);
+      ++visits;
+    });
+    CHECK(visits == 1);
+  };
+  check(Screen::Combat);
+  REQUIRE(nav.open<Screen::Village>());
+  check(Screen::Village);
+  REQUIRE(nav.open<Screen::Dialogue>());
+  check(Screen::Dialogue);
+  REQUIRE(nav.back());
+  check(Screen::Village);
+}
