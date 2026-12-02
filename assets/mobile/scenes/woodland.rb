@@ -18,7 +18,7 @@ end
 
 # Alternative equipment parts share the same local attachment coordinates.
 model :gear_variants do
-  part :cloth_helm, shape: :oval, mesh: :wizard_hat, at: [0,2.76,0], size: [0.80,0.66,0.72], material: :cloth, tint: [0.49,0.35,0.82]
+  part :cloth_helm, shape: :oval, mesh: :wizard_hat, at: [0,2.45,0], size: [0.88,0.35,0.79], material: :cloth, tint: [0.49,0.35,0.82]
   part :leather_helm, shape: :oval, mesh: :leather_cap, at: [0,1.91,0], size: [0.67,0.32,0.58], material: :cloth, tint: [0.64,0.40,0.24]
   part :plate_chest, shape: :oval, mesh: :plate_chest, at: [0,0.75,0], size: [0.56,0.60,0.40], material: :metal, tint: [0.72,0.78,0.89]
   part :leather_chest, shape: :oval, mesh: :leather_chest, at: [0,0.75,0], size: [0.55,0.60,0.40], material: :cloth, tint: [0.68,0.43,0.26]
