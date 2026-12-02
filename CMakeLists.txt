@@ -724,15 +724,12 @@ list(REMOVE_ITEM FAIRLANES_GENERATED_CORE_SOURCES
 
 add_library(fl_core STATIC ${FAIRLANES_CORE_SOURCES})
 target_sources(fl_core PRIVATE ${FAIRLANES_GENERATED_CORE_SOURCES})
-add_dependencies(fl_core fairlanes_content_check)
 
 add_library(fl_skills STATIC ${FAIRLANES_SKILL_SOURCES})
 target_sources(fl_skills PRIVATE ${FAIRLANES_GENERATED_SKILL_SOURCES})
-add_dependencies(fl_skills fairlanes_content_check)
 
 add_library(fl_monsters STATIC ${FAIRLANES_MONSTER_SOURCES})
 target_sources(fl_monsters PRIVATE ${FAIRLANES_GENERATED_MONSTER_SOURCES})
-add_dependencies(fl_monsters fairlanes_content_check)
 
 add_library(fl_widgets STATIC ${FAIRLANES_WIDGET_SOURCES})
 
@@ -787,6 +784,7 @@ else()
 endif()
 
 foreach(fairlanes_lib IN ITEMS fl_core fl_skills fl_monsters fl_widgets fl)
+add_dependencies(${fairlanes_lib} fairlanes_content_check)
 target_include_directories(${fairlanes_lib}
   PUBLIC
     ${PROJECT_SOURCE_DIR}/src
@@ -885,10 +883,12 @@ if(EMSCRIPTEN)
 endif()
 
 add_executable(fairlanes ${CMAKE_SOURCE_DIR}/src/fairlanes.cpp)
+add_dependencies(fairlanes fairlanes_content_check)
 
 if(NOT EMSCRIPTEN)
   add_executable(fairlanes_regression
     ${CMAKE_SOURCE_DIR}/src/fairlanes_regression.cpp)
+  add_dependencies(fairlanes_regression fairlanes_content_check)
   target_link_libraries(fairlanes_regression PRIVATE
     ${FAIRLANES_STATIC_LINK_LIBRARIES} CLI11 nlohmann_json::nlohmann_json)
   fairlanes_set_warnings(fairlanes_regression)
