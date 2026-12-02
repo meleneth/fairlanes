@@ -14,7 +14,7 @@
 #include "navigation.hpp"
 #include "management_layout.hpp"
 #include "pagination.hpp"
-#include "selection.hpp"
+#include "character_management.hpp"
 #include "combat_view.hpp"
 #include "character_view.hpp"
 #include "equipment_view.hpp"
@@ -47,18 +47,12 @@ int run(SDL_Renderer* renderer) {
     if (ready && management_screen(navigation.current())) management_layout = compose_management(logical_canvas);
     return ready;
   };
-  entt::entity inspected = entt::null;
-  auto slot = fl::loot::EquipmentSlot::mainhand;
-  Pagination item_pages;
-  Pagination skill_pages;
   Pagination story_pages;
-  std::vector<entt::entity> displayed_items;
+  CharacterManagement character;
   std::string feedback;
   std::size_t tower = 0;
   int floor = 1;
   LogHistory history;
-  std::vector<fl::skills::SkillKey> displayed_skills;
-  Selection<fl::skills::SkillKey> chosen_skill;
   StoryState story;
   std::vector<std::string> displayed_recruits;
   float drag_remainder = 0;
@@ -71,11 +65,11 @@ int run(SDL_Renderer* renderer) {
   const auto activate = [&](float x, float y) {
     const auto& parties = account.account_data().parties();
     const auto members = selected < parties.size() ? parties[selected].members().size() : 0;
-    auto* pagination = &item_pages;
-    std::size_t count = displayed_items.size();
+    auto* pagination = &character.item_pages;
+    std::size_t count = character.displayed_items.size();
     std::size_t size = inventory_page_size;
     if (navigation.current() == Screen::Skills) {
-      pagination = &skill_pages; count = displayed_skills.size(); size = skill_page_size;
+      pagination = &character.skill_pages; count = character.displayed_skills.size(); size = skill_page_size;
     }
     if (navigation.current() == Screen::Dialogue || navigation.current() == Screen::Recruitment ||
         navigation.current() == Screen::Objectives) {
@@ -93,26 +87,15 @@ int run(SDL_Renderer* renderer) {
         hit_test(x, y, parties.size(), members, navigation.current(),
                  pagination->visible(), pagination->has_previous(), pagination->has_next());
     if (!action) return;
+    if (character.handle(*action, account, selected, navigation, first)) return;
     switch (action->kind) {
     case ActionKind::OpenSkills:
-      skill_pages.reset();
-      chosen_skill.clear();
-      displayed_skills.clear();
-      feedback.clear();
-      navigation.open<Screen::Skills>();
-      break;
     case ActionKind::ChooseSkill:
-      if (first + action->party < displayed_skills.size()) {
-        chosen_skill.choose(displayed_skills[first + action->party]);
-        feedback.clear();
-      }
-      break;
     case ActionKind::EquipSkill:
     case ActionKind::UnequipSkill:
-      if (chosen_skill.value() && selected < parties.size() && parties[selected].members().contains(inspected))
-        feedback = change_skill(account, inspected, *chosen_skill.value(), action->kind == ActionKind::EquipSkill)
-            ? "Skills updated." : "Skill change rejected.";
-      break;
+    case ActionKind::InspectCharacter:
+    case ActionKind::SelectSlot:
+    case ActionKind::EquipItem: break;
     case ActionKind::OpenVillage:
       if (game.objectives()) navigation.open<Screen::Village>();
       break;
@@ -210,41 +193,20 @@ int run(SDL_Renderer* renderer) {
       previous = Clock::now();
       break;
     case ActionKind::SelectParty: selected = action->party; break;
-    case ActionKind::InspectCharacter:
-      inspected = parties[selected].members()[action->party].member_id();
-      navigation.open<Screen::Character>();
-      break;
-    case ActionKind::SelectSlot:
-      slot = fl::loot::kEquipmentSlots[action->party];
-      item_pages.reset();
-      feedback.clear();
-      displayed_items.clear();
-      navigation.open<Screen::Equipment>();
-      break;
     case ActionKind::PreviousPage:
     case ActionKind::NextPage:
       if (action->kind == ActionKind::PreviousPage) pagination->previous();
       else pagination->next();
       break;
-    case ActionKind::EquipItem:
-      if (selected < parties.size() && first + action->party < displayed_items.size()) {
-        auto& party = account.account_data().party(selected);
-        const auto item = displayed_items[first + action->party];
-        const bool equipped = fl::ecs::systems::ManualEquipmentSystem::commit(
-            party.party_ctx(), fl::events::EquipmentEquipRequested{inspected, slot, item});
-        feedback = equipped ? "Equipment updated." : "Equip rejected.";
-        displayed_items.clear();
-      }
-      break;
     case ActionKind::Back:
       navigation.back();
       if (navigation.current() == Screen::Combat) {
-        inspected = entt::null;
+        character.inspected = entt::null;
         history.live();
         dragging_log = false;
       }
-      displayed_items.clear();
-      displayed_skills.clear();
+      character.displayed_items.clear();
+      character.displayed_skills.clear();
       displayed_recruits.clear();
       break;
     case ActionKind::ToggleAutoplay:
@@ -315,21 +277,17 @@ int run(SDL_Renderer* renderer) {
         const auto before_validation = navigation.current();
         const auto& parties = account.account_data().parties();
         if ((navigation.current() == Screen::Character || navigation.current() == Screen::Equipment || navigation.current() == Screen::Skills) &&
-            (selected >= parties.size() || !account.reg().valid(inspected) ||
-             !parties[selected].members().contains(inspected))) {
+            (selected >= parties.size() || !account.reg().valid(character.inspected) ||
+             !parties[selected].members().contains(character.inspected))) {
           navigation.reset();
-          inspected = entt::null;
+          character.inspected = entt::null;
         }
         if ((navigation.current() == Screen::Log || navigation.current() == Screen::Towers) && selected >= parties.size())
           navigation.reset();
         if (before_validation != navigation.current() && !configure()) continue;
         if (navigation.current() == Screen::Skills) {
-          displayed_skills = known_skills(account, inspected);
-          skill_pages.refresh(displayed_skills.size(), skill_page_size);
-          chosen_skill.validate([&](const auto& skill) {
-            return std::find(displayed_skills.begin(), displayed_skills.end(), skill) != displayed_skills.end();
-          });
-          draw_skills(renderer, account, inspected, displayed_skills, skill_pages.page(), chosen_skill.value(), feedback, management_layout);
+          character.refresh_skills(account);
+          draw_skills(renderer, account, character.inspected, character.displayed_skills, character.skill_pages.page(), character.chosen_skill.value(), character.feedback, management_layout);
         } else if (navigation.current() == Screen::Village && game.objectives()) {
           draw_village(renderer, *game.objectives());
         } else if (navigation.current() == Screen::Dialogue) {
@@ -351,11 +309,11 @@ int run(SDL_Renderer* renderer) {
         } else if (navigation.current() == Screen::Settings) {
           draw_settings(renderer, game.world_clock().beat_rate_multiplier());
         } else if (navigation.current() == Screen::Equipment) {
-          displayed_items = matching_equipment(account, parties[selected], slot);
-          item_pages.refresh(displayed_items.size(), inventory_page_size);
-          draw_equipment(renderer, account, inspected, slot, displayed_items, item_pages.page(), feedback, management_layout);
+          character.displayed_items = matching_equipment(account, parties[selected], character.slot);
+          character.item_pages.refresh(character.displayed_items.size(), inventory_page_size);
+          draw_equipment(renderer, account, character.inspected, character.slot, character.displayed_items, character.item_pages.page(), character.feedback, management_layout);
         } else if (navigation.current() == Screen::Character)
-          draw_character(renderer, account, inspected, management_layout);
+          draw_character(renderer, account, character.inspected, management_layout);
         else
           draw_combat(renderer, account, selected, game.world_clock().elapsed_beats(),
                       game.objectives() && game.objectives()->autoplay_enabled(),
