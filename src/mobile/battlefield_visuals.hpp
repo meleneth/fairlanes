@@ -22,6 +22,7 @@ struct BattlefieldVisual {
   std::optional<fl::skills::SkillVisualArchetype> casting;
   std::optional<fl::presentation::RgbColor> tint;
   bool hit{};
+  std::optional<float> level_up;
   bool poisoned{}, bleeding{}, frozen{};
   std::vector<BattlefieldDecal> decals;
   bool operator==(const BattlefieldVisual&) const = default;
@@ -31,6 +32,10 @@ inline BattlefieldVisual battlefield_visual(const entt::registry& reg,entt::enti
   using namespace fl::ecs::components;
   BattlefieldVisual result;
   if(!reg.valid(entity)) return result;
+  if(const auto* sparkle=reg.try_get<LevelUpSparkle>(entity)) {
+    const float progress=sparkle->progress(now);
+    if(progress<1.0F) result.level_up=progress;
+  }
   result.poisoned=reg.all_of<Poison>(entity);
   result.bleeding=reg.all_of<DireBleed>(entity);
   result.frozen=reg.all_of<Freeze>(entity);
