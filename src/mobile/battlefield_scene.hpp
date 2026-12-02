@@ -126,13 +126,14 @@ class BattlefieldScene {
           part.at[0]=anchor.at[0]+part.at[0]*facing;
           part.at[1]+=anchor.at[1]+anchor.size[1];
           part.at[2]=anchor.at[2]+part.at[2]*facing;
-          if(hostile) {
-            if(part.id=="head" || part.id.ends_with("_arm")) part.tint={0.62F,0.88F,0.53F};
-            else if(part.id=="torso" || part.id=="helmet" || part.id=="shield" ||
-                    part.id.ends_with("_shoulder")) part.tint={0.86F,0.38F,0.25F};
-          }
           emit_part(part,facing);
         };
+        if(hostile) {
+          const auto parts=member.monster ? battlefield_content::monster_parts(*member.monster) :
+            std::span<const battlefield_content::Part>{battlefield_content::scarecrow};
+          for(const auto& part:parts) emit_character_part(part);
+          continue;
+        }
         const auto variant=[&](std::string_view id) {
           for(const auto& part:battlefield_content::gear_variants)
             if(part.id==id) { emit_character_part(part); return; }

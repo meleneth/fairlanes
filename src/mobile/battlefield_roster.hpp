@@ -7,6 +7,8 @@
 #include "fl/primitives/account_data.hpp"
 #include "fl/ecs/components/stats.hpp"
 #include "combat_roster.hpp"
+#include "fl/ecs/components/monster_identity.hpp"
+#include <optional>
 #include "fl/ecs/components/party_member.hpp"
 #include "fl/ecs/components/equipment.hpp"
 #include <string_view>
@@ -64,6 +66,7 @@ struct BattlefieldOccupant {
   entt::entity entity{entt::null};
   bool alive{};
   EquipmentAppearance appearance{};
+  std::optional<fl::monster::MonsterKind> monster{};
   bool operator==(const BattlefieldOccupant&) const = default;
 };
 struct BattlefieldRoster {
@@ -78,7 +81,9 @@ inline BattlefieldRoster battlefield_roster(const fl::context::AccountCtx& accou
   const auto occupant=[&](entt::entity entity) {
     if(!account.reg().valid(entity)) return BattlefieldOccupant{};
     const auto* stats=account.reg().try_get<fl::ecs::components::Stats>(entity);
-    return BattlefieldOccupant{entity,stats && stats->hp_>0,equipment_appearance(account.reg(),entity)};
+    const auto* identity=account.reg().try_get<fl::ecs::components::MonsterIdentity>(entity);
+    return BattlefieldOccupant{entity,stats && stats->hp_>0,equipment_appearance(account.reg(),entity),
+      identity ? std::optional{identity->kind} : std::nullopt};
   };
   std::size_t index=0;
   for(const auto& member:party.members()) {

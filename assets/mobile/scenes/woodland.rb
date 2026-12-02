@@ -39,6 +39,80 @@ model :rock do
   part :stone, shape: :oval, at: [0,0.22,0], size: [0.65,0.38,0.47], material: :metal, tint: [0.62,0.65,0.60]
 end
 
+# Every monster is a collection of independently replaceable named parts.
+model :scarecrow do
+  part :post, shape: :box, at: [0,0,0], size: [0.18,1.8,0.18], material: :cloth, tint: [0.45,0.30,0.16]
+  part :crossbar, shape: :box, at: [0,1.15,0], size: [1.6,0.14,0.16], material: :cloth, tint: [0.58,0.38,0.18]
+  part :shirt, shape: :oval, mesh: :torso, at: [0,1.05,0], size: [0.47,0.48,0.22], material: :cloth, tint: [0.9,0.60,0.24]
+  part :head, shape: :oval, mesh: :head, at: [0,1.65,0], size: [0.34,0.36,0.32], material: :cloth, tint: [1,0.85,0.49]
+  part :hat, shape: :oval, mesh: :wizard_hat, at: [0,1.94,0], size: [0.46,0.25,0.42], material: :cloth, tint: [0.83,0.66,0.27]
+  part :target, shape: :oval, mesh: :eye, at: [0,1.1,0.23], size: [0.26,0.26,0.05], material: :cloth, tint: [0.8,0.18,0.12]
+  part :bullseye, shape: :oval, mesh: :eye, at: [0,1.1,0.28], size: [0.11,0.11,0.03], material: :cloth, tint: [1,0.92,0.67]
+end
+
+# Shared animal kit. Dimensions are local radii; ears, paws and tails are
+# individually addressable even when they reuse the same source mesh.
+{
+  mouse: [[0.36,0.27,0.53], [0.30,0.28,0.28], [0.16,0.17,0.08], [0.57,0.55,0.53]],
+  hare: [[0.43,0.40,0.53], [0.32,0.35,0.32], [0.12,0.40,0.09], [0.83,0.68,0.47]],
+  cat: [[0.36,0.36,0.65], [0.33,0.34,0.30], [0.16,0.20,0.10], [0.87,0.60,0.29]],
+  badger: [[0.58,0.39,0.68], [0.38,0.33,0.35], [0.12,0.10,0.08], [0.42,0.44,0.46]],
+  wolf: [[0.47,0.45,0.69], [0.36,0.36,0.39], [0.14,0.25,0.10], [0.51,0.63,0.45]]
+}.each do |name, (body, head, ear, fur)|
+  model name do
+    part :body, shape: :oval, mesh: :torso, at: [0,body[1]+0.15,0], size: body, material: :cloth, tint: fur
+    part :head, shape: :oval, mesh: :head, at: [0,body[1]+0.30,body[2]*0.75], size: head, material: :cloth, tint: fur
+    [-1,1].each_with_index do |sign, index|
+      part :"ear_#{index}", shape: :oval, mesh: :arm, at: [sign*head[0]*0.65,body[1]+0.30+head[1]*0.8,body[2]*0.72], size: ear, material: :cloth, tint: fur
+      part :"eye_#{index}", shape: :oval, mesh: :eye, at: [sign*head[0]*0.55,body[1]+0.37,body[2]*0.75+head[2]*0.84], size: [0.055,0.066,0.035], material: :cloth, tint: [0.08,0.06,0.05]
+      [-1,1].each_with_index do |rank, row|
+        part :"paw_#{index}_#{row}", shape: :oval, mesh: :boot, at: [sign*body[0]*0.65,0.17,rank*body[2]*0.58], size: [0.13,0.18,0.19], material: :cloth, tint: fur
+      end
+    end
+    part :muzzle, shape: :oval, mesh: :head, at: [0,body[1]+0.19,body[2]*0.75+head[2]*0.8], size: [head[0]*0.64,0.13,0.20], material: :cloth, tint: [0.89,0.83,0.72]
+    part :nose, shape: :oval, mesh: :eye, at: [0,body[1]+0.24,body[2]*0.75+head[2]+0.14], size: [0.085,0.06,0.05], material: :cloth, tint: [0.13,0.09,0.07]
+    part :tail, shape: :oval, mesh: :arm, at: [0,body[1]+0.10,-body[2]-0.15], size: [0.09,name == :hare ? 0.13 : 0.16,name == :hare ? 0.13 : 0.37], material: :cloth, tint: fur
+  end
+end
+
+model :slime do
+  part :body, shape: :oval, mesh: :head, at: [0,0.45,0], size: [0.72,0.52,0.63], material: :ground, tint: [0.52,1,0.34]
+  part :crown, shape: :oval, mesh: :head, at: [0,0.77,-0.06], size: [0.46,0.24,0.42], material: :ground, tint: [0.76,1,0.48]
+  [-1,1].each_with_index do |sign,i|
+    part :"eye_#{i}", shape: :oval, mesh: :eye, at: [sign*0.21,0.58,0.52], size: [0.10,0.13,0.07], material: :cloth, tint: [0.09,0.14,0.08]
+  end
+end
+
+model :toad do
+  part :body, shape: :oval, mesh: :torso, at: [0,0.42,0], size: [0.58,0.38,0.56], material: :ground, tint: [0.47,0.94,0.35]
+  part :head, shape: :oval, mesh: :head, at: [0,0.55,0.36], size: [0.53,0.27,0.36], material: :ground, tint: [0.75,1,0.38]
+  [-1,1].each_with_index do |sign,i|
+    part :"haunch_#{i}", shape: :oval, mesh: :boot, at: [sign*0.52,0.22,-0.2], size: [0.26,0.27,0.36], material: :ground, tint: [0.43,0.75,0.28]
+    part :"eye_stalk_#{i}", shape: :oval, mesh: :head, at: [sign*0.33,0.83,0.38], size: [0.19,0.22,0.19], material: :ground, tint: [0.75,1,0.45]
+    part :"eye_#{i}", shape: :oval, mesh: :eye, at: [sign*0.33,0.86,0.53], size: [0.11,0.11,0.06], material: :cloth, tint: [0.95,0.56,0.10]
+  end
+end
+
+model :barkling do
+  part :trunk, shape: :oval, mesh: :torso, at: [0,0.79,0], size: [0.48,0.69,0.42], material: :cloth, tint: [0.53,0.30,0.13]
+  part :head, shape: :oval, mesh: :head, at: [0,1.43,0], size: [0.46,0.39,0.38], material: :cloth, tint: [0.60,0.39,0.17]
+  part :foliage, shape: :oval, mesh: :head, at: [0,1.80,0], size: [0.65,0.40,0.58], material: :ground, tint: [0.67,1,0.38]
+  [-1,1].each_with_index do |sign,i|
+    part :"branch_#{i}", shape: :oval, mesh: :arm, at: [sign*0.57,0.9,0], size: [0.19,0.43,0.20], material: :cloth, tint: [0.62,0.38,0.16]
+    part :"root_#{i}", shape: :oval, mesh: :boot, at: [sign*0.25,0.16,0.16], size: [0.23,0.17,0.32], material: :cloth, tint: [0.48,0.27,0.12]
+    part :"eye_#{i}", shape: :oval, mesh: :eye, at: [sign*0.17,1.46,0.35], size: [0.08,0.10,0.04], material: :cloth, tint: [1,0.83,0.23]
+  end
+end
+
+monster_model :field_mouse, of: :mouse
+monster_model :bumpkin_hare, of: :hare
+monster_model :scaredy_cat, of: :cat
+monster_model :honey_badger, of: :badger
+monster_model :grass_wolf, of: :wolf
+monster_model :mire_squish, of: :slime
+monster_model :poison_toad, of: :toad
+monster_model :bark_smack, of: :barkling
+
 scene :woodland_clearing do
   part :terrain, shape: :plane, at: [0,0,0], size: [14,1,14], material: :ground, repeat: 7
   [-1,1].each do |side|
