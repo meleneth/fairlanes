@@ -26,7 +26,7 @@ model :gear_variants do
   part :staff, shape: :oval, mesh: :staff, at: [0.80,1.02,0], size: [0.24,0.97,0.24], material: :cloth, tint: [0.75,0.52,0.25]
   part :bow, shape: :oval, mesh: :bow, at: [0.80,0.95,0], size: [0.32,0.75,0.19], material: :cloth, tint: [0.83,0.58,0.28]
   part :focus, shape: :oval, mesh: :focus, at: [-0.76,0.8,0.16], size: [0.24,0.24,0.24], material: :metal, tint: [0.57,0.83,1.0]
-  part :cape, shape: :oval, mesh: :cape, at: [0,0.72,-0.39], size: [0.60,0.63,0.18], material: :cloth, tint: [0.48,0.22,0.65]
+  part :cape, shape: :oval, mesh: :cape, at: [0,0.96,-0.46], size: [0.54,0.39,0.18], material: :cloth, tint: [0.48,0.22,0.65]
 end
 
 model :oak do
