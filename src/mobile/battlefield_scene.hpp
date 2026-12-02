@@ -10,9 +10,6 @@
 #include "battlefield_content.hpp"
 #include "battlefield_roster.hpp"
 #include "battlefield_decal_geometry.hpp"
-#include "battlefield_animation.hpp"
-#include <map>
-#include <memory>
 #include <optional>
 #include "ground_png.hpp"
 #include "cloth_png.hpp"
@@ -45,9 +42,6 @@ class BattlefieldScene {
   std::string error_;
   struct FloatingNumber { Point position; int amount; Color color; };
   std::vector<FloatingNumber> floating_numbers_;
-  std::map<entt::entity,std::unique_ptr<CombatAnimation>> animations_;
-  Uint64 last_frame_ticks_{};
-  float frame_seconds_{};
   std::optional<BattlefieldRoster> roster_;
   std::optional<std::size_t> gallery_index_;
   float gallery_radius_{1.0F}, gallery_center_y_{}, gallery_angle_{};
@@ -56,13 +50,6 @@ class BattlefieldScene {
   std::vector<Vertex> geometry(const BattlefieldRoster& roster,std::optional<std::size_t> gallery_index,float angle) {
     std::array<std::vector<Vertex>,material_count> groups;
     floating_numbers_.clear();
-    if(!gallery_index) {
-      const auto present=[&](entt::entity id) {
-        const auto has=[&](const auto& side) { return std::any_of(side.begin(),side.end(),[&](const auto& m){return m.entity==id;}); };
-        return has(roster.heroes)||has(roster.enemies);
-      };
-      std::erase_if(animations_,[&](const auto& entry){return !present(entry.first);});
-    }
     const auto triangle = [&](Point a,Point b,Point c,Point tint,Material material,
                               std::array<float,2> uv_a,std::array<float,2> uv_b,std::array<float,2> uv_c) {
       const Point ab{b[0]-a[0],b[1]-a[1],b[2]-a[2]}, ac{c[0]-a[0],c[1]-a[1],c[2]-a[2]};
@@ -160,10 +147,7 @@ class BattlefieldScene {
             });
           }
         }
-        auto& animation=animations_[member.entity];
-        if(!animation) animation=std::make_unique<CombatAnimation>();
-        animation->advance(member.visual,member.alive,frame_seconds_);
-        const auto pose=animation->sample();
+        const auto& pose=member.pose;
         if(!member.alive && pose.collapse>=1.0F) continue;
         const auto appearance=member.appearance;
         const auto& visual=member.visual;
@@ -382,10 +366,7 @@ public:
     if (!error_.empty()) return false;
     if (!device_ && !initialize(renderer)) return false;
     if (bounds.w<1 || bounds.h<1) return false;
-    const auto ticks=SDL_GetTicks();
-    frame_seconds_=last_frame_ticks_==0 ? 0.0F : std::min(0.1F,static_cast<float>(ticks-last_frame_ticks_)*0.001F);
-    last_frame_ticks_=ticks;
-    if(!gallery_index) angle=static_cast<float>(ticks%600000ULL)*0.001F;
+    if(!gallery_index) angle=static_cast<float>(roster.beat%7200ULL)/static_cast<float>(seerin::BEATS_PER_SEC);
     if (!roster_ || *roster_!=roster || gallery_index_!=gallery_index || (!gallery_index && angle!=gallery_angle_)) {
       if (!upload_geometry(roster,gallery_index,angle)) return false;
       roster_=roster;
