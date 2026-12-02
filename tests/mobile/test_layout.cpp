@@ -69,3 +69,13 @@ TEST_CASE("Mobile overdrive settings use the engine speed limit and isolate inpu
   REQUIRE_FALSE(hit_test(3, 34, 1, 1, Screen::Settings));
   REQUIRE(hit_test(9, 580, 1, 1, Screen::Settings)->kind == ActionKind::Back);
 }
+
+TEST_CASE("Mobile log and tower controls do not leak into combat") {
+  REQUIRE(hit_test(10, 490, 1)->kind == ActionKind::OpenLog);
+  REQUIRE(hit_test(230, 130, 1)->kind == ActionKind::OpenTowers);
+  REQUIRE(hit_test(9, 521, 1, 1, Screen::Log)->kind == ActionKind::LogOlder);
+  REQUIRE(hit_test(127, 521, 1, 1, Screen::Log)->kind == ActionKind::LogLive);
+  REQUIRE_FALSE(hit_test(10, 180, 1, 1, Screen::Log));
+  REQUIRE(hit_test(9, 70, 1, 1, Screen::Towers)->kind == ActionKind::ChooseTower);
+  REQUIRE(hit_test(9, 511, 1, 1, Screen::Towers)->kind == ActionKind::ConfirmTower);
+}

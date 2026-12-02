@@ -14,6 +14,8 @@
 #include "fl/ecs/components/combat_resources.hpp"
 #include "fl/ecs/systems/effective_combat_stats.hpp"
 #include "fl/presentation/log_markup.hpp"
+#include "log_view.hpp"
+#include "fl/widgets/tower_route_label.hpp"
 
 namespace fl::mobile {
 namespace {
@@ -87,10 +89,11 @@ void draw_combat(SDL_Renderer* renderer, const fl::context::AccountCtx& account,
   const auto& party = parties.at(selected);
   label(renderer, 8, 86, std::string(party.name()));
   if (const auto route = party.tower_route()) {
-    label(renderer, 8, 103, std::string(route->biome_id).substr(0, 35));
+    label(renderer, 8, 103, std::string(fl::widgets::tower_biome_label(route->biome_id)));
     label(renderer, 8, 117, "Floor " + std::to_string(route->floor));
   }
   label(renderer, 8, 137, party.in_combat() ? "In combat" : "Between encounters");
+  button(renderer, towers_button, "Towers");
   label(renderer, 8, 160, "HEROES (tap)");
   label(renderer, 188, 160, "ENEMIES");
   std::size_t index = 0;
@@ -108,19 +111,14 @@ void draw_combat(SDL_Renderer* renderer, const fl::context::AccountCtx& account,
       y += 59;
     }
   }
-  label(renderer, 8, 480, "COMBAT LOG");
+  label(renderer, 8, 480, "COMBAT LOG (tap to expand)");
   const auto& entries = party.log().entries();
   const auto first = entries.size() > 6 ? entries.size() - 6 : 0;
   float log_y = 494;
   for (std::size_t i = first; i < entries.size(); ++i) {
-    std::string line;
-    if (entries[i].markup) {
-      for (const auto& span : fl::presentation::parse_log_markup(entries[i].text))
-        line += span.text;
-    } else {
-      line = entries[i].text;
-    }
-    label(renderer, 8, log_y, line.substr(0, 43));
+    const auto spans = entries[i].markup ? fl::presentation::parse_log_markup(entries[i].text) :
+        LogRow{{entries[i].text, {}}};
+    draw_log_row(renderer, 8, log_y, spans);
     log_y += 12;
   }
   button(renderer, autoplay_button, autoplay ? "Autoplay ON (tap to disable)" : "Autoplay OFF (tap to enable)", autoplay);

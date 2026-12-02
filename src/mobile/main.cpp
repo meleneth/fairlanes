@@ -14,6 +14,8 @@
 #include "combat_view.hpp"
 #include "character_view.hpp"
 #include "equipment_view.hpp"
+#include "tower_view.hpp"
+#include "log_view.hpp"
 #include "fl/ecs/systems/manual_equipment.hpp"
 #include "viewport.hpp"
 
@@ -35,6 +37,16 @@ int run(SDL_Renderer* renderer) {
   std::size_t page = 0;
   std::vector<entt::entity> displayed_items;
   std::string feedback;
+  std::size_t tower = 0;
+  int floor = 1;
+  LogHistory history;
+  float drag_remainder = 0;
+  bool dragging_log = false;
+  const auto scroll_log = [&](int delta) {
+    const auto& parties = account.account_data().parties();
+    if (screen == Screen::Log && selected < parties.size())
+      history.scroll(parties[selected].log().entries(), delta);
+  };
   const auto activate = [&](float x, float y) {
     const auto& parties = account.account_data().parties();
     const auto members = selected < parties.size() ? parties[selected].members().size() : 0;
@@ -45,6 +57,58 @@ int run(SDL_Renderer* renderer) {
         page > 0, start + inventory_page_size < displayed_items.size());
     if (!action) return;
     switch (action->kind) {
+    case ActionKind::OpenLog:
+      history.live();
+      screen = Screen::Log;
+      break;
+    case ActionKind::LogOlder: scroll_log(static_cast<int>(log_visible_rows)); break;
+    case ActionKind::LogNewer: scroll_log(-static_cast<int>(log_visible_rows)); break;
+    case ActionKind::LogLive: history.live(); break;
+    case ActionKind::OpenTowers:
+      if (selected < parties.size()) {
+        tower = 0;
+        floor = 1;
+        const auto route = parties[selected].tower_route();
+        if (route) {
+          const auto& ids = fl::primitives::PartyData::kOriginBiomeIds;
+          const auto it = std::find(ids.begin(), ids.end(), route->biome_id);
+          if (it != ids.end()) tower = static_cast<std::size_t>(it - ids.begin());
+          floor = route->floor;
+        }
+        feedback.clear();
+        screen = Screen::Towers;
+      }
+      break;
+    case ActionKind::ChooseTower:
+      if (selected < parties.size()) {
+        const auto biome = fl::primitives::PartyData::kOriginBiomeIds[action->party];
+        if (parties[selected].biome_unlocked(biome)) {
+          tower = action->party;
+          floor = parties[selected].latest_tower_floor(biome);
+          feedback.clear();
+        }
+      }
+      break;
+    case ActionKind::FloorMinus: floor = std::max(1, floor - 1); break;
+    case ActionKind::FloorFirst: floor = 1; break;
+    case ActionKind::FloorPlus:
+    case ActionKind::FloorLatest:
+      if (selected < parties.size()) {
+        const int latest = parties[selected].latest_tower_floor(
+            fl::primitives::PartyData::kOriginBiomeIds[tower]);
+        floor = std::max(1, action->kind == ActionKind::FloorLatest ? latest :
+            std::min(latest, floor + 1));
+      }
+      break;
+    case ActionKind::ConfirmTower:
+      if (selected < parties.size()) {
+        auto& party = account.account_data().party(selected);
+        const bool queued = party.has_encounter();
+        if (party.select_tower(fl::primitives::PartyData::kOriginBiomeIds[tower], floor))
+          feedback = queued ? "Queued for next encounter." : "Destination selected.";
+        else feedback = "Destination rejected.";
+      }
+      break;
     case ActionKind::OpenSettings: screen = Screen::Settings; break;
     case ActionKind::SetOverdrive:
       game.world_clock().set_beat_rate_multiplier(static_cast<int>(action->party));
@@ -84,6 +148,8 @@ int run(SDL_Renderer* renderer) {
       }
       screen = Screen::Combat;
       inspected = entt::null;
+      history.live();
+      dragging_log = false;
       break;
     case ActionKind::ToggleAutoplay:
       if (auto* objectives = game.objectives())
@@ -111,8 +177,25 @@ int run(SDL_Renderer* renderer) {
         break;
       case SDL_EVENT_FINGER_DOWN:
         if (canvas_ready && !paused && event.tfinger.touchID != SDL_MOUSE_TOUCHID &&
-            SDL_ConvertEventToRenderCoordinates(renderer, &event))
-          activate(event.tfinger.x, event.tfinger.y);
+            SDL_ConvertEventToRenderCoordinates(renderer, &event)) {
+          dragging_log = screen == Screen::Log && log_body.contains(event.tfinger.x, event.tfinger.y);
+          drag_remainder = 0;
+          if (!dragging_log) activate(event.tfinger.x, event.tfinger.y);
+        }
+        break;
+      case SDL_EVENT_FINGER_MOTION:
+        if (canvas_ready && !paused && dragging_log && event.tfinger.touchID != SDL_MOUSE_TOUCHID &&
+            SDL_ConvertEventToRenderCoordinates(renderer, &event)) {
+          drag_remainder += event.tfinger.dy;
+          const int rows = static_cast<int>(drag_remainder / 14.0F);
+          drag_remainder -= static_cast<float>(rows) * 14.0F;
+          scroll_log(rows);
+        }
+        break;
+      case SDL_EVENT_FINGER_UP: dragging_log = false; break;
+      case SDL_EVENT_MOUSE_WHEEL:
+        if (!paused && screen == Screen::Log)
+          scroll_log(static_cast<int>(event.wheel.y * 3.0F));
         break;
       default: break;
       }
@@ -128,6 +211,8 @@ int run(SDL_Renderer* renderer) {
         pending -= interval;
       }
       game.resolve_visuals_for_render();
+      for (const auto& party : account.account_data().parties())
+        if (party.log().max_entries() != log_capacity) party.log().set_max_entries(log_capacity);
       if (canvas_ready) {
         const auto& parties = account.account_data().parties();
         if ((screen == Screen::Character || screen == Screen::Equipment) &&
@@ -136,7 +221,13 @@ int run(SDL_Renderer* renderer) {
           screen = Screen::Combat;
           inspected = entt::null;
         }
-        if (screen == Screen::Settings) {
+        if ((screen == Screen::Log || screen == Screen::Towers) && selected >= parties.size())
+          screen = Screen::Combat;
+        if (screen == Screen::Log) {
+          draw_log(renderer, parties[selected].log(), history);
+        } else if (screen == Screen::Towers) {
+          draw_towers(renderer, parties[selected], tower, floor, feedback);
+        } else if (screen == Screen::Settings) {
           draw_settings(renderer, game.world_clock().beat_rate_multiplier());
         } else if (screen == Screen::Equipment) {
           displayed_items = matching_equipment(account, parties[selected], slot);

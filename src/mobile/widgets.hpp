@@ -12,8 +12,8 @@ inline void fill(SDL_Renderer* renderer, Rect bounds, Color color) {
   const SDL_FRect area{bounds.x, bounds.y, bounds.w, bounds.h};
   SDL_RenderFillRect(renderer, &area);
 }
-inline void label(SDL_Renderer* renderer, float x, float y, std::string_view text) {
-  SDL_SetRenderDrawColor(renderer, 240, 240, 230, 255);
+inline void label(SDL_Renderer* renderer, float x, float y, std::string_view text, Color color = {240, 240, 230}) {
+  SDL_SetRenderDrawColor(renderer, color.r, color.g, color.b, 255);
   const std::string terminated{text};
   SDL_RenderDebugText(renderer, x, y, terminated.c_str());
 }

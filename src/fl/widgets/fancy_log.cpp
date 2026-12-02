@@ -6,6 +6,7 @@
 
 #include "fancy_log.hpp"
 #include "fl/presentation/log_markup.hpp"
+#include "fl/presentation/log_style.hpp"
 #include "fl/ecs/components/equipment.hpp"
 #include "fl/ecs/components/party_member.hpp"
 #include "fl/ecs/components/stats.hpp"
@@ -33,25 +34,9 @@ FancyLog::FancyLog(fl::presentation::CombatLog& model)
 }
 
 void FancyLog::initialize_styles() {
-  style_map = {{"player_name", fl::lospec500::at(22)},
-               {"cloth_player_name", fl::lospec500::at(29)},
-               {"leather_player_name", fl::lospec500::at(15)},
-               {"plate_player_name", fl::lospec500::at(36)},
-               {"enemy_name", fl::lospec500::at(34)},
-               {"xp", fl::lospec500::at(29)},
-               {"level", fl::lospec500::at(15)},
-               {"error", fl::lospec500::at(4)},
-               {"warn", fl::lospec500::at(6)},
-               {"ability", fl::lospec500::at(21)},
-               {"ok", fl::lospec500::at(19)},
-               {"orange", fl::lospec500::at(8)},
-               {"green", fl::lospec500::at(21)},
-               {"blue", fl::lospec500::at(29)},
-               {"yellow", fl::lospec500::at(15)},
-               {"red", fl::lospec500::at(37)},
-               {"bravo", fl::lospec500::at(29)},
-               {"hint", dim},
-               {"black", fl::lospec500::at(0)}};
+  style_map = {{"hint", dim}};
+  for (const auto& [tag, index] : fl::presentation::log_palette_tags)
+    style_map.emplace(std::string(tag), fl::lospec500::at(index));
   for (std::size_t i = 0; i < fl::lospec500::raw_colors().size(); ++i) {
     style_map.emplace("palette_" + std::to_string(i), fl::lospec500::at(i));
   }
