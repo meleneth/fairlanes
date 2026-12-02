@@ -1,4 +1,5 @@
 #include "fl/presentation/combat_visual_events.hpp"
+#include "fl/presentation/combat_animation_timeline.hpp"
 #include "grand_central.hpp"
 
 #include <deque>
@@ -172,6 +173,8 @@ bool GrandCentral::advance_beat(const std::function<bool()>& after_beat) {
     journal->begin_beat(world_clock_.elapsed_beats());
   fl::ecs::systems::ConsumableSystem::expire_timed_buffs(reg_, world_clock_.elapsed_beats());
   gc_beat_bus_.emit(seerin::Beat{});
+  if(auto* timeline=reg_.ctx().find<fl::presentation::CombatAnimationTimeline>())
+    timeline->drain(reg_,world_clock_.elapsed_beats());
   return !after_beat || after_beat();
 }
 
@@ -183,6 +186,10 @@ void GrandCentral::bootstrap_logs() {
 }
 
 void GrandCentral::innervate_event_system(bool enable_visitors) {
+  if(!reg_.ctx().contains<fl::presentation::CombatVisualEvents>())
+    reg_.ctx().emplace<fl::presentation::CombatVisualEvents>();
+  if(!reg_.ctx().contains<fl::presentation::CombatAnimationTimeline>())
+    reg_.ctx().emplace<fl::presentation::CombatAnimationTimeline>();
   for (auto& account : accounts_) {
     account.hook_to_beat(account_context(account), gc_beat_bus_, world_clock_, enable_visitors);
   }
