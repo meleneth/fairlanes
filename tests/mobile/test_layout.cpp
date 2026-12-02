@@ -122,3 +122,20 @@ TEST_CASE("Staging APK update uses only its fixed download URL") {
   CHECK(calls == 1);
   CHECK_FALSE(request_apk_update([](const char*) { return false; }));
 }
+
+TEST_CASE("Short portrait safe areas retain full width and matching touch coordinates") {
+  const Rect safe{12, 48, 1080, 1700};
+  const auto canvas = portrait_canvas(safe);
+  CHECK(canvas.x == safe.x);
+  CHECK(canvas.y == safe.y);
+  CHECK(canvas.w == safe.w);
+  CHECK(canvas.h == safe.h);
+  const auto point = canvas_point(canvas, safe.x + safe.w / 2, safe.y + safe.h / 2);
+  REQUIRE(point.has_value());
+  CHECK(point->x == 180);
+  CHECK(point->y == 320);
+  CHECK_FALSE(canvas_point(canvas, safe.x + safe.w, safe.y));
+  const auto landscape = portrait_canvas({0, 0, 1920, 1080});
+  CHECK(landscape.w < 1920);
+  CHECK(landscape.h == 1080);
+}
