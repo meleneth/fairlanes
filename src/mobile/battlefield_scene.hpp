@@ -226,13 +226,6 @@ class BattlefieldScene {
       }
       gallery_center_y_=(low+high)*0.5F;
       gallery_radius_=std::max(0.1F,std::sqrt(radius*radius+(high-low)*(high-low)*0.25F));
-      const float c=std::cos(angle), t=std::sin(angle);
-      for(auto& v:result) {
-        const float x=v.x,z=v.z,nx=v.nx,nz=v.nz;
-        v.x=x*c+z*t; v.z=-x*t+z*c;
-        v.nx=nx*c+nz*t; v.nz=-nx*t+nz*c;
-        v.y+=0.7F/0.82F-gallery_center_y_;
-      }
     }
     return result;
   }
@@ -353,7 +346,7 @@ public:
     if (!device_ && !initialize(renderer)) return false;
     if (bounds.w<1 || bounds.h<1) return false;
     if(!gallery_index) angle=static_cast<float>(SDL_GetTicks()%600000ULL)*0.001F;
-    if (!roster_ || *roster_!=roster || gallery_index_!=gallery_index || angle!=gallery_angle_) {
+    if (!roster_ || *roster_!=roster || gallery_index_!=gallery_index || (!gallery_index && angle!=gallery_angle_)) {
       if (!upload_geometry(roster,gallery_index,angle)) return false;
       roster_=roster;
       gallery_index_=gallery_index;
@@ -379,7 +372,8 @@ public:
     dt.stencil_load_op=SDL_GPU_LOADOP_DONT_CARE; dt.stencil_store_op=SDL_GPU_STOREOP_DONT_CARE;
     const float aspect=static_cast<float>(w)/static_cast<float>(h);
     const float scale=gallery_index ? 0.82F/gallery_radius_ : 0.125F;
-    const std::array<float,4> camera{scale/std::max(1.0F,aspect),scale*std::min(1.0F,aspect),0,0};
+    const std::array<float,4> camera{scale/std::max(1.0F,aspect),scale*std::min(1.0F,aspect),gallery_index ? angle : 0.0F,
+      gallery_index ? 0.7F/0.82F-gallery_center_y_ : 0.0F};
     SDL_PushGPUVertexUniformData(commands,0,camera.data(),sizeof(camera));
     auto* pass=SDL_BeginGPURenderPass(commands,&ct,1,&dt);
     SDL_BindGPUGraphicsPipeline(pass,pipeline_);
