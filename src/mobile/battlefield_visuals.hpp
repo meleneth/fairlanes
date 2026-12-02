@@ -38,7 +38,7 @@ inline BattlefieldVisual battlefield_visual(const entt::registry& reg,entt::enti
   }
   if(const auto* decals=reg.try_get<CombatantDecals>(entity)) {
     for(const auto& effect:decals->effects) {
-      const float progress=effect.progress_at(now);
+      const float progress=effect.simulation_start ? effect.simulation_progress(decal_time(reg)) : effect.progress_at(now);
       if(progress>=1.0F) continue;
       result.decals.push_back({effect.animation_kind,progress,
         effect.config.color.value_or(fl::presentation::RgbColor{255,210,110}),
