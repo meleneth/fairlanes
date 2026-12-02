@@ -131,15 +131,23 @@ class BattlefieldScene {
       [&](const auto& candidate) { return candidate.id==roster.arena_id; });
     const auto& arena=found==battlefield_content::arenas.end() ? battlefield_content::arenas.front() : *found;
     for(const auto& part:arena.scenery) emit_part(part);
-    // Frame static scenery, not animated combatants, to prevent camera pumping.
-    bool first_vertex=true;
-    for(const auto& group:groups) for(const auto& vertex:group) {
-      const Point p{vertex.x,vertex.y,vertex.z};
-      if(first_vertex) { battlefield_low_=p; battlefield_high_=p; first_vertex=false; }
-      for(std::size_t axis=0;axis<3;++axis) {
-        battlefield_low_[axis]=std::min(battlefield_low_[axis],p[axis]);
-        battlefield_high_[axis]=std::max(battlefield_high_[axis],p[axis]);
+    // Frame the authored combat formation, not the surrounding scenery.
+    // Reserve room for models, lunges and floating combat text.
+    constexpr Point lower_margin{1.25F,0.1F,1.35F};
+    constexpr Point upper_margin{1.25F,3.1F,1.35F};
+    battlefield_low_=arena.heroes.front();
+    battlefield_high_=battlefield_low_;
+    for(const auto* formation : {&arena.heroes,&arena.enemies}) {
+      for(const auto& anchor : *formation) {
+        for(std::size_t axis=0;axis<3;++axis) {
+          battlefield_low_[axis]=std::min(battlefield_low_[axis],anchor[axis]);
+          battlefield_high_[axis]=std::max(battlefield_high_[axis],anchor[axis]);
+        }
       }
+    }
+    for(std::size_t axis=0;axis<3;++axis) {
+      battlefield_low_[axis]-=lower_margin[axis];
+      battlefield_high_[axis]+=upper_margin[axis];
     }
     const auto place=[&](const auto& side,bool hostile) {
       std::size_t slot=0;
