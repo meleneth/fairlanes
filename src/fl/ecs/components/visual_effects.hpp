@@ -63,6 +63,11 @@ struct DecalEffect {
       : expires_at(expires), started_at(started), duration(effect_duration), animation_kind(kind),
         config(std::move(effect_config)), extra_height(overscan_lines) {}
 
+  [[nodiscard]] bool simulation_finished(seerin::uWu now) const noexcept {
+    const auto ticks=duration.count()*seerin::UWU_PER_BEAT.v*seerin::BEATS_PER_SEC/1000;
+    return ticks<=0 || now.v-simulation_start.value_or(seerin::uWu{}).v>=ticks;
+  }
+
   [[nodiscard]] float simulation_progress(seerin::uWu now) const noexcept {
     const auto ticks=duration.count()*seerin::UWU_PER_BEAT.v*seerin::BEATS_PER_SEC/1000;
     if(ticks<=0) return 1.0F;
