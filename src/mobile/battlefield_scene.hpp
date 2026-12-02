@@ -5,6 +5,11 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstring>
+#include <cmath>
+#include "png_material.hpp"
+#include "ground_png.hpp"
+#include "cloth_png.hpp"
+#include "metal_png.hpp"
 #include <string>
 #include <vector>
 #include "battlefield_vert.hpp"
@@ -14,58 +19,107 @@
 namespace fl::mobile {
 // Temporary world geometry, independent of gameplay and simulation RNG.
 class BattlefieldScene {
-  struct Vertex { float x,y,z,r,g,b; };
+  struct Vertex { float x,y,z,r,g,b,u,v,nx,ny,nz; };
+  enum class Material : std::size_t { Ground, Cloth, Metal, Count };
+  static constexpr auto material_count=static_cast<std::size_t>(Material::Count);
+  struct Batch { Uint32 first{}, count{}; };
+  std::array<Batch,material_count> batches_{};
+  std::array<SDL_GPUTexture*,material_count> materials_{};
+  SDL_GPUSampler* sampler_{};
   using Point = std::array<float,3>;
   SDL_GPUDevice* device_{};
   SDL_GPUGraphicsPipeline* pipeline_{};
   SDL_GPUBuffer* vertices_{};
   SDL_Texture* image_{};
   SDL_GPUTexture* depth_{};
-  Uint32 count_{};
   int w_{}, h_{};
   std::string error_;
   static constexpr auto color_format = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM;
   static constexpr auto depth_format = SDL_GPU_TEXTUREFORMAT_D16_UNORM;
-  static std::vector<Vertex> geometry() {
-    std::vector<Vertex> out;
-    const auto quad = [&](Point a, Point b, Point c, Point d, Point tint) {
-      for (const auto& p : {a,b,c,a,c,d})
-        out.push_back({p[0],p[1],p[2],tint[0],tint[1],tint[2]});
+  std::vector<Vertex> geometry() {
+    std::array<std::vector<Vertex>,material_count> groups;
+    const auto triangle = [&](Point a,Point b,Point c,Point tint,Material material,
+                              std::array<float,2> uv_a,std::array<float,2> uv_b,std::array<float,2> uv_c) {
+      const Point ab{b[0]-a[0],b[1]-a[1],b[2]-a[2]}, ac{c[0]-a[0],c[1]-a[1],c[2]-a[2]};
+      Point n{ab[1]*ac[2]-ab[2]*ac[1],ab[2]*ac[0]-ab[0]*ac[2],ab[0]*ac[1]-ab[1]*ac[0]};
+      const float length=std::sqrt(n[0]*n[0]+n[1]*n[1]+n[2]*n[2]);
+      if (length<0.0001F) return;
+      for (auto& component:n) component/=length;
+      auto& out=groups[static_cast<std::size_t>(material)];
+      const auto emit=[&](Point p,std::array<float,2> uv) {
+        out.push_back({p[0],p[1],p[2],tint[0],tint[1],tint[2],uv[0],uv[1],n[0],n[1],n[2]});
+      };
+      emit(a,uv_a); emit(b,uv_b); emit(c,uv_c);
     };
-    const auto box = [&](float x,float y,float z,float sx,float sy,float sz,Point tint) {
-      const float l=x-sx/2, r=x+sx/2, b=y, t=y+sy, n=z-sz/2, f=z+sz/2;
-      const Point dark{tint[0]*0.65F,tint[1]*0.65F,tint[2]*0.65F};
-      quad({l,b,n},{r,b,n},{r,t,n},{l,t,n},tint);
-      quad({r,b,f},{l,b,f},{l,t,f},{r,t,f},dark);
-      quad({l,b,f},{l,b,n},{l,t,n},{l,t,f},dark);
-      quad({r,b,n},{r,b,f},{r,t,f},{r,t,n},dark);
-      quad({l,t,n},{r,t,n},{r,t,f},{l,t,f},tint);
-      quad({l,b,f},{r,b,f},{r,b,n},{l,b,n},dark);
+    const auto quad=[&](Point a,Point b,Point c,Point d,Point tint,Material material,float repeat=1.0F) {
+      triangle(a,b,c,tint,material,{0,0},{repeat,0},{repeat,repeat});
+      triangle(a,c,d,tint,material,{0,0},{repeat,repeat},{0,repeat});
     };
-    quad({-7,0,-7},{7,0,-7},{7,0,7},{-7,0,7},{0.24F,0.39F,0.22F});
-    for (int i=-1;i<=1;++i) {
+    const auto box=[&](float x,float y,float z,float sx,float sy,float sz,Point tint,Material m) {
+      const float l=x-sx/2,r=x+sx/2,b=y,t=y+sy,n=z-sz/2,f=z+sz/2;
+      quad({r,b,n},{l,b,n},{l,t,n},{r,t,n},tint,m);
+      quad({l,b,f},{r,b,f},{r,t,f},{l,t,f},tint,m);
+      quad({l,b,n},{l,b,f},{l,t,f},{l,t,n},tint,m);
+      quad({r,b,f},{r,b,n},{r,t,n},{r,t,f},tint,m);
+      quad({l,t,f},{r,t,f},{r,t,n},{l,t,n},tint,m);
+      quad({l,b,n},{r,b,n},{r,b,f},{l,b,f},tint,m);
+    };
+    const auto oval=[&](Point center,Point radii,Point tint,Material m) {
+      constexpr int rings=12, segments=24;
+      constexpr float pi=3.14159265F;
+      const auto point=[&](float u,float v) {
+        const float theta=u*2*pi, phi=v*pi;
+        return Point{center[0]+radii[0]*std::sin(phi)*std::cos(theta),
+          center[1]+radii[1]*std::cos(phi),center[2]+radii[2]*std::sin(phi)*std::sin(theta)};
+      };
+      for(int j=0;j<rings;++j) for(int i=0;i<segments;++i) {
+        const float u=static_cast<float>(i)/segments,v=static_cast<float>(j)/rings;
+        const float un=static_cast<float>(i+1)/segments,vn=static_cast<float>(j+1)/rings;
+        const auto a=point(u,v),b=point(un,v),c=point(un,vn),d=point(u,vn);
+        triangle(a,b,c,tint,m,{u,v},{un,v},{un,vn});
+        triangle(a,c,d,tint,m,{u,v},{un,vn},{u,vn});
+      }
+    };
+    quad({-7,0,7},{7,0,7},{7,0,-7},{-7,0,-7},{1,1,1},Material::Ground,7);
+    for(int i=-1;i<=1;++i) {
       const float x=static_cast<float>(i)*2.1F;
-      for (float z : {-4.5F,-2.4F,2.4F,4.5F}) {
-        const Point color=z<0 ? Point{0.26F,0.53F,0.81F} : Point{0.75F,0.32F,0.24F};
-        box(x,0.015F,z,1.65F,0.08F,1.65F,color);
+      for(float z:{-4.5F,-2.4F,2.4F,4.5F}) {
+        const Point tint=z<0?Point{0.40F,0.64F,0.95F}:Point{0.95F,0.43F,0.29F};
+        box(x,0.015F,z,1.65F,0.05F,1.65F,tint,Material::Metal);
       }
     }
-    // Fixture characters; modular geometric parts, not final art.
-    for (float side : {-1.0F,1.0F}) {
-      const Point armor=side<0 ? Point{0.25F,0.48F,0.78F}:Point{0.67F,0.26F,0.19F};
+    for(float side:{-1.0F,1.0F}) {
+      const Point armor=side<0?Point{0.40F,0.63F,0.95F}:Point{0.86F,0.38F,0.25F};
+      const Point skin=side<0?Point{1,0.86F,0.72F}:Point{0.62F,0.88F,0.53F};
       const float z=side*2.4F;
-      box(0,0.1F,z,0.9F,0.85F,0.6F,armor);
-      box(0,0.95F,z,1.1F,0.95F,0.9F,{0.73F,0.55F,0.38F});
-      box(0,1.8F,z,1.18F,0.23F,0.95F,armor);
-      box(-0.65F,0.4F,z,0.35F,0.7F,0.35F,armor);
-      box(0.65F,0.4F,z,0.35F,0.7F,0.35F,armor);
-      box(0.8F,0.35F,z,0.15F,1.5F,0.18F,{0.8F,0.83F,0.86F});
+      for(float x:{-0.26F,0.26F}) oval({x,0.23F,z},{0.23F,0.25F,0.31F},{0.43F,0.32F,0.25F},Material::Cloth);
+      oval({0,0.75F,z},{0.53F,0.61F,0.38F},armor,Material::Cloth);
+      oval({0,1.55F,z},{0.63F,0.61F,0.54F},skin,Material::Cloth);
+      oval({0,1.90F,z},{0.66F,0.35F,0.57F},armor,Material::Metal);
+      for(float x:{-0.58F,0.58F}) {
+        oval({x,0.91F,z},{0.25F,0.24F,0.26F},armor,Material::Metal);
+        oval({x,0.62F,z},{0.18F,0.34F,0.18F},skin,Material::Cloth);
+      }
+      // Facing inward. Enemy faces the camera; hero shows its back.
+      for(float x:{-0.22F,0.22F})
+        oval({x,1.58F,z-side*0.50F},{0.078F,0.10F,0.045F},{0.11F,0.12F,0.10F},Material::Cloth);
+      oval({0,1.02F,z},{0.48F,0.13F,0.41F},{0.8F,0.24F,0.18F},Material::Cloth);
+      oval({-0.76F,0.69F,z-side*0.22F},{0.36F,0.49F,0.12F},armor,Material::Metal);
+      box(0.80F,0.32F,z,0.14F,1.42F,0.13F,{0.95F,0.97F,1},Material::Metal);
+      box(0.80F,0.64F,z,0.44F,0.12F,0.19F,{0.92F,0.66F,0.29F},Material::Metal);
     }
-    for (float x : {-5.5F,5.5F}) for (float z : {-4.0F,0.0F,4.0F}) {
-      box(x,0,z,0.5F,2.3F,0.5F,{0.34F,0.22F,0.12F});
-      box(x,1.4F,z,1.8F,2.0F,1.8F,{0.19F,0.39F,0.16F});
+    for(float x:{-5.5F,5.5F}) for(float z:{-4.0F,0.0F,4.0F}) {
+      box(x,0,z,0.46F,2.3F,0.46F,{0.50F,0.32F,0.19F},Material::Cloth);
+      oval({x,2.65F,z},{1.25F,1.4F,1.15F},{0.65F,0.90F,0.48F},Material::Ground);
+      oval({x+0.55F,2.35F,z+0.3F},{0.77F,0.82F,0.75F},{0.75F,0.95F,0.58F},Material::Ground);
+      oval({x-0.65F,0.22F,z+0.65F},{0.65F,0.38F,0.47F},{0.62F,0.65F,0.60F},Material::Metal);
     }
-    return out;
+    std::vector<Vertex> result;
+    for(std::size_t i=0;i<groups.size();++i) {
+      batches_[i]={static_cast<Uint32>(result.size()),static_cast<Uint32>(groups[i].size())};
+      result.insert(result.end(),groups[i].begin(),groups[i].end());
+    }
+    return result;
   }
   bool fail(const char* stage) {
     error_=std::string(stage)+": "+SDL_GetError();
@@ -77,6 +131,7 @@ class BattlefieldScene {
     info.code=bytes; info.code_size=size; info.entrypoint="main";
     info.format=SDL_GPU_SHADERFORMAT_SPIRV; info.stage=stage;
     info.num_uniform_buffers=stage==SDL_GPU_SHADERSTAGE_VERTEX ? 1U : 0U;
+    info.num_samplers=stage==SDL_GPU_SHADERSTAGE_FRAGMENT ? 1U : 0U;
     return SDL_CreateGPUShader(device_,&info);
   }
   bool initialize(SDL_Renderer* renderer) {
@@ -87,14 +142,16 @@ class BattlefieldScene {
     auto* fs=shader(battlefield_frag,sizeof(battlefield_frag),SDL_GPU_SHADERSTAGE_FRAGMENT);
     if (!fs) { SDL_ReleaseGPUShader(device_,vs); return fail("Fragment shader"); }
     const SDL_GPUVertexBufferDescription buffer{0,sizeof(Vertex),SDL_GPU_VERTEXINPUTRATE_VERTEX,0};
-    const std::array<SDL_GPUVertexAttribute,2> attributes{{
+    const std::array<SDL_GPUVertexAttribute,4> attributes{{
       {0,0,SDL_GPU_VERTEXELEMENTFORMAT_FLOAT3,0},
-      {1,0,SDL_GPU_VERTEXELEMENTFORMAT_FLOAT3,offsetof(Vertex,r)}
+      {1,0,SDL_GPU_VERTEXELEMENTFORMAT_FLOAT3,offsetof(Vertex,r)},
+      {2,0,SDL_GPU_VERTEXELEMENTFORMAT_FLOAT2,offsetof(Vertex,u)},
+      {3,0,SDL_GPU_VERTEXELEMENTFORMAT_FLOAT3,offsetof(Vertex,nx)}
     }};
     SDL_GPUColorTargetDescription target{}; target.format=color_format;
     SDL_GPUGraphicsPipelineCreateInfo info{};
     info.vertex_shader=vs; info.fragment_shader=fs;
-    info.vertex_input_state={&buffer,1,attributes.data(),2};
+    info.vertex_input_state={&buffer,1,attributes.data(),4};
     info.primitive_type=SDL_GPU_PRIMITIVETYPE_TRIANGLELIST;
     info.rasterizer_state.fill_mode=SDL_GPU_FILLMODE_FILL;
     info.rasterizer_state.cull_mode=SDL_GPU_CULLMODE_NONE;
@@ -109,8 +166,19 @@ class BattlefieldScene {
     pipeline_=SDL_CreateGPUGraphicsPipeline(device_,&info);
     SDL_ReleaseGPUShader(device_,vs); SDL_ReleaseGPUShader(device_,fs);
     if (!pipeline_) return fail("Pipeline");
+    materials_[0]=upload_png(device_,ground_png,sizeof(ground_png));
+    materials_[1]=upload_png(device_,cloth_png,sizeof(cloth_png));
+    materials_[2]=upload_png(device_,metal_png,sizeof(metal_png));
+    for(auto* material:materials_) if (!material) return fail("PNG material");
+    SDL_GPUSamplerCreateInfo sampler{};
+    sampler.min_filter=SDL_GPU_FILTER_LINEAR; sampler.mag_filter=SDL_GPU_FILTER_LINEAR;
+    sampler.mipmap_mode=SDL_GPU_SAMPLERMIPMAPMODE_NEAREST;
+    sampler.address_mode_u=SDL_GPU_SAMPLERADDRESSMODE_REPEAT;
+    sampler.address_mode_v=SDL_GPU_SAMPLERADDRESSMODE_REPEAT;
+    sampler.address_mode_w=SDL_GPU_SAMPLERADDRESSMODE_REPEAT;
+    sampler_=SDL_CreateGPUSampler(device_,&sampler);
+    if (!sampler_) return fail("Material sampler");
     const auto mesh=geometry();
-    count_=static_cast<Uint32>(mesh.size());
     const auto bytes=static_cast<Uint32>(mesh.size()*sizeof(Vertex));
     SDL_GPUBufferCreateInfo bi{}; bi.usage=SDL_GPU_BUFFERUSAGE_VERTEX; bi.size=bytes;
     vertices_=SDL_CreateGPUBuffer(device_,&bi);
@@ -157,6 +225,8 @@ public:
     if (depth_) SDL_ReleaseGPUTexture(device_,depth_);
     if (vertices_) SDL_ReleaseGPUBuffer(device_,vertices_);
     if (pipeline_) SDL_ReleaseGPUGraphicsPipeline(device_,pipeline_);
+    if (sampler_) SDL_ReleaseGPUSampler(device_,sampler_);
+    for(auto* material:materials_) if (material) SDL_ReleaseGPUTexture(device_,material);
   }
   bool draw(SDL_Renderer* renderer,Rect bounds) {
     if (!error_.empty()) return false;
@@ -188,7 +258,11 @@ public:
     SDL_BindGPUGraphicsPipeline(pass,pipeline_);
     const SDL_GPUBufferBinding binding{vertices_,0};
     SDL_BindGPUVertexBuffers(pass,0,&binding,1);
-    SDL_DrawGPUPrimitives(pass,count_,1,0,0);
+    for(std::size_t i=0;i<batches_.size();++i) {
+      const SDL_GPUTextureSamplerBinding material{materials_[i],sampler_};
+      SDL_BindGPUFragmentSamplers(pass,0,&material,1);
+      SDL_DrawGPUPrimitives(pass,batches_[i].count,1,batches_[i].first,0);
+    }
     SDL_EndGPURenderPass(pass);
     if (!SDL_SubmitGPUCommandBuffer(commands)) return fail("Frame submit");
     const SDL_FRect dest{bounds.x,bounds.y,bounds.w,bounds.h};

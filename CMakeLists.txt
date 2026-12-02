@@ -940,6 +940,15 @@ if(ANDROID OR FAIRLANES_BUILD_SDL)
       VERBATIM)
     target_sources(fairlanes_mobile PRIVATE "${scene_shader_dir}/battlefield_${stage}.hpp")
   endforeach()
+  foreach(material ground cloth metal)
+    set(png "${CMAKE_CURRENT_SOURCE_DIR}/assets/mobile/materials/${material}.png")
+    add_custom_command(
+      OUTPUT "${scene_shader_dir}/${material}_png.hpp"
+      COMMAND "${CMAKE_COMMAND}" -DINPUT=${png} -DOUTPUT=${scene_shader_dir}/${material}_png.hpp -DNAME=${material}_png -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_shader.cmake"
+      DEPENDS "${png}" "${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_shader.cmake"
+      VERBATIM)
+    target_sources(fairlanes_mobile PRIVATE "${scene_shader_dir}/${material}_png.hpp")
+  endforeach()
   target_include_directories(fairlanes_mobile PRIVATE "${scene_shader_dir}")
   add_dependencies(fairlanes_mobile fairlanes_content_check)
   if(TARGET fairlanes_mobile_layout_check)
