@@ -182,3 +182,81 @@ screen :towers, components: %i[summary biomes destination floor_step floor_prese
     end
   end
 end
+
+screen :village, components: %i[summary commands back] do
+  layout :portrait do
+    column gap: 4 do
+      component :summary, min: 48
+      component :commands, min: 250, flex: 1
+      component :back, min: 40
+    end
+  end
+  layout :wide do
+    column gap: 4 do
+      component :summary, min: 48
+      component :commands, min: 250, flex: 1
+      component :back, min: 40
+    end
+  end
+end
+
+screen :dialogue, components: %i[summary text items pages back] do
+  layout :portrait do
+    column gap: 4 do
+      component :summary, min: 40
+      component :text, min: 60
+      component :items, min: 300, flex: 1
+      component :pages, min: 40
+      component :back, min: 40
+    end
+  end
+  layout :wide do
+    column gap: 4 do
+      component :summary, min: 40
+      row min: 300, flex: 1, gap: 8 do
+        component :text, min: 240, flex: 1
+        component :items, min: 340, flex: 2
+      end
+      component :pages, min: 40
+      component :back, min: 40
+    end
+  end
+end
+
+screen :recruitment, components: %i[summary items pages back] do
+  layout :portrait do
+    column gap: 4 do
+      component :summary, min: 40
+      component :items, min: 360, flex: 1
+      component :pages, min: 40
+      component :back, min: 40
+    end
+  end
+  layout :wide do
+    column gap: 4 do
+      component :summary, min: 40
+      component :items, min: 360, flex: 1
+      component :pages, min: 40
+      component :back, min: 40
+    end
+  end
+end
+
+screen :objectives, components: %i[summary items pages back] do
+  layout :portrait do
+    column gap: 4 do
+      component :summary, min: 40
+      component :items, min: 360, flex: 1
+      component :pages, min: 40
+      component :back, min: 40
+    end
+  end
+  layout :wide do
+    column gap: 4 do
+      component :summary, min: 40
+      component :items, min: 360, flex: 1
+      component :pages, min: 40
+      component :back, min: 40
+    end
+  end
+end
