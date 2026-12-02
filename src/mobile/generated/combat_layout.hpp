@@ -267,4 +267,28 @@ struct ObjectivesRegions {
   out.back = regions_1[3];
   return out;
 }
+struct LogRegions {
+  Rect summary{}, body{}, controls{}, back{}, footer{};
+};
+[[nodiscard]] constexpr LogRegions log_portrait(Rect bounds) noexcept {
+  LogRegions out;
+  const auto regions_1 = arrange(bounds, Axis::Vertical, std::array{Track{36, 0}, Track{140, 1}, Track{40, 0}, Track{40, 0}, Track{16, 0}}, 4);
+  out.summary = regions_1[0];
+  out.body = regions_1[1];
+  out.controls = regions_1[2];
+  out.back = regions_1[3];
+  out.footer = regions_1[4];
+  return out;
+}
+[[nodiscard]] constexpr LogRegions log_wide(Rect bounds) noexcept {
+  LogRegions out;
+  const auto regions_1 = arrange(bounds, Axis::Vertical, std::array{Track{36, 0}, Track{140, 1}, Track{40, 0}, Track{16, 0}}, 4);
+  out.summary = regions_1[0];
+  out.body = regions_1[1];
+  const auto regions_2 = arrange(regions_1[2], Axis::Horizontal, std::array{Track{0, 2}, Track{0, 1}}, 8);
+  out.controls = regions_2[0];
+  out.back = regions_2[1];
+  out.footer = regions_1[3];
+  return out;
+}
 } // namespace fl::mobile::generated
