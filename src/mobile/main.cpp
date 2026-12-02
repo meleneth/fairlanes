@@ -32,6 +32,7 @@
 #include "gpu_probe.hpp"
 #include "battlefield_scene.hpp"
 #include "bestiary_view.hpp"
+#include "chaos_attract_view.hpp"
 #include "component_registry.hpp"
 
 namespace {
@@ -49,6 +50,9 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe) {
   Navigation navigation;
   BattlefieldScene battlefield;
   BestiaryView bestiary;
+  ChaosAttractView chaos;
+  const auto zoo_button=[](Rect title) { return Rect{title.x,title.y,title.w/2-2,title.h}; };
+  const auto chaos_button=[](Rect title) { return Rect{title.x+title.w/2+2,title.y,title.w/2-2,title.h}; };
   Rect logical_canvas{0, 0, static_cast<float>(width), static_cast<float>(height)};
   auto combat_layout = compose_combat(logical_canvas);
   auto management_layout = compose_management(logical_canvas);
@@ -81,8 +85,10 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe) {
     return PointerId{PointerDevice::Mouse, static_cast<std::int64_t>(id), 0};
   };
   const auto request_back = [&] {
+    const auto leaving=navigation.current();
     const auto result = navigation.request_back(log.active(), [&] { log.cancel(); });
     if (result != BackResult::Navigated) return;
+    if (leaving==Screen::ChaosAttract) chaos.leave();
     if (navigation.current() == Screen::Combat) {
       character.inspected = entt::null;
       log.live();
@@ -95,9 +101,17 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe) {
       if (bestiary.activate(logical_canvas,x,y)) request_back();
       return;
     }
-    if (navigation.current() == Screen::Combat && combat_layout.title.contains(x,y)) {
-      navigation.open<Screen::Bestiary>();
+    if (navigation.current() == Screen::ChaosAttract) {
+      if (chaos.activate(logical_canvas,x,y)) request_back();
       return;
+    }
+    if (navigation.current() == Screen::Combat) {
+      if (zoo_button(combat_layout.title).contains(x,y)) {
+        navigation.open<Screen::Bestiary>(); return;
+      }
+      if (chaos_button(combat_layout.title).contains(x,y)) {
+        chaos.enter(); navigation.open<Screen::ChaosAttract>(); return;
+      }
     }
     if (viewport_debug.activate(navigation.current(), x, y, settings_layout)) return;
     const auto& parties = account.account_data().parties();
@@ -246,10 +260,11 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe) {
     if (!paused) {
       const auto frame_seconds=std::chrono::duration<double>(now - previous).count();
       if (navigation.current() == Screen::Bestiary) bestiary.advance(frame_seconds);
+      else if (navigation.current() == Screen::ChaosAttract) chaos.advance(frame_seconds);
       else pending += frame_seconds;
       const double interval = 1.0 / game.world_clock().effective_beats_per_wall_second();
       // Bound work per frame, retaining unprocessed simulation time.
-      for (int i = 0; navigation.current() != Screen::Bestiary && i < 32 && pending >= interval; ++i) {
+      for (int i = 0; navigation.current() != Screen::Bestiary && navigation.current() != Screen::ChaosAttract && i < 32 && pending >= interval; ++i) {
         game.advance_beat();
         pending -= interval;
       }
@@ -273,6 +288,8 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe) {
         }
         if (navigation.current() == Screen::Bestiary) {
           bestiary.draw(renderer,logical_canvas,battlefield);
+        } else if (navigation.current() == Screen::ChaosAttract) {
+          chaos.draw(renderer,logical_canvas,battlefield);
         } else if (navigation.current() == Screen::Skills) {
           character.refresh_skills(account);
           draw_skills(renderer, account, character.inspected, character.displayed_skills, character.skill_pages.page(), character.chosen_skill.value(), character.feedback, management_layout);
@@ -292,7 +309,8 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe) {
                       game.objectives() && game.objectives()->autoplay_enabled(),
                       game.world_clock().beat_rate_multiplier(), combat_layout);
         if (navigation.current() == Screen::Combat) {
-          button(renderer,combat_layout.title,"Zoo");
+          button(renderer,zoo_button(combat_layout.title),"Zoo");
+          button(renderer,chaos_button(combat_layout.title),"Chaos");
           const auto region = combat_layout.battlefield;
           if (!battlefield.draw(renderer, region, battlefield_roster(account, selected)) && !battlefield.error().empty())
             label(renderer, region.x + 4, region.y + 4, "3D unavailable");
