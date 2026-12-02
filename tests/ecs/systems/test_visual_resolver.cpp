@@ -33,19 +33,28 @@ TEST_CASE("VisualResolver expires transient visual effects", "[ecs][systems][vis
   REQUIRE_FALSE(reg.any_of<fl::ecs::components::ResolvedColorOverride>(entity));
 }
 
-TEST_CASE("VisualResolver removes CombatantDecals after render duration", "[ecs][visuals][flame]") {
+TEST_CASE("VisualResolver expires decals at the exact simulation deadline", "[ecs][visuals]") {
+  using namespace fl::ecs::components;
   entt::registry reg;
   const auto entity = reg.create();
-
-  reg.emplace<fl::ecs::components::CombatantDecals>(
-      entity, fl::ecs::components::CombatantDecals{fl::ecs::components::DecalEffect{
-                  seerin::uWu{1000},
-                  fl::ecs::components::DecalEffect::Clock::now() - std::chrono::milliseconds{1000},
-                  std::chrono::milliseconds{1000}}});
-
-  fl::ecs::systems::VisualResolver::resolve_entity(reg, entity, seerin::uWu{1});
-
-  REQUIRE_FALSE(reg.any_of<fl::ecs::components::CombatantDecals>(entity));
+  auto& clock = reg.ctx().emplace<DecalClock>();
+  clock.now = seerin::uWu{8000};
+  add_combatant_decal(reg, entity, DecalEffect{seerin::uWu{1000}, clock.now,
+                                             std::chrono::milliseconds{1000}});
+  const auto& effect = reg.get<CombatantDecals>(entity).effects.front();
+  REQUIRE(effect.simulation_progress(clock.now) == 0.0F);
+  clock.now += seerin::uWu{480};
+  REQUIRE(effect.simulation_progress(clock.now) == 0.5F);
+  for (int i = 0; i < 20; ++i) {
+    fl::ecs::systems::VisualResolver::resolve_entity(reg, entity, seerin::uWu{1});
+    REQUIRE(reg.any_of<CombatantDecals>(entity));
+  }
+  clock.now += seerin::uWu{479};
+  fl::ecs::systems::VisualResolver::resolve_entity(reg, entity, seerin::uWu{2});
+  REQUIRE(reg.any_of<CombatantDecals>(entity));
+  clock.now += seerin::uWu{1};
+  fl::ecs::systems::VisualResolver::resolve_entity(reg, entity, seerin::uWu{2});
+  REQUIRE_FALSE(reg.any_of<CombatantDecals>(entity));
 }
 
 TEST_CASE("VisualResolver gives dead visuals precedence over effects", "[ecs][systems][visual]") {
