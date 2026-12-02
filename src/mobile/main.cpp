@@ -42,9 +42,9 @@ int run(SDL_Renderer* renderer) {
   auto combat_layout = compose_combat(logical_canvas);
   auto management_layout = compose_management(logical_canvas);
   const auto configure = [&] {
-    const bool ready = configure_canvas(renderer, navigation.current() == Screen::Combat || navigation.current() == Screen::Character, &logical_canvas);
+    const bool ready = configure_canvas(renderer, navigation.current() == Screen::Combat || navigation.current() == Screen::Character || navigation.current() == Screen::Equipment, &logical_canvas);
     if (ready && navigation.current() == Screen::Combat) combat_layout = compose_combat(logical_canvas);
-    if (ready && navigation.current() == Screen::Character) management_layout = compose_management(logical_canvas);
+    if (ready && (navigation.current() == Screen::Character || navigation.current() == Screen::Equipment)) management_layout = compose_management(logical_canvas);
     return ready;
   };
   entt::entity inspected = entt::null;
@@ -88,7 +88,7 @@ int run(SDL_Renderer* renderer) {
     const auto first = pagination->first();
     const auto action = navigation.current() == Screen::Combat ?
         combat_hit(combat_layout, x, y, parties.size(), members) :
-        navigation.current() == Screen::Character ? management_hit(management_layout, navigation.current(), x, y,
+        (navigation.current() == Screen::Character || navigation.current() == Screen::Equipment) ? management_hit(management_layout, navigation.current(), x, y,
                  pagination->visible(), pagination->has_previous(), pagination->has_next()) :
         hit_test(x, y, parties.size(), members, navigation.current(),
                  pagination->visible(), pagination->has_previous(), pagination->has_next());
@@ -353,7 +353,7 @@ int run(SDL_Renderer* renderer) {
         } else if (navigation.current() == Screen::Equipment) {
           displayed_items = matching_equipment(account, parties[selected], slot);
           item_pages.refresh(displayed_items.size(), inventory_page_size);
-          draw_equipment(renderer, account, inspected, slot, displayed_items, item_pages.page(), feedback);
+          draw_equipment(renderer, account, inspected, slot, displayed_items, item_pages.page(), feedback, management_layout);
         } else if (navigation.current() == Screen::Character)
           draw_character(renderer, account, inspected, management_layout);
         else

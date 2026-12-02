@@ -1,5 +1,6 @@
 #include "equipment_view.hpp"
 #include "widgets.hpp"
+#include "paged_controls.hpp"
 #include "fl/context.hpp"
 #include "fl/primitives/party_data.hpp"
 #include "fl/ecs/components/equipment.hpp"
@@ -35,12 +36,13 @@ std::string delta_text(const Equipment& gear, const Equipment* old) {
 }
 void draw_equipment(SDL_Renderer* renderer, const fl::context::AccountCtx& account,
     entt::entity member, fl::loot::EquipmentSlot slot,
-    const std::vector<entt::entity>& items, std::size_t page, std::string_view feedback) {
+    const std::vector<entt::entity>& items, std::size_t page, std::string_view feedback, const ManagementLayout& c) {
   SDL_SetRenderDrawColor(renderer, 17, 26, 34, 255);
   SDL_RenderClear(renderer);
   auto& reg = account.reg();
-  label(renderer, 8, 12, "EQUIPMENT / " + std::string(fl::ecs::components::to_string(slot)));
-  button(renderer, back_button, "Back to character");
+  const auto summary=c.equipment.summary;
+  label(renderer, summary.x, summary.y, "EQUIPMENT / " + std::string(fl::ecs::components::to_string(slot)));
+  button(renderer, c.equipment.back, "Back to character");
   if (!reg.valid(member) || !reg.all_of<fl::ecs::components::PartyMember>(member)) {
     
     return;
@@ -48,11 +50,11 @@ void draw_equipment(SDL_Renderer* renderer, const fl::context::AccountCtx& accou
   const auto current = reg.get<fl::ecs::components::PartyMember>(member).closet().equipped_item(slot);
   const auto* old = reg.valid(current) ? reg.try_get<Equipment>(current) : nullptr;
   const auto* xp = reg.try_get<fl::ecs::components::TrackXP>(member);
-  label(renderer, 8, 36, "Currently equipped:");
-  label(renderer, 8, 52, old ? std::string(old->name()).substr(0, 42) : "--");
-  label(renderer, 8, 68, stats_text(old));
-  label(renderer, 8, 88, feedback.empty() ? "Tap an eligible item to equip." : feedback);
-  if (items.empty()) label(renderer, 8, 126, "No matching inventory items.");
+  label(renderer, summary.x, summary.y+24, "Currently equipped:");
+  label(renderer, summary.x, summary.y+40, old ? std::string(old->name()).substr(0, 42) : "--");
+  label(renderer, summary.x, summary.y+56, stats_text(old));
+  bounded_paragraph(renderer, {summary.x,summary.y+76,summary.w,summary.h-76}, feedback.empty() ? "Tap an eligible item to equip." : feedback);
+  if (items.empty()) label(renderer, c.equipment.items.x, c.equipment.items.y, "No matching inventory items.");
   const auto start = page * inventory_page_size;
   for (std::size_t i = 0; i < inventory_page_size && start + i < items.size(); ++i) {
     const auto item = items[start + i];
@@ -60,16 +62,14 @@ void draw_equipment(SDL_Renderer* renderer, const fl::context::AccountCtx& accou
     const auto* gear = reg.try_get<Equipment>(item);
     if (!gear) continue;
     const bool eligible = xp && fl::loot::can_equip(*gear, xp->level_);
-    const auto bounds = inventory_row(i);
+    const auto bounds = c.items[i];
     fill(renderer, bounds, eligible ? Color{30, 64, 55} : Color{40, 44, 48});
-    label(renderer, 14, bounds.y + 5, std::string(gear->name()).substr(0, 41));
-    label(renderer, 14, bounds.y + 18, delta_text(*gear, old));
-    label(renderer, 14, bounds.y + 31, eligible ? "Tap to equip" :
+    label(renderer, bounds.x+6, bounds.y + 5, std::string(gear->name()).substr(0, 41));
+    label(renderer, bounds.x+6, bounds.y + 18, delta_text(*gear, old));
+    label(renderer, bounds.x+6, bounds.y + 31, eligible ? "Tap to equip" :
           "Requires level " + std::to_string(fl::loot::equipment_minimum_level(gear->tier())));
   }
-  button(renderer, previous_page_button, "Previous", false, page > 0);
-  button(renderer, next_page_button, "Next", false, start + inventory_page_size < items.size());
-  label(renderer, 132, 536, "Page " + std::to_string(page + 1));
+  draw_paged_controls(renderer,c.item_pages,page,inventory_page_size,items.size());
   
 }
 } // namespace fl::mobile
