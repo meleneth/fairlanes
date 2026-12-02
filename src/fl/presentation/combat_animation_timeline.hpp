@@ -111,19 +111,36 @@ public:
     if(it==actors_.end()) return {};
     const auto& a=*it->second;
     const float age=static_cast<float>(now_-a.entered);
+    using A=fl::skills::SkillVisualArchetype;
+    const auto performance=[&](float p,bool windup) -> CombatPose {
+      switch(a.archetype) {
+      case A::Impact: case A::Slash: case A::Sweep:
+        return windup ? CombatPose{0.1F*p,-0.2F*p,-0.85F*p,0}
+                      : CombatPose{0.12F*p,0.65F*p,1.15F*p,0};
+      case A::Bite:
+        return windup ? CombatPose{0,-0.3F*p,0,0}
+                      : CombatPose{0.08F*p,0.85F*p,0,0};
+      case A::Projectile:
+        return {0,-0.08F*p,(windup?-0.55F:0.35F)*p,0};
+      case A::Aura: case A::Observe:
+        return {0.025F*p,0,0.12F*p,0};
+      case A::Burst: case A::Beam: case A::Heal: case A::Cleanse:
+      case A::Glitch: case A::Field:
+        return {0.18F*p,0,(windup?0.65F:0.95F)*p,0};
+      }
+      return {};
+    };
     if(a.is<pose::Windup>()) {
       const float p=std::min(1.0F,age/3);
-      return {0.1F*p,-0.2F*p,-0.85F*p,0};
+      return performance(p,true);
     }
-    using A=fl::skills::SkillVisualArchetype;
-    const bool melee=a.archetype==A::Impact||a.archetype==A::Slash||a.archetype==A::Bite||a.archetype==A::Sweep;
     if(a.is<pose::Strike>()) {
       const float p=std::min(1.0F,(age+1)/2);
-      return {0.12F,melee?0.65F*p:0.1F*p,1.15F*p,0};
+      return performance(p,false);
     }
     if(a.is<pose::Recovery>()) {
       const float p=1-std::min(1.0F,age/4);
-      return {0.12F*p,(melee?0.65F:0.1F)*p,1.15F*p,0};
+      return performance(p,false);
     }
     if(a.is<pose::Dead>()) return {0,0,0,std::min(1.0F,age/6)};
     return {};
