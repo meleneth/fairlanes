@@ -86,6 +86,7 @@ void draw_combat(SDL_Renderer* renderer, const fl::context::AccountCtx& account,
     SDL_RenderPresent(renderer);
     return;
   }
+  button(renderer, village_button, "Village");
   const auto& party = parties.at(selected);
   label(renderer, 8, 86, std::string(party.name()));
   if (const auto route = party.tower_route()) {

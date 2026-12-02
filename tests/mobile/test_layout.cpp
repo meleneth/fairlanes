@@ -79,3 +79,16 @@ TEST_CASE("Mobile log and tower controls do not leak into combat") {
   REQUIRE(hit_test(9, 70, 1, 1, Screen::Towers)->kind == ActionKind::ChooseTower);
   REQUIRE(hit_test(9, 511, 1, 1, Screen::Towers)->kind == ActionKind::ConfirmTower);
 }
+
+TEST_CASE("Mobile skills and village routes isolate input") {
+  REQUIRE(hit_test(225, 440, 1, 1, Screen::Character)->kind == ActionKind::OpenSkills);
+  REQUIRE(hit_test(9, 80, 1, 1, Screen::Skills, 1)->kind == ActionKind::ChooseSkill);
+  REQUIRE_FALSE(hit_test(9, 126, 1, 1, Screen::Skills, 1));
+  REQUIRE(hit_test(9, 467, 1, 1, Screen::Skills)->kind == ActionKind::EquipSkill);
+  REQUIRE(hit_test(230, 90, 1)->kind == ActionKind::OpenVillage);
+  REQUIRE(hit_test(9, 70, 1, 1, Screen::Village)->kind == ActionKind::OpenPub);
+  REQUIRE(hit_test(9, 225, 1, 1, Screen::Village)->kind == ActionKind::OpenRecruitment);
+  REQUIRE(hit_test(9, 97, 1, 1, Screen::Dialogue, 1)->kind == ActionKind::StoryChoice);
+  REQUIRE_FALSE(hit_test(9, 97, 1, 1, Screen::Objectives, 1));
+  REQUIRE(hit_test(9, 97, 1, 1, Screen::Recruitment, 1)->kind == ActionKind::ClaimRecruit);
+}

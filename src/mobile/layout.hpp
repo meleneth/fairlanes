@@ -72,13 +72,59 @@ inline constexpr Rect log_live{126, 520, 108, 40};
 inline constexpr Rect log_newer{244, 520, 108, 40};
 inline constexpr std::size_t log_capacity = 1000;
 inline constexpr std::size_t log_visible_rows = 33;
-enum class Screen { Combat, Character, Equipment, Settings, Towers, Log };
-enum class ActionKind { SelectParty, ToggleAutoplay, InspectCharacter, Back, SelectSlot, EquipItem, PreviousPage, NextPage, OpenSettings, SetOverdrive, OpenTowers, ChooseTower, FloorMinus, FloorPlus, FloorFirst, FloorLatest, ConfirmTower, OpenLog, LogOlder, LogNewer, LogLive };
+inline constexpr Rect skills_button{220, 438, 132, 20};
+inline constexpr Rect village_button{222, 82, 82, 38};
+inline constexpr std::size_t skill_page_size = 5;
+[[nodiscard]] constexpr Rect skill_row(std::size_t index) noexcept {
+  return {8, 78 + static_cast<float>(index) * 46, 344, 42};
+}
+inline constexpr Rect skill_equip{8, 466, 168, 40};
+inline constexpr Rect skill_unequip{184, 466, 168, 40};
+inline constexpr Rect village_pub{8, 68, 344, 42};
+inline constexpr Rect village_shop{8, 120, 344, 42};
+inline constexpr Rect village_volunteer{8, 172, 344, 42};
+inline constexpr Rect village_recruit{8, 224, 344, 42};
+inline constexpr Rect village_objectives{8, 276, 344, 42};
+inline constexpr std::size_t story_page_size = 6;
+[[nodiscard]] constexpr Rect story_row(std::size_t index) noexcept {
+  return {8, 96 + static_cast<float>(index) * 68, 344, 62};
+}
+enum class Screen { Combat, Character, Equipment, Settings, Towers, Log, Skills, Village, Dialogue, Recruitment, Objectives };
+enum class ActionKind { SelectParty, ToggleAutoplay, InspectCharacter, Back, SelectSlot, EquipItem, PreviousPage, NextPage, OpenSettings, SetOverdrive, OpenTowers, ChooseTower, FloorMinus, FloorPlus, FloorFirst, FloorLatest, ConfirmTower, OpenLog, LogOlder, LogNewer, LogLive, OpenSkills, ChooseSkill, EquipSkill, UnequipSkill, OpenVillage, OpenPub, BuyGear, OpenVolunteer, OpenRecruitment, OpenObjectives, StoryChoice, ClaimRecruit };
 
 struct Action { ActionKind kind; std::size_t party{}; };
 
 [[nodiscard]] constexpr std::optional<Action> hit_test(float x, float y,
                                                         std::size_t available, std::size_t members = 0, Screen screen = Screen::Combat, std::size_t visible_items = 0, bool has_previous = false, bool has_next = false) noexcept {
+  if (screen == Screen::Skills) {
+    if (back_button.contains(x, y)) return Action{ActionKind::Back};
+    if (has_previous && previous_page_button.contains(x, y)) return Action{ActionKind::PreviousPage};
+    if (has_next && next_page_button.contains(x, y)) return Action{ActionKind::NextPage};
+    if (skill_equip.contains(x, y)) return Action{ActionKind::EquipSkill};
+    if (skill_unequip.contains(x, y)) return Action{ActionKind::UnequipSkill};
+    for (std::size_t i = 0; i < skill_page_size && i < visible_items; ++i)
+      if (skill_row(i).contains(x, y)) return Action{ActionKind::ChooseSkill, i};
+    return std::nullopt;
+  }
+  if (screen == Screen::Village) {
+    if (back_button.contains(x, y)) return Action{ActionKind::Back};
+    if (village_pub.contains(x, y)) return Action{ActionKind::OpenPub};
+    if (village_shop.contains(x, y)) return Action{ActionKind::BuyGear};
+    if (village_volunteer.contains(x, y)) return Action{ActionKind::OpenVolunteer};
+    if (village_recruit.contains(x, y)) return Action{ActionKind::OpenRecruitment};
+    if (village_objectives.contains(x, y)) return Action{ActionKind::OpenObjectives};
+    return std::nullopt;
+  }
+  if (screen == Screen::Dialogue || screen == Screen::Recruitment || screen == Screen::Objectives) {
+    if (back_button.contains(x, y)) return Action{ActionKind::Back};
+    if (has_previous && previous_page_button.contains(x, y)) return Action{ActionKind::PreviousPage};
+    if (has_next && next_page_button.contains(x, y)) return Action{ActionKind::NextPage};
+    if (screen != Screen::Objectives)
+      for (std::size_t i = 0; i < story_page_size && i < visible_items; ++i)
+        if (story_row(i).contains(x, y)) return Action{
+            screen == Screen::Dialogue ? ActionKind::StoryChoice : ActionKind::ClaimRecruit, i};
+    return std::nullopt;
+  }
   if (screen == Screen::Log) {
     if (back_button.contains(x, y)) return Action{ActionKind::Back};
     if (log_older.contains(x, y)) return Action{ActionKind::LogOlder};
@@ -112,11 +158,13 @@ struct Action { ActionKind kind; std::size_t party{}; };
     return std::nullopt;
   }
   if (screen == Screen::Character) {
+    if (skills_button.contains(x, y)) return Action{ActionKind::OpenSkills};
     if (back_button.contains(x, y)) return Action{ActionKind::Back};
     for (std::size_t i = 0; i < equipment_slots; ++i)
       if (equipment_row(i).contains(x, y)) return Action{ActionKind::SelectSlot, i};
     return std::nullopt;
   }
+  if (available > 0 && village_button.contains(x, y)) return Action{ActionKind::OpenVillage};
   if (available > 0 && log_preview.contains(x, y)) return Action{ActionKind::OpenLog};
   if (available > 0 && towers_button.contains(x, y)) return Action{ActionKind::OpenTowers};
   if (settings_button.contains(x, y)) return Action{ActionKind::OpenSettings};

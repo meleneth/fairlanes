@@ -16,6 +16,8 @@
 #include "equipment_view.hpp"
 #include "tower_view.hpp"
 #include "log_view.hpp"
+#include "progression_view.hpp"
+#include "fl/primitives/objective_system.hpp"
 #include "fl/ecs/systems/manual_equipment.hpp"
 #include "viewport.hpp"
 
@@ -40,6 +42,10 @@ int run(SDL_Renderer* renderer) {
   std::size_t tower = 0;
   int floor = 1;
   LogHistory history;
+  std::vector<fl::skills::SkillKey> displayed_skills;
+  std::optional<fl::skills::SkillKey> chosen_skill;
+  StoryState story;
+  std::vector<std::string> displayed_recruits;
   float drag_remainder = 0;
   bool dragging_log = false;
   const auto scroll_log = [&](int delta) {
@@ -53,10 +59,73 @@ int run(SDL_Renderer* renderer) {
     const auto start = page * inventory_page_size;
     const auto visible = start < displayed_items.size() ?
         std::min(inventory_page_size, displayed_items.size() - start) : 0;
-    const auto action = hit_test(x, y, parties.size(), members, screen, visible,
-        page > 0, start + inventory_page_size < displayed_items.size());
+    std::size_t count = displayed_items.size();
+    std::size_t size = inventory_page_size;
+    std::size_t current_page = page;
+    if (screen == Screen::Skills) { count = displayed_skills.size(); size = skill_page_size; }
+    if (screen == Screen::Dialogue || screen == Screen::Recruitment || screen == Screen::Objectives) {
+      size = story_page_size;
+      current_page = story.page;
+      if (screen == Screen::Dialogue) count = dialogue_count(story);
+      else if (screen == Screen::Recruitment) count = displayed_recruits.size();
+      else count = game.objectives() ? objective_count(*game.objectives()) : 0;
+    }
+    const auto first = current_page * size;
+    const auto shown = first < count ? std::min(size, count - first) : 0;
+    const auto action = hit_test(x, y, parties.size(), members, screen,
+        screen == Screen::Equipment ? visible : shown, current_page > 0, first + size < count);
     if (!action) return;
     switch (action->kind) {
+    case ActionKind::OpenSkills:
+      page = 0;
+      chosen_skill.reset();
+      displayed_skills.clear();
+      feedback.clear();
+      screen = Screen::Skills;
+      break;
+    case ActionKind::ChooseSkill:
+      if (first + action->party < displayed_skills.size()) {
+        chosen_skill = displayed_skills[first + action->party];
+        feedback.clear();
+      }
+      break;
+    case ActionKind::EquipSkill:
+    case ActionKind::UnequipSkill:
+      if (chosen_skill && selected < parties.size() && parties[selected].members().contains(inspected))
+        feedback = change_skill(account, inspected, *chosen_skill, action->kind == ActionKind::EquipSkill)
+            ? "Skills updated." : "Skill change rejected.";
+      break;
+    case ActionKind::OpenVillage:
+      if (game.objectives()) screen = Screen::Village;
+      break;
+    case ActionKind::OpenPub:
+    case ActionKind::OpenVolunteer:
+      if (auto* objectives = game.objectives())
+        if (open_dialogue(story, *objectives, action->kind == ActionKind::OpenPub ? "angry_fellow" : "second_volunteer"))
+          screen = Screen::Dialogue;
+      break;
+    case ActionKind::BuyGear:
+      if (auto* objectives = game.objectives())
+        if (objectives->can_buy_village_guard_hide()) objectives->request_purchase("village_guard_hide");
+      break;
+    case ActionKind::OpenRecruitment:
+      story.page = 0;
+      displayed_recruits.clear();
+      screen = Screen::Recruitment;
+      break;
+    case ActionKind::OpenObjectives:
+      story.page = 0;
+      screen = Screen::Objectives;
+      break;
+    case ActionKind::StoryChoice:
+      if (auto* objectives = game.objectives())
+        if (!choose_dialogue(story, *objectives, first + action->party)) screen = Screen::Village;
+      break;
+    case ActionKind::ClaimRecruit:
+      if (auto* objectives = game.objectives())
+        if (first + action->party < displayed_recruits.size())
+          claim_recruitment(*objectives, displayed_recruits[first + action->party]);
+      break;
     case ActionKind::OpenLog:
       history.live();
       screen = Screen::Log;
@@ -128,8 +197,17 @@ int run(SDL_Renderer* renderer) {
       displayed_items.clear();
       screen = Screen::Equipment;
       break;
-    case ActionKind::PreviousPage: --page; displayed_items.clear(); break;
-    case ActionKind::NextPage: ++page; displayed_items.clear(); break;
+    case ActionKind::PreviousPage:
+    case ActionKind::NextPage:
+      if (screen == Screen::Dialogue || screen == Screen::Recruitment || screen == Screen::Objectives) {
+        if (action->kind == ActionKind::PreviousPage) --story.page; else ++story.page;
+        displayed_recruits.clear();
+      } else {
+        if (action->kind == ActionKind::PreviousPage) --page; else ++page;
+        displayed_items.clear();
+        displayed_skills.clear();
+      }
+      break;
     case ActionKind::EquipItem:
       if (selected < parties.size() && start + action->party < displayed_items.size()) {
         auto& party = account.account_data().party(selected);
@@ -141,7 +219,11 @@ int run(SDL_Renderer* renderer) {
       }
       break;
     case ActionKind::Back:
-      if (screen == Screen::Equipment) {
+      if (screen == Screen::Dialogue || screen == Screen::Recruitment || screen == Screen::Objectives) {
+        screen = Screen::Village;
+        break;
+      }
+      if (screen == Screen::Equipment || screen == Screen::Skills) {
         screen = Screen::Character;
         displayed_items.clear();
         break;
@@ -215,7 +297,7 @@ int run(SDL_Renderer* renderer) {
         if (party.log().max_entries() != log_capacity) party.log().set_max_entries(log_capacity);
       if (canvas_ready) {
         const auto& parties = account.account_data().parties();
-        if ((screen == Screen::Character || screen == Screen::Equipment) &&
+        if ((screen == Screen::Character || screen == Screen::Equipment || screen == Screen::Skills) &&
             (selected >= parties.size() || !account.reg().valid(inspected) ||
              !parties[selected].members().contains(inspected))) {
           screen = Screen::Combat;
@@ -223,7 +305,23 @@ int run(SDL_Renderer* renderer) {
         }
         if ((screen == Screen::Log || screen == Screen::Towers) && selected >= parties.size())
           screen = Screen::Combat;
-        if (screen == Screen::Log) {
+        if (screen == Screen::Skills) {
+          displayed_skills = known_skills(account, inspected);
+          page = std::min(page, displayed_skills.empty() ? std::size_t{0} :
+              (displayed_skills.size() - 1) / skill_page_size);
+          draw_skills(renderer, account, inspected, displayed_skills, page, chosen_skill, feedback);
+        } else if (screen == Screen::Village && game.objectives()) {
+          draw_village(renderer, *game.objectives());
+        } else if (screen == Screen::Dialogue) {
+          draw_dialogue(renderer, story);
+        } else if (screen == Screen::Recruitment && game.objectives()) {
+          displayed_recruits = recruitment_ids(*game.objectives());
+          story.page = std::min(story.page, displayed_recruits.empty() ? std::size_t{0} :
+              (displayed_recruits.size() - 1) / story_page_size);
+          draw_recruitment(renderer, *game.objectives(), displayed_recruits, story.page);
+        } else if (screen == Screen::Objectives && game.objectives()) {
+          draw_objectives(renderer, *game.objectives(), story.page);
+        } else if (screen == Screen::Log) {
           draw_log(renderer, parties[selected].log(), history);
         } else if (screen == Screen::Towers) {
           draw_towers(renderer, parties[selected], tower, floor, feedback);
