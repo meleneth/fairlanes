@@ -13,7 +13,7 @@ public:
   explicit BeatScheduler(const WorldClock& clock, std::function<void()> beat)
       : clock_(clock), beat_(std::move(beat)) {}
   void elapsed(double seconds) {
-    if (suspended_ || !std::isfinite(seconds) || seconds < 0.0) return;
+    if (suspended_ || view_paused_ || !autoplay_ || !std::isfinite(seconds) || seconds < 0.0) return;
     pending_ += seconds;
     const double interval = 1.0 / clock_.effective_beats_per_wall_second();
     for (int i = 0; i < kMaxBeatsPerInput && pending_ >= interval; ++i) {
@@ -21,6 +21,9 @@ public:
       pending_ -= interval;
     }
   }
+  void view_paused(bool paused) noexcept { view_paused_ = paused; }
+  void toggle_autoplay() noexcept { autoplay_ = !autoplay_; reset(); }
+  [[nodiscard]] bool autoplay() const noexcept { return autoplay_; }
   void reset() noexcept { pending_ = 0.0; }
   void suspend() noexcept { suspended_ = true; reset(); }
   void resume() noexcept { suspended_ = false; reset(); }
@@ -30,6 +33,8 @@ private:
   std::function<void()> beat_;
   double pending_{};
   bool suspended_{};
+  bool view_paused_{};
+  bool autoplay_{true};
 };
 
 // Wiring only. Each listener delegates to its specific behavior owner.
@@ -48,12 +53,15 @@ public:
             scheduler.reset();
           })),
         reset_(bus.subscribe<fl::events::SimulationClockReset>(
-          [&scheduler](const auto&) { scheduler.reset(); })) {}
+          [&scheduler](const auto&) { scheduler.reset(); })),
+        view_(bus.subscribe<fl::events::SimulationViewPaused>(
+          [&scheduler](const auto& event) { scheduler.view_paused(event.paused); })) {}
 private:
   fl::events::SessionBus::Subscription<fl::events::WallTimeElapsed> elapsed_;
   fl::events::SessionBus::Subscription<fl::events::SimulationSuspended> suspend_;
   fl::events::SessionBus::Subscription<fl::events::SimulationResumed> resume_;
   fl::events::SessionBus::Subscription<fl::events::SimulationRateRequested> rate_;
   fl::events::SessionBus::Subscription<fl::events::SimulationClockReset> reset_;
+  fl::events::SessionBus::Subscription<fl::events::SimulationViewPaused> view_;
 };
 }

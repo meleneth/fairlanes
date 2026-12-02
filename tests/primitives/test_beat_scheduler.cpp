@@ -44,3 +44,27 @@ TEST_CASE("Scheduler listener lifetime is scoped", "[clock][events][architecture
   bus.emit(fl::events::SessionEvent{fl::events::WallTimeElapsed{1.0}});
   CHECK(clock.elapsed_beats() == before);
 }
+
+TEST_CASE("View suspension and autoplay do not reinterpret accumulated time", "[clock][events][architecture]") {
+  fl::primitives::WorldClock clock;
+  fl::events::SessionBus bus;
+  fl::primitives::BeatScheduler scheduler{clock, [&] { clock.advance_beat(); }};
+  fl::primitives::BeatSchedulerWiring wiring{bus, scheduler, clock};
+  const double interval = 1.0 / clock.effective_beats_per_wall_second();
+  const auto elapsed = [&](double seconds) {
+    bus.emit(fl::events::SessionEvent{fl::events::WallTimeElapsed{seconds}});
+  };
+  elapsed(interval / 2);
+  bus.emit(fl::events::SessionEvent{fl::events::SimulationViewPaused{true}});
+  elapsed(100);
+  CHECK(clock.elapsed_beats() == 0);
+  bus.emit(fl::events::SessionEvent{fl::events::SimulationViewPaused{false}});
+  elapsed(interval / 2);
+  CHECK(clock.elapsed_beats() == 1);
+  scheduler.toggle_autoplay();
+  elapsed(100);
+  CHECK(clock.elapsed_beats() == 1);
+  scheduler.toggle_autoplay();
+  elapsed(interval);
+  CHECK(clock.elapsed_beats() == 2);
+}

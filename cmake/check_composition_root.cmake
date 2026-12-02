@@ -39,7 +39,7 @@ foreach(source IN LISTS sources)
     message(FATAL_ERROR "Direct domain mutation forbidden in mobile frontend: ${relative}")
   endif()
 
-  if(relative MATCHES "^src/mobile/" AND contents MATCHES "(advance_beat|set_beat_rate_multiplier|resolve_visuals_for_render)[ \t\r\n]*\\(")
+  if(relative MATCHES "^src/mobile/" AND contents MATCHES "(advance_beat|set_beat_rate_multiplier|resolve_visuals_for_render|set_max_entries)[ \t\r\n]*\\(")
     message(FATAL_ERROR "Direct simulation control forbidden in mobile frontend: ${relative}")
   endif()
 

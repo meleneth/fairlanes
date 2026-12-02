@@ -106,6 +106,9 @@ public:
   }
 
   fl::events::SessionBus& session_bus() noexcept { return session_bus_; }
+  [[nodiscard]] bool simulation_autoplay() const noexcept {
+    return objectives_ ? objectives_->autoplay_enabled() : beat_scheduler_.autoplay();
+  }
 
   // ---- behavior ----
   fl::context::AccountCtx account_context(std::size_t idx);
@@ -151,6 +154,14 @@ private:
   fl::events::SessionBus::Subscription<fl::events::RenderPreparationRequested> render_sub_{
       session_bus_.subscribe<fl::events::RenderPreparationRequested>(
           [this](const auto&) { resolve_visuals_for_render(); })};
+
+  fl::events::SessionBus::Subscription<fl::events::SimulationAutoplayToggleRequested> autoplay_toggle_sub_{
+      session_bus_.subscribe<fl::events::SimulationAutoplayToggleRequested>(
+          [this](const auto&) {
+            if (objectives_) objectives_->bus().emit(fl::events::StoryEvent{
+                fl::events::AutoplayRequested{!objectives_->autoplay_enabled()}});
+            else beat_scheduler_.toggle_autoplay();
+          })};
 
   // ---- internal helpers ----
   void _create_initial_accounts();

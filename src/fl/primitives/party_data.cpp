@@ -62,7 +62,7 @@ bool PartyRoster::contains(entt::entity member) const noexcept {
 PartyData::PartyData(entt::entity party_id, fl::context::AccountCtx& account_ctx, std::string name)
     : party_id_(party_id), name_(std::move(name)),
       account_id_(account_ctx.account_data().account_id()),
-      log_(std::make_unique<fl::presentation::CombatLog>()), party_ctx_(account_ctx.party_context(*this)),
+      log_(std::make_unique<fl::presentation::CombatLog>(1000)), party_ctx_(account_ctx.party_context(*this)),
       party_loop_machine_(std::make_unique<fl::fsm::PartyLoopMachine>(party_ctx_)) {
   // Optional: early log breadcrumb
   log_->append_markup(fmt::format("Party created: id={} name={}", (int)party_id_, name_));

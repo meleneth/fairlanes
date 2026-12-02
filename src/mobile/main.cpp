@@ -50,7 +50,6 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe) {
   constexpr std::uint64_t chaos_seed=0xFA17ULL;
   constexpr std::uint8_t chaos_parties=5;
   std::unique_ptr<fl::GrandCentral> chaos_game;
-  bool chaos_autoplay=true;
   std::size_t journey_selected=0;
   const auto active_game = [&]() -> fl::GrandCentral& { return chaos_game ? *chaos_game : journey_game; };
   const auto active_account = [&]() { return active_game().account_context(0); };
@@ -120,7 +119,7 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe) {
           journey_selected=selected;
           chaos_game=std::make_unique<fl::GrandCentral>(1,chaos_parties,5,false,false,chaos_seed,false,false);
           chaos_game->innervate_event_system(false);
-          chaos_autoplay=true; selected=0;
+          selected=0;
           previous=Clock::now();
           log.live(); character.inspected=entt::null; character.clear_lists();
         }
@@ -204,13 +203,8 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe) {
       break;
     case ActionKind::Back: request_back(); break;
     case ActionKind::ToggleAutoplay:
-      if (chaos_game) {
-        chaos_autoplay=!chaos_autoplay;
-        game.session_bus().emit(fl::events::SessionEvent{fl::events::SimulationClockReset{}});
-        previous=Clock::now();
-      }
-      else if (auto* objectives = game.objectives())
-        objectives->bus().emit(fl::events::StoryEvent{fl::events::AutoplayRequested{!objectives->autoplay_enabled()}});
+      game.session_bus().emit(fl::events::SessionEvent{fl::events::SimulationAutoplayToggleRequested{}});
+      previous=Clock::now();
       break;
     }
   };
@@ -276,6 +270,8 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe) {
       default: break;
       }
       if (previous_screen != navigation.current()) {
+        active_game().session_bus().emit(fl::events::SessionEvent{
+            fl::events::SimulationViewPaused{navigation.current() == Screen::Bestiary}});
         log.cancel();
         canvas_ready = configure();
       }
@@ -286,13 +282,9 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe) {
       const auto frame_seconds=std::chrono::duration<double>(now - previous).count();
       auto& game=active_game();
       const auto account=active_account();
-      const bool advance_world=navigation.current()!=Screen::Bestiary && (!chaos_game || chaos_autoplay);
       if (navigation.current() == Screen::Bestiary) bestiary.advance(frame_seconds);
-      if (advance_world)
-        game.session_bus().emit(fl::events::SessionEvent{fl::events::WallTimeElapsed{frame_seconds}});
+      game.session_bus().emit(fl::events::SessionEvent{fl::events::WallTimeElapsed{frame_seconds}});
       game.session_bus().emit(fl::events::SessionEvent{fl::events::RenderPreparationRequested{}});
-      for (const auto& party : account.account_data().parties())
-        if (party.log().max_entries() != log_capacity) party.log().set_max_entries(log_capacity);
       if (canvas_ready) {
         const auto before_validation = navigation.current();
         const auto& parties = account.account_data().parties();
@@ -326,7 +318,7 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe) {
           draw_character(renderer, account, character.inspected, management_layout, character.feedback);
         else
           draw_combat(renderer, account, selected, game.world_clock().elapsed_beats(),
-                      chaos_game ? chaos_autoplay : game.objectives() && game.objectives()->autoplay_enabled(),
+                      game.simulation_autoplay(),
                       game.world_clock().beat_rate_multiplier(), combat_layout);
         if (navigation.current() == Screen::Combat && chaos_game) {
           button(renderer,combat_layout.village,"Start",true);

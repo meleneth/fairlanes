@@ -13,7 +13,6 @@ inline constexpr std::size_t member_slots = 5;
 inline constexpr std::size_t equipment_slots = 14;
 inline constexpr std::size_t inventory_page_size = 7;
 inline constexpr std::size_t tower_slots = 5;
-inline constexpr std::size_t log_capacity = 1000;
 inline constexpr std::size_t log_visible_rows = 33;
 inline constexpr std::size_t skill_page_size = 5;
 inline constexpr std::size_t story_page_size = 6;

@@ -10,7 +10,10 @@ struct SimulationResumed {};
 struct SimulationRateRequested { int multiplier{1}; };
 struct SimulationClockReset {};
 struct RenderPreparationRequested {};
+struct SimulationAutoplayToggleRequested {};
+struct SimulationViewPaused { bool paused{}; };
 using SessionEvent = std::variant<WallTimeElapsed, SimulationSuspended, SimulationResumed,
-    SimulationRateRequested, SimulationClockReset, RenderPreparationRequested>;
+    SimulationRateRequested, SimulationClockReset, RenderPreparationRequested,
+    SimulationAutoplayToggleRequested, SimulationViewPaused>;
 using SessionBus = seerin::VariantBus<SessionEvent>;
 }
