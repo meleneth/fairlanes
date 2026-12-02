@@ -16,6 +16,7 @@ struct Recovery {};
 struct Dead {};
 struct Cast {};
 struct Release {};
+struct Cancel {};
 struct Elapsed {};
 struct Die {};
 struct Revive {};
@@ -25,6 +26,7 @@ struct Table {
     return make_transition_table(
       *state<Idle> + event<Cast> = state<Windup>,
       state<Windup> + event<Release> = state<Strike>,
+      state<Windup> + event<Cancel> = state<Idle>,
       state<Strike> + event<Elapsed> = state<Recovery>,
       state<Recovery> + event<Elapsed> = state<Idle>,
       state<Strike> + event<Cast> = state<Windup>,
@@ -79,7 +81,7 @@ public:
         auto& a=actor(event.source);
         a.send(pose::Release{},now_);
       } else if constexpr(std::is_same_v<E,fl::events::SkillCastFinished>) {
-        actor(event.caster).send(pose::Release{},now_);
+        actor(event.caster).send(pose::Cancel{},now_);
       } else if constexpr(std::is_same_v<E,fl::events::PlayerDied>) {
         actor(event.player).send(pose::Die{},now_);
       }
