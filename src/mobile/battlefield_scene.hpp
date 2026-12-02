@@ -130,7 +130,63 @@ class BattlefieldScene {
     const auto found=std::find_if(battlefield_content::arenas.begin(),battlefield_content::arenas.end(),
       [&](const auto& candidate) { return candidate.id==roster.arena_id; });
     const auto& arena=found==battlefield_content::arenas.end() ? battlefield_content::arenas.front() : *found;
-    for(const auto& part:arena.scenery) emit_part(part);
+    const auto id=arena.id;
+    Point horizon{0.48F,0.64F,0.57F}, zenith{0.16F,0.32F,0.48F}, distant{0.22F,0.36F,0.27F};
+    Point soil{0.40F,0.52F,0.28F};
+    if(id.starts_with("plains")) {
+      horizon={0.76F,0.79F,0.65F}; zenith={0.28F,0.52F,0.72F};
+      distant={0.48F,0.55F,0.30F}; soil={0.63F,0.59F,0.32F};
+    } else if(id.starts_with("swamp")) {
+      horizon={0.40F,0.49F,0.37F}; zenith={0.11F,0.20F,0.19F};
+      distant={0.18F,0.29F,0.24F}; soil={0.29F,0.36F,0.22F};
+    } else if(id.starts_with("caves")) {
+      horizon={0.20F,0.23F,0.31F}; zenith={0.065F,0.075F,0.12F};
+      distant={0.13F,0.16F,0.23F}; soil={0.36F,0.35F,0.43F};
+    } else if(id.starts_with("desert")) {
+      horizon={0.91F,0.70F,0.45F}; zenith={0.36F,0.55F,0.70F};
+      distant={0.65F,0.39F,0.24F}; soil={0.78F,0.59F,0.34F};
+    }
+    // Distant world-space backdrop. No simulation state or animated bounds.
+    const auto backdrop_triangle=[&](Point a,Point b,Point c,Point ca,Point cb,Point cc) {
+      auto& out=groups[static_cast<std::size_t>(Material::Ground)];
+      const auto emit=[&](Point p,Point color) {
+        out.push_back({p[0],p[1],p[2],color[0],color[1],color[2],2000,0,0,1,0});
+      };
+      emit(a,ca); emit(b,cb); emit(c,cc);
+    };
+    const auto backdrop_quad=[&](Point a,Point b,Point c,Point d,Point bottom,Point top) {
+      backdrop_triangle(a,b,c,bottom,bottom,top);
+      backdrop_triangle(a,c,d,bottom,top,top);
+    };
+    backdrop_quad({-100,-40,52},{100,-40,52},{100,0,52},{-100,0,52},horizon,horizon);
+    backdrop_quad({-100,0,52},{100,0,52},{100,65,52},{-100,65,52},horizon,zenith);
+    // Layered irregular silhouettes break up the horizon behind the arena.
+    for(int layer=0;layer<2;++layer) {
+      const float z=44.0F-static_cast<float>(layer)*12.0F;
+      Point shade{};
+      for(std::size_t axis=0;axis<3;++axis)
+        shade[axis]=distant[axis]*(0.78F+0.22F*static_cast<float>(layer))
+          +horizon[axis]*(layer==0 ? 0.14F : 0.0F);
+      for(int i=-12;i<12;++i) {
+        const float x=static_cast<float>(i)*8.0F;
+        const auto height=[&](float p) {
+          return 2.0F+2.2F*std::sin(p*0.17F+static_cast<float>(layer))
+            +1.5F*std::sin(p*0.43F+2.0F*static_cast<float>(layer));
+        };
+        backdrop_quad({x,-18,z},{x+8,-18,z},{x+8,height(x+8),z},{x,height(x),z},shade,shade);
+      }
+    }
+    // Continuous ground fades into the distant silhouettes, instead of a
+    // visibly bounded textured square. World-coordinate noise avoids tiling.
+    const auto terrain=[&](Point a,Point b,Point c) {
+      const auto uv=[](Point p) { return std::array<float,2>{1100+p[0],p[2]}; };
+      triangle(a,b,c,soil,Material::Ground,uv(a),uv(b),uv(c));
+    };
+    terrain({-60,0,48},{60,0,48},{60,0,-60});
+    terrain({-60,0,48},{60,0,-60},{-60,0,-60});
+    for(const auto& part:arena.scenery) {
+      if(part.id!="terrain") emit_part(part);
+    }
     // Frame the authored combat formation, not the surrounding scenery.
     // Reserve room for models, lunges and floating combat text.
     constexpr Point lower_margin{1.25F,0.1F,1.35F};
