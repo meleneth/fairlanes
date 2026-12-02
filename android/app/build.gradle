@@ -1,0 +1,37 @@
+plugins {
+    id 'com.android.application'
+}
+android {
+    namespace 'org.fairlanes.mobile'
+    compileSdk 35
+    ndkVersion '28.2.13676358'
+    defaultConfig {
+        applicationId 'org.fairlanes.mobile'
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName '0.1.0-mobile'
+        ndk { abiFilters 'arm64-v8a' }
+        externalNativeBuild {
+            cmake {
+                arguments '-DFL_BUILD_TESTS=OFF',
+                          '-DFAIRLANES_ENABLE_TRACY=OFF',
+                          '-DFAIRLANES_TRACY_SYSTEM_TRACING=OFF',
+                          '-DFAIRLANES_ENABLE_ENGINE_PCH=OFF',
+                          '-DANDROID_STL=c++_shared',
+                          "-DFAIRLANES_SDL_SOURCE_DIR=${rootProject.file('vendor/SDL').absolutePath}"
+                targets 'fairlanes_mobile'
+            }
+        }
+    }
+    externalNativeBuild {
+        cmake {
+            path '../../CMakeLists.txt'
+            version '3.22.1'
+        }
+    }
+    sourceSets {
+        main.java.srcDirs += rootProject.file('vendor/SDL/android-project/app/src/main/java')
+    }
+    packaging { jniLibs { useLegacyPackaging = true } }
+}
