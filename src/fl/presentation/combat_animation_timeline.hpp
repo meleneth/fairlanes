@@ -5,6 +5,7 @@
 #include "fl/presentation/combat_visual_events.hpp"
 #include <map>
 #include <memory>
+#include <type_traits>
 
 namespace fl::presentation {
 namespace pose {
@@ -64,6 +65,12 @@ class CombatAnimationTimeline {
     return *a;
   }
 public:
+  CombatAnimationTimeline() = default;
+  CombatAnimationTimeline(const CombatAnimationTimeline&) = delete;
+  CombatAnimationTimeline& operator=(const CombatAnimationTimeline&) = delete;
+  CombatAnimationTimeline(CombatAnimationTimeline&&) = default;
+  CombatAnimationTimeline& operator=(CombatAnimationTimeline&&) = default;
+
   void advance_to(Beat beat) {
     now_=std::max(now_,beat);
     for(auto& entry:actors_) entry.second->advance(now_);
@@ -122,4 +129,8 @@ public:
     return {};
   }
 };
+static_assert(!std::is_copy_constructible_v<CombatAnimationTimeline>);
+static_assert(!std::is_copy_assignable_v<CombatAnimationTimeline>);
+static_assert(std::is_move_constructible_v<CombatAnimationTimeline>);
+static_assert(std::is_move_assignable_v<CombatAnimationTimeline>);
 } // namespace fl::presentation
