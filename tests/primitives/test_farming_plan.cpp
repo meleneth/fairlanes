@@ -191,10 +191,6 @@ TEST_CASE("Previous farm focus is exposed for full-control display", "[farming][
   REQUIRE(advice.recommended_focus == fl::primitives::FarmFocus::Brawn);
   REQUIRE(advice.previous_focus.has_value());
   REQUIRE(*advice.previous_focus == fl::primitives::FarmFocus::Gear);
-
-  party.set_progression_control_mode(fl::primitives::ProgressionControlMode::Manual);
-  fl::widgets::FarmingChoiceView choice{party, fl::primitives::GrimoireDiscipline::Brawn};
-  REQUIRE(choice.state().selected_focus() == fl::primitives::FarmFocus::Gear);
 }
 
 TEST_CASE("Farming focus requested in combat changes at the encounter boundary",

@@ -136,7 +136,7 @@ needs:
 - `EntityCtx::expect_party_ctx()` rehydrates a party context from an entity that
   really has `IsParty`.
 
-The log attached to a context matters. There are several real `FancyLog`
+The log attached to a context matters. There are several real `CombatLog`
 instances: the master GrandCentral log, one per account, and one per party.
 `ctx.log()` is therefore not a generic global logger. It is the current scope's
 human-facing trace surface. When changing context conversions, preserve which log
@@ -151,14 +151,14 @@ Current ownership shape:
 
 - `GrandCentral` owns `std::deque<AccountData> accounts_`.
 - `AccountData` owns stable `std::deque<MemberData> characters_`,
-  `std::deque<PartyData> parties_`, an account `FancyLog`, and account-scoped
+  `std::deque<PartyData> parties_`, an account `CombatLog`, and account-scoped
   discovery.
 - `PartyData` owns a non-owning `PartyRoster` assignment view, a party
-  `FancyLog`, a `PartyCtx`, a `PartyLoopMachine`, optional `EncounterData`, and
+  `CombatLog`, a `PartyCtx`, a `PartyLoopMachine`, optional `EncounterData`, and
   a party bus.
 - `PartyData::party_ctx_` points back into the account/party/world objects it was
   built from.
-- `GrandCentral` owns the master `FancyLog` through `std::unique_ptr` and wires a
+- `GrandCentral` owns the master `CombatLog` through `std::unique_ptr` and wires a
   `FancyLogSink` to the `LogBus`.
 
 The use of `std::deque` is important. Code stores references and pointers into
@@ -167,7 +167,7 @@ components, roster views, and UI objects. Do not casually replace these deques
 with vectors: vector reallocation would invalidate handles that the current API
 relies on being stable.
 
-The `std::unique_ptr<FancyLog>` members are also part of the stability story:
+The `std::unique_ptr<CombatLog>` members are also part of the stability story:
 moving an `AccountData` or `PartyData` should not move the actual log object that
 existing contexts point at.
 
@@ -325,7 +325,7 @@ left-combat events, and letting either event remove both subscriptions and
 clear the status/visual marker.
 
 The fade helper, `schedule_reek_fade(...)`, schedules a sequence of
-`ColorOverride` updates using `ftxui::Color::Interpolate(...)`, then schedules a
+`ColorOverride` updates using native RGB interpolation, then schedules a
 clear on `end_beat + 1`. This is the best current pattern for "show the intent
 over time, then clean up the visual marker."
 

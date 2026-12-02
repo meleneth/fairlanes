@@ -1,4 +1,5 @@
 #include <catch2/catch_test_macros.hpp>
+#include <entt/entity/registry.hpp>
 
 #include "fl/ecs/components/stats.hpp"
 #include "fl/ecs/systems/effective_combat_stats.hpp"

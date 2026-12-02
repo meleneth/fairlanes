@@ -51,3 +51,20 @@ TEST_CASE("Guided progression control preselects the recommendation",
   REQUIRE(party.farming_plan().focus == fl::primitives::FarmFocus::Cunning);
   REQUIRE(party.farming_plan().reward_class == fl::primitives::FarmRewardClass::CrossDiscipline);
 }
+
+TEST_CASE("Previous farm focus is exposed for full-control display", "[farming][control]") {
+  fl::GrandCentral gc{1, 1, 1};
+  auto party_ctx = gc.account_context(0).party_context(0);
+  auto& party = party_ctx.party_data();
+
+  party.set_encounter_mode(fl::primitives::EncounterMode::HeroesJourney);
+  party.select_grimoire_discipline(fl::primitives::GrimoireDiscipline::Brawn);
+  party.select_farming_plan(fl::primitives::GrimoireDiscipline::Brawn,
+                            fl::primitives::FarmFocus::Gear);
+  party.select_farming_plan(fl::primitives::GrimoireDiscipline::Brawn,
+                            fl::primitives::FarmFocus::Cunning);
+
+  party.set_progression_control_mode(fl::primitives::ProgressionControlMode::Manual);
+  fl::widgets::FarmingChoiceView choice{party, fl::primitives::GrimoireDiscipline::Brawn};
+  REQUIRE(choice.state().selected_focus() == fl::primitives::FarmFocus::Gear);
+}
