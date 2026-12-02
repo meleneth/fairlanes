@@ -1,5 +1,6 @@
 #include "character_view.hpp"
 #include "widgets.hpp"
+#include "fl/presentation/palette.hpp"
 
 #include <entt/entity/registry.hpp>
 #include <string>
@@ -58,7 +59,9 @@ void draw_character(SDL_Renderer* renderer, const fl::context::AccountCtx& accou
     const float y = bounds.y;
     fill(renderer, bounds, theme::card);
     label(renderer, bounds.x + 4, y + 3, fl::ecs::components::to_string(slot));
-    label(renderer, bounds.x + 108, y + 3, gear ? std::string(gear->name()).substr(0, 29) : "--");
+    const auto rgb=gear ? fl::presentation::color_at(gear->palette_index()) : fl::presentation::RgbColor{theme::text.r,theme::text.g,theme::text.b};
+    label(renderer, bounds.x + 108, y + 3, gear ? std::string(gear->name()).substr(0, 29) : "--",
+          {rgb.red,rgb.green,rgb.blue});
   }
   label(renderer, c.character.skills.x, c.character.skills.y + 4, "EQUIPPED SKILLS");
   button(renderer, c.manage, "Manage");
