@@ -38,9 +38,11 @@ class BattlefieldScene {
   int w_{}, h_{};
   std::string error_;
   std::optional<BattlefieldRoster> roster_;
+  std::optional<std::size_t> gallery_index_;
+  float gallery_radius_{1.0F}, gallery_center_y_{}, gallery_angle_{};
   static constexpr auto color_format = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM;
   static constexpr auto depth_format = SDL_GPU_TEXTUREFORMAT_D16_UNORM;
-  std::vector<Vertex> geometry(const BattlefieldRoster& roster) {
+  std::vector<Vertex> geometry(const BattlefieldRoster& roster,std::optional<std::size_t> gallery_index,float angle) {
     std::array<std::vector<Vertex>,material_count> groups;
     const auto triangle = [&](Point a,Point b,Point c,Point tint,Material material,
                               std::array<float,2> uv_a,std::array<float,2> uv_b,std::array<float,2> uv_c) {
@@ -111,6 +113,12 @@ class BattlefieldScene {
       }
       }
     };
+    if(gallery_index) {
+      const auto parts=*gallery_index<battlefield_content::gallery.size() ?
+        battlefield_content::monster_parts(battlefield_content::gallery[*gallery_index].kind) :
+        std::span<const battlefield_content::Part>{battlefield_content::scarecrow};
+      for(const auto& part:parts) emit_part(part);
+    } else {
     for(const auto& part:battlefield_content::woodland_clearing) emit_part(part);
     const auto place=[&](const auto& side,bool hostile) {
       std::size_t slot=0;
@@ -166,10 +174,27 @@ class BattlefieldScene {
     };
     place(roster.heroes,false);
     place(roster.enemies,true);
+    }
     std::vector<Vertex> result;
     for(std::size_t i=0;i<groups.size();++i) {
       batches_[i]={static_cast<Uint32>(result.size()),static_cast<Uint32>(groups[i].size())};
       result.insert(result.end(),groups[i].begin(),groups[i].end());
+    }
+    if(gallery_index && !result.empty()) {
+      float low=result.front().y, high=low, radius=0;
+      for(const auto& v:result) {
+        low=std::min(low,v.y); high=std::max(high,v.y);
+        radius=std::max(radius,std::sqrt(v.x*v.x+v.z*v.z));
+      }
+      gallery_center_y_=(low+high)*0.5F;
+      gallery_radius_=std::max(0.1F,std::sqrt(radius*radius+(high-low)*(high-low)*0.25F));
+      const float c=std::cos(angle), t=std::sin(angle);
+      for(auto& v:result) {
+        const float x=v.x,z=v.z,nx=v.nx,nz=v.nz;
+        v.x=x*c+z*t; v.z=-x*t+z*c;
+        v.nx=nx*c+nz*t; v.nz=-nx*t+nz*c;
+        v.y+=0.7F/0.82F-gallery_center_y_;
+      }
     }
     return result;
   }
@@ -232,8 +257,8 @@ class BattlefieldScene {
     if (!sampler_) return fail("Material sampler");
     return true;
   }
-  bool upload_geometry(const BattlefieldRoster& roster) {
-    const auto mesh=geometry(roster);
+  bool upload_geometry(const BattlefieldRoster& roster,std::optional<std::size_t> gallery_index,float angle) {
+    const auto mesh=geometry(roster,gallery_index,angle);
     const auto bytes=static_cast<Uint32>(mesh.size()*sizeof(Vertex));
     SDL_GPUBufferCreateInfo bi{}; bi.usage=SDL_GPU_BUFFERUSAGE_VERTEX; bi.size=bytes;
     if(vertices_) SDL_ReleaseGPUBuffer(device_,vertices_);
@@ -284,13 +309,16 @@ public:
     if (sampler_) SDL_ReleaseGPUSampler(device_,sampler_);
     for(auto* material:materials_) if (material) SDL_ReleaseGPUTexture(device_,material);
   }
-  bool draw(SDL_Renderer* renderer,Rect bounds,const BattlefieldRoster& roster) {
+  bool draw(SDL_Renderer* renderer,Rect bounds,const BattlefieldRoster& roster,
+            std::optional<std::size_t> gallery_index=std::nullopt,float angle=0) {
     if (!error_.empty()) return false;
     if (!device_ && !initialize(renderer)) return false;
     if (bounds.w<1 || bounds.h<1) return false;
-    if (!roster_ || *roster_!=roster) {
-      if (!upload_geometry(roster)) return false;
+    if (!roster_ || *roster_!=roster || gallery_index_!=gallery_index || (gallery_index && angle!=gallery_angle_)) {
+      if (!upload_geometry(roster,gallery_index,angle)) return false;
       roster_=roster;
+      gallery_index_=gallery_index;
+      gallery_angle_=angle;
     }
     float sx=1,sy=1;
     SDL_GetRenderScale(renderer,&sx,&sy);
@@ -311,7 +339,7 @@ public:
     dt.load_op=SDL_GPU_LOADOP_CLEAR; dt.store_op=SDL_GPU_STOREOP_DONT_CARE;
     dt.stencil_load_op=SDL_GPU_LOADOP_DONT_CARE; dt.stencil_store_op=SDL_GPU_STOREOP_DONT_CARE;
     const float aspect=static_cast<float>(w)/static_cast<float>(h);
-    const float scale=0.125F;
+    const float scale=gallery_index ? 0.82F/gallery_radius_ : 0.125F;
     const std::array<float,4> camera{scale/std::max(1.0F,aspect),scale*std::min(1.0F,aspect),0,0};
     SDL_PushGPUVertexUniformData(commands,0,camera.data(),sizeof(camera));
     auto* pass=SDL_BeginGPURenderPass(commands,&ct,1,&dt);
