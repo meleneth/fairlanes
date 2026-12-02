@@ -83,7 +83,7 @@ inline BattlefieldRoster battlefield_roster(const fl::context::AccountCtx& accou
   const auto& parties=account.account_data().parties();
   if(selected>=parties.size()) return result;
   const auto& party=parties[selected];
-  const auto now=fl::ecs::components::DecalEffect::Clock::now();
+  const auto now=fl::ecs::components::decal_time(account.reg());
   const auto* timeline=account.reg().ctx().find<fl::presentation::CombatAnimationTimeline>();
   if(timeline) result.beat=timeline->beat();
   const auto occupant=[&](entt::entity entity) {
