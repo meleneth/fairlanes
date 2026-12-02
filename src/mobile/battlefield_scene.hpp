@@ -120,7 +120,8 @@ class BattlefieldScene {
         if(slot>=side.size()) break;
         const auto member=side[slot++];
         if(member.entity==entt::null || !member.alive) continue;
-        for(auto part:battlefield_content::chibi) {
+        const auto appearance=member.appearance;
+        const auto emit_character_part=[&](battlefield_content::Part part) {
           const float facing=hostile ? -1.0F : 1.0F;
           part.at[0]=anchor.at[0]+part.at[0]*facing;
           part.at[1]+=anchor.at[1]+anchor.size[1];
@@ -131,6 +132,34 @@ class BattlefieldScene {
                     part.id.ends_with("_shoulder")) part.tint={0.86F,0.38F,0.25F};
           }
           emit_part(part,facing);
+        };
+        const auto variant=[&](std::string_view id) {
+          for(const auto& part:battlefield_content::gear_variants)
+            if(part.id==id) { emit_character_part(part); return; }
+        };
+        for(auto part:battlefield_content::chibi) {
+          if(!hostile) {
+            if(part.id=="helmet" && appearance.head!=ArmorVisual::Plate) continue;
+            if(part.id=="torso" && (appearance.chest==ArmorVisual::Leather || appearance.chest==ArmorVisual::Plate)) continue;
+            if(part.id.ends_with("_shoulder") && appearance.sleeves!=ArmorVisual::Plate && appearance.chest!=ArmorVisual::Plate) continue;
+            if(part.id=="shield" && appearance.offhand!=HandVisual::Shield) continue;
+            if((part.id=="sword" || part.id=="sword_guard") && appearance.mainhand!=HandVisual::Blade) continue;
+            if(part.id.ends_with("_boot") && appearance.boots==ArmorVisual::Plate) {
+              part.material=Material::Metal; part.tint={0.72F,0.78F,0.89F};
+            }
+          }
+          emit_character_part(part);
+        }
+        if(!hostile) {
+          if(appearance.head==ArmorVisual::Cloth) variant("cloth_helm");
+          if(appearance.head==ArmorVisual::Leather) variant("leather_helm");
+          if(appearance.chest==ArmorVisual::Plate) variant("plate_chest");
+          if(appearance.chest==ArmorVisual::Leather) variant("leather_chest");
+          if(appearance.mainhand==HandVisual::Axe) { variant("staff"); variant("axe"); }
+          if(appearance.mainhand==HandVisual::Staff) variant("staff");
+          if(appearance.mainhand==HandVisual::Bow) variant("bow");
+          if(appearance.offhand!=HandVisual::Empty && appearance.offhand!=HandVisual::Shield) variant("focus");
+          if(appearance.cape) variant("cape");
         }
       }
     };

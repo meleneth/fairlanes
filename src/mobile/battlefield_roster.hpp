@@ -7,12 +7,63 @@
 #include "fl/primitives/account_data.hpp"
 #include "fl/ecs/components/stats.hpp"
 #include "combat_roster.hpp"
+#include "fl/ecs/components/party_member.hpp"
+#include "fl/ecs/components/equipment.hpp"
+#include <string_view>
 
 namespace fl::mobile {
 inline constexpr std::size_t battlefield_capacity=6;
+enum class ArmorVisual { Bare, Cloth, Leather, Plate };
+enum class HandVisual { Empty, Blade, Axe, Staff, Bow, Shield, Focus };
+struct EquipmentAppearance {
+  ArmorVisual head{}, chest{}, boots{}, sleeves{};
+  HandVisual mainhand{}, offhand{};
+  bool cape{};
+  bool operator==(const EquipmentAppearance&) const = default;
+};
+inline ArmorVisual armor_visual(const fl::ecs::components::Equipment* item) {
+  if(!item) return ArmorVisual::Bare;
+  switch(item->armor_kind()) {
+  case fl::loot::ArmorKind::cloth: return ArmorVisual::Cloth;
+  case fl::loot::ArmorKind::leather: return ArmorVisual::Leather;
+  case fl::loot::ArmorKind::plate: return ArmorVisual::Plate;
+  case fl::loot::ArmorKind::none: return ArmorVisual::Cloth;
+  }
+  return ArmorVisual::Bare;
+}
+// Equipment currently exposes slot and display name, not a retained weapon
+// archetype. Unknown occupied slots use generic silhouettes.
+inline HandVisual hand_visual(const fl::ecs::components::Equipment* item,bool offhand) {
+  if(!item) return HandVisual::Empty;
+  const auto name=item->name();
+  const auto contains=[&](std::string_view lower,std::string_view upper) {
+    return name.find(lower)!=std::string_view::npos || name.find(upper)!=std::string_view::npos;
+  };
+  if(contains("shield","Shield") || contains("buckler","Buckler")) return HandVisual::Shield;
+  if(contains("axe","Axe")) return HandVisual::Axe;
+  if(contains("staff","Staff") || contains("wand","Wand")) return HandVisual::Staff;
+  if(contains("bow","Bow")) return HandVisual::Bow;
+  if(contains("sword","Sword") || contains("blade","Blade") || contains("dagger","Dagger")) return HandVisual::Blade;
+  if(contains("tome","Tome") || contains("orb","Orb") || contains("focus","Focus")) return HandVisual::Focus;
+  return offhand ? HandVisual::Focus : HandVisual::Blade;
+}
+inline EquipmentAppearance equipment_appearance(const entt::registry& registry,entt::entity entity) {
+  const auto* member=registry.try_get<fl::ecs::components::PartyMember>(entity);
+  if(!member) return {};
+  using Slot=fl::loot::EquipmentSlot;
+  const auto item=[&](Slot slot) -> const fl::ecs::components::Equipment* {
+    const auto id=member->closet().equipped_item(slot);
+    return registry.valid(id) ? registry.try_get<fl::ecs::components::Equipment>(id) : nullptr;
+  };
+  return {armor_visual(item(Slot::helm)),armor_visual(item(Slot::chest)),
+    armor_visual(item(Slot::boots)),armor_visual(item(Slot::sleeves)),
+    hand_visual(item(Slot::mainhand),false),hand_visual(item(Slot::offhand),true),
+    item(Slot::cape)!=nullptr};
+}
 struct BattlefieldOccupant {
   entt::entity entity{entt::null};
   bool alive{};
+  EquipmentAppearance appearance{};
   bool operator==(const BattlefieldOccupant&) const = default;
 };
 struct BattlefieldRoster {
@@ -27,7 +78,7 @@ inline BattlefieldRoster battlefield_roster(const fl::context::AccountCtx& accou
   const auto occupant=[&](entt::entity entity) {
     if(!account.reg().valid(entity)) return BattlefieldOccupant{};
     const auto* stats=account.reg().try_get<fl::ecs::components::Stats>(entity);
-    return BattlefieldOccupant{entity,stats && stats->hp_>0};
+    return BattlefieldOccupant{entity,stats && stats->hp_>0,equipment_appearance(account.reg(),entity)};
   };
   std::size_t index=0;
   for(const auto& member:party.members()) {
