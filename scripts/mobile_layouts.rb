@@ -260,3 +260,26 @@ screen :objectives, components: %i[summary items pages back] do
     end
   end
 end
+
+screen :log, components: %i[summary body controls back footer] do
+  layout :portrait do
+    column gap: 4 do
+      component :summary, min: 36
+      component :body, min: 140, flex: 1
+      component :controls, min: 40
+      component :back, min: 40
+      component :footer, min: 16
+    end
+  end
+  layout :wide do
+    column gap: 4 do
+      component :summary, min: 36
+      component :body, min: 140, flex: 1
+      row min: 40, gap: 8 do
+        component :controls, flex: 2
+        component :back, flex: 1
+      end
+      component :footer, min: 16
+    end
+  end
+end
