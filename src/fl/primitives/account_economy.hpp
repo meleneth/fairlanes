@@ -15,7 +15,7 @@
 #include "fl/skills/skill.hpp"
 
 namespace fl::primitives {
-class PartyData;
+struct PartyData;
 
 enum class ProductionObjectiveKind { MaterialStockpile, ConsumableStockpile, CraftedEquipment, SkillStudy };
 
