@@ -116,3 +116,38 @@ screen :skills, components: %i[summary items details commands pages back] do
     end
   end
 end
+
+screen :settings, components: %i[title speed_summary speeds note update feedback debug diagnostics back] do
+  layout :portrait do
+    column gap: 4 do
+      component :title, min: 32
+      component :speed_summary, min: 40
+      component :speeds, min: 100, flex: 1
+      component :note, min: 24
+      component :update, min: 40
+      component :feedback, min: 24
+      component :debug, min: 40
+      component :diagnostics, min: 130, flex: 1
+      component :back, min: 40
+    end
+  end
+  layout :wide do
+    column gap: 4 do
+      component :title, min: 32
+      row min: 320, flex: 1, gap: 8 do
+        column flex: 1, gap: 4 do
+          component :speed_summary, min: 40
+          component :speeds, min: 100, flex: 1
+          component :note, min: 24
+        end
+        column flex: 1, gap: 4 do
+          component :update, min: 40
+          component :feedback, min: 24
+          component :debug, min: 40
+          component :diagnostics, min: 130, flex: 1
+        end
+      end
+      component :back, min: 40
+    end
+  end
+end
