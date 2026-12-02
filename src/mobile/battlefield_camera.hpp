@@ -7,9 +7,9 @@ namespace fl::mobile {
 struct BattlefieldCamera {
   using Point = std::array<float,3>;
   using Uniform = std::array<float,16>;
-  static constexpr float battlefield_pitch = 1.0471975512F;
+  static constexpr float battlefield_pitch = 0.6108652382F;
   static constexpr float gallery_pitch = 0.607450F;
-  static constexpr float padding = 0.90F;
+  static constexpr float padding = 0.96F;
   static constexpr float depth_scale = 0.035F;
 
   // Rows of the world-to-clip transform, shared by GPU and overlays.
