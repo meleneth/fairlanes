@@ -8,6 +8,7 @@
 #include "fl/primitives/member_data.hpp"
 #include "fl/presentation/combat_log.hpp"
 #include "track_xp.hpp"
+#include "fl/ecs/components/visual_effects.hpp"
 
 namespace fl::ecs::components {
 /// Closed-form XP curve: sum_{i=1}^{n} i * BASE_XP_VALUE
@@ -24,6 +25,10 @@ void TrackXP::add_xp(entt::handle self, int amount) {
   xp_ += amount;
   while (next_level_at && xp_ >= next_level_at) {
     ++level_;
+    auto& registry = ctx_.reg();
+    if (registry.ctx().contains<DecalClock>()) {
+      registry.emplace_or_replace<LevelUpSparkle>(self.entity(), LevelUpSparkle{decal_time(registry)});
+    }
     next_level_at = xp_for_level(level_ + 1);
     if (auto info = self.try_get<fl::ecs::components::Stats>()) {
       ctx_.log().append_markup(
