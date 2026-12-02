@@ -74,6 +74,13 @@ class BattlefieldCompiler
       lines << '}};'
     end
     if @models.key?(:scarecrow)
+      lines << 'struct GalleryEntry { fl::monster::MonsterKind kind; std::string_view name; };'
+      lines << "inline constexpr std::array<GalleryEntry, #{@monster_models.size}> gallery{{"
+      @monster_models.each_key do |kind|
+        cpp_id = kind.to_s.split('_').map(&:capitalize).join
+        lines << "  {fl::monster::MonsterKind::#{cpp_id}, \"#{kind.to_s.split('_').map(&:capitalize).join(' ')}\"},"
+      end
+      lines << '}};'
       lines << 'inline constexpr std::span<const Part> monster_parts(fl::monster::MonsterKind kind) {'
       lines << '  switch(kind) {'
       @monster_models.each do |kind, model|
