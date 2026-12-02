@@ -84,10 +84,22 @@ class BattlefieldScene {
         triangle(a,c,d,tint,m,{u,v},{un,vn},{u,vn});
       }
     };
-    const auto emit_part=[&](const battlefield_content::Part& part) {
+    const auto emit_part=[&](const battlefield_content::Part& part,float facing=1.0F) {
       const auto m=part.material;
       const auto& p=part.at;
       const auto& s=part.size;
+      if(!part.mesh.empty()) {
+        auto& out=groups[static_cast<std::size_t>(m)];
+        for(const auto& v:part.mesh) {
+          Point n{v.normal[0]/s[0]*facing,v.normal[1]/s[1],v.normal[2]/s[2]*facing};
+          const float length=std::sqrt(n[0]*n[0]+n[1]*n[1]+n[2]*n[2]);
+          for(auto& component:n) component/=length;
+          out.push_back({p[0]+v.position[0]*s[0]*facing,p[1]+v.position[1]*s[1],
+            p[2]+v.position[2]*s[2]*facing,part.tint[0],part.tint[1],part.tint[2],
+            v.uv[0],v.uv[1],n[0],n[1],n[2]});
+        }
+        return;
+      }
       switch(part.shape) {
       case battlefield_content::Shape::Box:
         box(p[0],p[1],p[2],s[0],s[1],s[2],part.tint,m); break;
@@ -118,7 +130,7 @@ class BattlefieldScene {
             else if(part.id=="torso" || part.id=="helmet" || part.id=="shield" ||
                     part.id.ends_with("_shoulder")) part.tint={0.86F,0.38F,0.25F};
           }
-          emit_part(part);
+          emit_part(part,facing);
         }
       }
     };

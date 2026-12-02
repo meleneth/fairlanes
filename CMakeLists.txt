@@ -952,12 +952,15 @@ if(ANDROID OR FAIRLANES_BUILD_SDL)
   if(NOT FAIRLANES_RUBY_COMMAND)
     message(FATAL_ERROR "Ruby is required to compile mobile battlefield content")
   endif()
+  file(GLOB battlefield_meshes CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/assets/mobile/meshes/*.obj")
   add_custom_command(
     OUTPUT "${scene_shader_dir}/battlefield_content.hpp"
     COMMAND ${FAIRLANES_RUBY_COMMAND} "${CMAKE_CURRENT_SOURCE_DIR}/scripts/battlefield_codegen.rb"
             "${CMAKE_CURRENT_SOURCE_DIR}/assets/mobile/scenes/woodland.rb"
             "${scene_shader_dir}/battlefield_content.hpp"
     DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/scripts/battlefield_codegen.rb"
+            "${CMAKE_CURRENT_SOURCE_DIR}/scripts/battlefield_mesh_compiler.rb"
+            ${battlefield_meshes}
             "${CMAKE_CURRENT_SOURCE_DIR}/assets/mobile/scenes/woodland.rb"
     VERBATIM)
   target_sources(fairlanes_mobile PRIVATE "${scene_shader_dir}/battlefield_content.hpp")
