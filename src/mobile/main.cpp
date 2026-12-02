@@ -33,15 +33,13 @@
 #include "gpu_probe.hpp"
 #include "battlefield_scene.hpp"
 #include "bestiary_view.hpp"
-#include "chaos_attract_view.hpp"
 #include "component_registry.hpp"
 
 namespace {
 using namespace fl::mobile;
 int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe) {
-  fl::GrandCentral game{1, 1, 0, true, true, std::nullopt, true, true};
-  game.innervate_event_system();
-  const auto account = game.account_context(0);
+  fl::GrandCentral journey_game{1, 1, 0, true, true, std::nullopt, true, true};
+  journey_game.innervate_event_system();
   using Clock = std::chrono::steady_clock;
   auto previous = Clock::now();
   double pending = 0;
@@ -54,10 +52,10 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe) {
   constexpr std::uint64_t chaos_seed=0xFA17ULL;
   constexpr std::uint8_t chaos_parties=5;
   std::unique_ptr<fl::GrandCentral> chaos_game;
-  double chaos_pending=0;
-  ChaosAttractView chaos{chaos_seed,chaos_parties,[&](std::size_t party) {
-    return battlefield_roster(chaos_game->account_context(0),party);
-  }};
+  bool chaos_autoplay=true;
+  std::size_t journey_selected=0;
+  const auto active_game = [&]() -> fl::GrandCentral& { return chaos_game ? *chaos_game : journey_game; };
+  const auto active_account = [&]() { return active_game().account_context(0); };
   const auto zoo_button=[](Rect title) { return Rect{title.x,title.y,title.w/2-2,title.h}; };
   const auto chaos_button=[](Rect title) { return Rect{title.x+title.w/2+2,title.y,title.w/2-2,title.h}; };
   Rect logical_canvas{0, 0, static_cast<float>(width), static_cast<float>(height)};
@@ -91,11 +89,17 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe) {
   const auto mouse_pointer = [](SDL_MouseID id) {
     return PointerId{PointerDevice::Mouse, static_cast<std::int64_t>(id), 0};
   };
+  const auto start_journey = [&] {
+    log.cancel(); log.live();
+    character.inspected=entt::null;
+    character.clear_lists(); story.clear_lists();
+    chaos_game.reset(); selected=journey_selected;
+    pending=0; previous=Clock::now();
+  };
   const auto request_back = [&] {
-    const auto leaving=navigation.current();
     const auto result = navigation.request_back(log.active(), [&] { log.cancel(); });
+    if (result == BackResult::AtRoot && chaos_game) { start_journey(); return; }
     if (result != BackResult::Navigated) return;
-    if (leaving==Screen::ChaosAttract) { chaos.leave(); chaos_game.reset(); chaos_pending=0; }
     if (navigation.current() == Screen::Combat) {
       character.inspected = entt::null;
       log.live();
@@ -108,24 +112,25 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe) {
       if (bestiary.activate(logical_canvas,x,y)) request_back();
       return;
     }
-    if (navigation.current() == Screen::ChaosAttract) {
-      const auto old_speed=chaos.speed();
-      if (chaos.activate(logical_canvas,x,y)) request_back();
-      if (old_speed!=chaos.speed()) chaos_pending=0;
-      return;
-    }
     if (navigation.current() == Screen::Combat) {
       if (zoo_button(combat_layout.title).contains(x,y)) {
         navigation.open<Screen::Bestiary>(); return;
       }
       if (chaos_button(combat_layout.title).contains(x,y)) {
-        chaos_game=std::make_unique<fl::GrandCentral>(1,chaos_parties,5,false,false,chaos_seed,false,false);
-        chaos_game->innervate_event_system(false);
-        chaos_pending=0;
-        chaos.enter(); navigation.open<Screen::ChaosAttract>(); return;
+        if (!chaos_game) {
+          journey_selected=selected;
+          chaos_game=std::make_unique<fl::GrandCentral>(1,chaos_parties,5,false,false,chaos_seed,false,false);
+          chaos_game->innervate_event_system(false);
+          chaos_autoplay=true; selected=0;
+          pending=0; previous=Clock::now();
+          log.live(); character.inspected=entt::null; character.clear_lists();
+        }
+        return;
       }
     }
     if (viewport_debug.activate(navigation.current(), x, y, settings_layout)) return;
+    auto& game=active_game();
+    const auto account=active_account();
     const auto& parties = account.account_data().parties();
     const auto members = selected < parties.size() ? parties[selected].members().size() : 0;
     auto* pagination = &character.item_pages;
@@ -150,6 +155,8 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe) {
                  pagination->visible(), pagination->has_previous(), pagination->has_next()) :
         log.hit(x, y);
     if (!action) return;
+    if (chaos_game && action->kind == ActionKind::OpenVillage) { start_journey(); return; }
+    if (chaos_game && action->kind == ActionKind::OpenTowers) return;
     if (character.handle(*action, account, selected, navigation, first)) return;
     if (towers.handle(*action, account, selected, navigation)) return;
     if (story.handle(*action, game.objectives(), navigation, first)) return;
@@ -198,7 +205,8 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe) {
       break;
     case ActionKind::Back: request_back(); break;
     case ActionKind::ToggleAutoplay:
-      if (auto* objectives = game.objectives())
+      if (chaos_game) { chaos_autoplay=!chaos_autoplay; pending=0; previous=Clock::now(); }
+      else if (auto* objectives = game.objectives())
         objectives->request_autoplay(!objectives->autoplay_enabled());
       break;
     }
@@ -231,7 +239,7 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe) {
       case SDL_EVENT_MOUSE_MOTION:
         if (canvas_ready && !paused && event.motion.which != SDL_TOUCH_MOUSEID &&
             log.active() && SDL_ConvertEventToRenderCoordinates(renderer, &event))
-          log.move(account, selected, navigation.current(), mouse_pointer(event.motion.which), event.motion.yrel);
+          log.move(active_account(), selected, navigation.current(), mouse_pointer(event.motion.which), event.motion.yrel);
         break;
       case SDL_EVENT_MOUSE_BUTTON_UP:
         if (event.button.button == SDL_BUTTON_LEFT && event.button.which != SDL_TOUCH_MOUSEID)
@@ -247,7 +255,7 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe) {
       case SDL_EVENT_FINGER_MOTION:
         if (canvas_ready && !paused && log.active() && event.tfinger.touchID != SDL_MOUSE_TOUCHID &&
             SDL_ConvertEventToRenderCoordinates(renderer, &event))
-          log.move(account, selected, navigation.current(), touch_pointer(event.tfinger), event.tfinger.dy);
+          log.move(active_account(), selected, navigation.current(), touch_pointer(event.tfinger), event.tfinger.dy);
         break;
       case SDL_EVENT_FINGER_UP:
         if (event.tfinger.touchID != SDL_MOUSE_TOUCHID) log.end(touch_pointer(event.tfinger));
@@ -258,7 +266,7 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe) {
       case SDL_EVENT_WINDOW_FOCUS_LOST: log.cancel(); break;
       case SDL_EVENT_MOUSE_WHEEL:
         if (!paused)
-          log.scroll(account, selected, navigation.current(), static_cast<int>(event.wheel.y * 3.0F));
+          log.scroll(active_account(), selected, navigation.current(), static_cast<int>(event.wheel.y * 3.0F));
         break;
       default: break;
       }
@@ -271,21 +279,14 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe) {
     const auto now = Clock::now();
     if (!paused) {
       const auto frame_seconds=std::chrono::duration<double>(now - previous).count();
+      auto& game=active_game();
+      const auto account=active_account();
+      const bool advance_world=navigation.current()!=Screen::Bestiary && (!chaos_game || chaos_autoplay);
       if (navigation.current() == Screen::Bestiary) bestiary.advance(frame_seconds);
-      else if (navigation.current() == Screen::ChaosAttract && chaos_game) {
-        chaos_pending+=frame_seconds;
-        const double interval=1.0/(chaos_game->world_clock().effective_beats_per_wall_second()*chaos.speed());
-        for(int i=0;i<32 && chaos_pending>=interval;++i) {
-          chaos_game->advance_beat(); chaos_pending-=interval;
-        }
-        chaos_game->resolve_visuals_for_render();
-        for(const auto& party:chaos_game->accounts().front().parties())
-          if(party.log().max_entries()!=log_capacity) party.log().set_max_entries(log_capacity);
-      }
-      else pending += frame_seconds;
+      if (advance_world) pending += frame_seconds;
       const double interval = 1.0 / game.world_clock().effective_beats_per_wall_second();
       // Bound work per frame, retaining unprocessed simulation time.
-      for (int i = 0; navigation.current() != Screen::Bestiary && navigation.current() != Screen::ChaosAttract && i < 32 && pending >= interval; ++i) {
+      for (int i = 0; advance_world && i < 32 && pending >= interval; ++i) {
         game.advance_beat();
         pending -= interval;
       }
@@ -309,8 +310,6 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe) {
         }
         if (navigation.current() == Screen::Bestiary) {
           bestiary.draw(renderer,logical_canvas,battlefield);
-        } else if (navigation.current() == Screen::ChaosAttract) {
-          chaos.draw(renderer,logical_canvas,battlefield);
         } else if (navigation.current() == Screen::Skills) {
           character.refresh_skills(account);
           draw_skills(renderer, account, character.inspected, character.displayed_skills, character.skill_pages.page(), character.chosen_skill.value(), character.feedback, management_layout);
@@ -327,11 +326,15 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe) {
           draw_character(renderer, account, character.inspected, management_layout);
         else
           draw_combat(renderer, account, selected, game.world_clock().elapsed_beats(),
-                      game.objectives() && game.objectives()->autoplay_enabled(),
+                      chaos_game ? chaos_autoplay : game.objectives() && game.objectives()->autoplay_enabled(),
                       game.world_clock().beat_rate_multiplier(), combat_layout);
+        if (navigation.current() == Screen::Combat && chaos_game) {
+          button(renderer,combat_layout.village,"Start",true);
+          button(renderer,combat_layout.towers,"Towers",false,false);
+        }
         if (navigation.current() == Screen::Combat) {
           button(renderer,zoo_button(combat_layout.title),"Zoo");
-          button(renderer,chaos_button(combat_layout.title),"Chaos");
+          button(renderer,chaos_button(combat_layout.title),"Chaos",static_cast<bool>(chaos_game));
           const auto region = combat_layout.battlefield;
           if (!battlefield.draw(renderer, region, battlefield_roster(account, selected)) && !battlefield.error().empty())
             label(renderer, region.x + 4, region.y + 4, "3D unavailable");
