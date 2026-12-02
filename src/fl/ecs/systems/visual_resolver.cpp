@@ -25,15 +25,14 @@ template <typename Component> void clear_expired(entt::registry& reg, seerin::uW
   }
 }
 
-void clear_finished_decals(entt::registry& reg,
-                           fl::ecs::components::DecalEffect::Clock::time_point now,
-                           seerin::uWu beat_now) {
+void clear_finished_decals(entt::registry& reg, seerin::uWu beat_now) {
+  const auto now = fl::ecs::components::decal_time(reg);
   std::vector<entt::entity> empty;
   auto view = reg.view<fl::ecs::components::CombatantDecals>();
   for (auto entity : view) {
     auto& decals = view.get<fl::ecs::components::CombatantDecals>(entity);
     std::erase_if(decals.effects, [&](const auto& effect) {
-      return effect.simulation_start ? effect.simulation_finished(fl::ecs::components::decal_time(reg)) : (effect.expires_at.v <= beat_now.v || effect.progress_at(now) >= 1.0F);
+      return effect.simulation_finished(now) || effect.expires_at.v <= beat_now.v;
     });
 
     if (decals.effects.empty()) {
@@ -55,7 +54,7 @@ bool is_dead(entt::registry& reg, entt::entity entity) {
 
 void VisualResolver::resolve(entt::registry& reg, seerin::uWu now) {
   clear_expired<fl::ecs::components::DamageFlash>(reg, now);
-  clear_finished_decals(reg, fl::ecs::components::DecalEffect::Clock::now(), now);
+  clear_finished_decals(reg, now);
   clear_expired<fl::ecs::components::ActiveGlow>(reg, now);
 
   reg.clear<fl::ecs::components::ResolvedColorOverride>();
@@ -100,9 +99,9 @@ void VisualResolver::resolve_entity(entt::registry& reg, entt::entity entity, se
   }
 
   if (auto* decals = reg.try_get<CombatantDecals>(entity); decals != nullptr) {
-    const auto now_time = DecalEffect::Clock::now();
+    const auto now_time = decal_time(reg);
     std::erase_if(decals->effects, [&](const auto& effect) {
-      return effect.simulation_start ? effect.simulation_finished(decal_time(reg)) : (effect.expires_at.v <= now.v || effect.progress_at(now_time) >= 1.0F);
+      return effect.simulation_finished(now_time) || effect.expires_at.v <= now.v;
     });
     if (decals->effects.empty()) {
       reg.remove<CombatantDecals>(entity);
