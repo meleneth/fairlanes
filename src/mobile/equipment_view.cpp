@@ -1,5 +1,6 @@
 #include "equipment_view.hpp"
 #include "widgets.hpp"
+#include "fl/presentation/palette.hpp"
 #include "paged_controls.hpp"
 #include "fl/context.hpp"
 #include "fl/primitives/party_data.hpp"
@@ -50,7 +51,9 @@ void draw_equipment(SDL_Renderer* renderer, const fl::context::AccountCtx& accou
   const auto* old = reg.valid(current) ? reg.try_get<Equipment>(current) : nullptr;
   const auto* xp = reg.try_get<fl::ecs::components::TrackXP>(member);
   label(renderer, summary.x, summary.y+24, "Currently equipped:");
-  label(renderer, summary.x, summary.y+40, old ? std::string(old->name()).substr(0, 42) : "--");
+  const auto old_rgb=old ? fl::presentation::color_at(old->palette_index()) : fl::presentation::RgbColor{theme::text.r,theme::text.g,theme::text.b};
+  label(renderer, summary.x, summary.y+40, old ? std::string(old->name()).substr(0, 42) : "--",
+        {old_rgb.red,old_rgb.green,old_rgb.blue});
   label(renderer, summary.x, summary.y+56, stats_text(old));
   bounded_paragraph(renderer, {summary.x,summary.y+76,summary.w,summary.h-76}, feedback.empty() ? "Tap an eligible item to equip." : feedback);
   if (items.empty()) label(renderer, c.equipment.items.x, c.equipment.items.y, "No matching inventory items.");
@@ -63,7 +66,9 @@ void draw_equipment(SDL_Renderer* renderer, const fl::context::AccountCtx& accou
     const bool eligible = xp && fl::loot::can_equip(*gear, xp->level_);
     const auto bounds = c.items[i];
     fill(renderer, bounds, eligible ? theme::eligible : theme::disabled);
-    label(renderer, bounds.x+6, bounds.y + 5, std::string(gear->name()).substr(0, 41));
+    const auto rgb=fl::presentation::color_at(gear->palette_index());
+    label(renderer, bounds.x+6, bounds.y + 5, std::string(gear->name()).substr(0, 41),
+          {rgb.red,rgb.green,rgb.blue});
     label(renderer, bounds.x+6, bounds.y + 18, delta_text(*gear, old));
     label(renderer, bounds.x+6, bounds.y + 31, eligible ? "Tap to equip" :
           "Requires level " + std::to_string(fl::loot::equipment_minimum_level(gear->tier())));
