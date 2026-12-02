@@ -36,12 +36,101 @@ void sample_battlefield_decal(const BattlefieldDecal& decal,EffectPoint anchor,E
   const float fade=1.0F-p;
   const auto c=decal.color;
   const EffectPoint tint{c.red/255.0F,c.green/255.0F,c.blue/255.0F};
+  using K=fl::presentation::DecalAnimationKind;
+  const auto particle=[&](float x,float y,float z,EffectPoint size,EffectPoint color) {
+    emit(EffectPoint{anchor[0]+x,anchor[1]+y,anchor[2]+z},size,color);
+  };
+  const EffectPoint white{1,0.95F,0.8F};
+  constexpr float pi=std::numbers::pi_v<float>;
+  // Translate the TUI's recognizable silhouettes into world-space geometry.
+  switch(decal.kind) {
+  case K::Slash: {
+    const float front=std::min(1.0F,p/0.62F);
+    for(int i=0;i<24;++i) {
+      const float u=static_cast<float>(i)/23.0F;
+      if(u>front) break;
+      const float a=pi*u;
+      particle(1.35F*(2*u-1),0.9F+0.85F*std::sin(a)+0.35F*(0.5F-u),0.48F,
+        {0.15F,0.18F*fade+0.035F,0.09F},front-u<0.12F?white:tint);
+    }
+    return;
+  }
+  case K::Bite: {
+    const float close=std::sin(pi*std::min(1.0F,p/0.95F));
+    for(int i=0;i<7;++i) {
+      const float x=(static_cast<float>(i)-3.0F)*0.24F;
+      for(float side:{-1.0F,1.0F}) {
+        const float y=1.0F+side*(0.15F+0.78F*(1-close));
+        particle(x,y,0.55F,{0.13F,0.28F*fade+0.08F,0.14F},white);
+      }
+    }
+    return;
+  }
+  case K::Observe: {
+    const float open=std::min(1.0F,p/0.24F)*fade;
+    for(int i=0;i<32;++i) {
+      const float a=2*pi*static_cast<float>(i)/32.0F;
+      particle(0.98F*std::cos(a),2.1F+0.48F*open*std::sin(a),0.15F,
+        {0.13F,0.11F,0.08F},white);
+    }
+    particle(0.15F*std::sin(p*9),2.1F,0.16F,{0.35F,0.55F*open,0.15F},tint);
+    particle(0.15F*std::sin(p*9),2.1F,0.28F,{0.13F,0.32F*open,0.08F},{0.03F,0.02F,0.08F});
+    return;
+  }
+  case K::Sweep: case K::Cleanse: {
+    const float z=1.4F-2.8F*p;
+    for(int i=0;i<25;++i) {
+      const float u=static_cast<float>(i)/24.0F;
+      particle((u-0.5F)*3.2F,0.8F+0.3F*std::sin(pi*u),z,
+        {0.15F,0.15F+0.24F*fade,0.14F},i%4==0?white:tint);
+    }
+    return;
+  }
+  case K::RocksFall: {
+    for(int i=0;i<9;++i) {
+      const float a=static_cast<float>(i)*2.39996F;
+      const float t=std::clamp(p*1.5F-static_cast<float>(i)*0.045F,0.0F,1.0F);
+      if(t<=0 || t>=1) continue;
+      particle(std::cos(a)*0.9F,0.2F+3.0F*(1-t*t),std::sin(a)*0.9F,
+        {0.28F,0.32F,0.25F},tint);
+    }
+    return;
+  }
+  case K::Shock: case K::Glitch: {
+    for(int i=0;i<18;++i) {
+      const float u=static_cast<float>(i)/17.0F;
+      const float jitter=std::sin(static_cast<float>(i)*7.13F+std::floor(p*14)*3.1F);
+      particle(jitter*0.52F,0.2F+u*2.6F,0.35F,{0.15F,0.22F,0.13F},i%3==0?white:tint);
+    }
+    return;
+  }
+  case K::Heal: case K::HolyNova: {
+    for(int i=0;i<24;++i) {
+      const float a=static_cast<float>(i)*2.39996F+p*3;
+      const float u=static_cast<float>(i%8)/8.0F;
+      particle(std::cos(a)*(0.9F-0.3F*p),0.2F+2.1F*std::fmod(u+p,1.0F),std::sin(a)*0.9F,
+        {0.12F,0.25F*fade+0.06F,0.12F},i%4==0?white:tint);
+    }
+    return;
+  }
+  case K::VoidRipple: case K::Aura: case K::FrostCrack: {
+    const float radius=decal.kind==K::VoidRipple?1.6F*(1-p)+0.12F:
+      decal.kind==K::Aura?0.95F+0.2F*std::sin(2*pi*p):0.2F+1.5F*p;
+    for(int i=0;i<40;++i) {
+      const float a=2*pi*static_cast<float>(i)/40.0F;
+      particle(radius*std::cos(a),0.12F+0.15F*fade,radius*std::sin(a),
+        {0.18F,0.08F+0.09F*fade,0.18F},i%5==0?white:tint);
+    }
+    return;
+  }
+  default: break;
+  }
   for(int i=0;i<style.count;++i) {
     const float u=static_cast<float>(i)/static_cast<float>(style.count);
     const float a=2.0F*std::numbers::pi_v<float>*u;
     float radius=style.radius*(0.15F+0.85F*p);
     float height=0.55F+style.lift*p;
-    EffectPoint size{0.09F*fade+0.02F,0.09F*fade+0.02F,0.09F*fade+0.02F};
+    EffectPoint size{0.16F*fade+0.035F,0.16F*fade+0.035F,0.16F*fade+0.035F};
     switch(style.shape) {
     case EffectShape::Spark: height+=0.25F*std::sin(a*3.0F); break;
     case EffectShape::Ring: height=0.15F+style.lift*p; break;
