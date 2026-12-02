@@ -69,6 +69,16 @@ int run(SDL_Renderer* renderer) {
     if (navigation.current() == Screen::Log && selected < parties.size())
       history.scroll(parties[selected].log().entries(), delta);
   };
+  const auto request_back = [&] {
+    const auto result = navigation.request_back(log_drag.active(), [&] { log_drag.cancel(); });
+    if (result != BackResult::Navigated) return;
+    if (navigation.current() == Screen::Combat) {
+      character.inspected = entt::null;
+      history.live();
+    }
+    character.clear_lists();
+    displayed_recruits.clear();
+  };
   const auto activate = [&](float x, float y) {
     const auto& parties = account.account_data().parties();
     const auto members = selected < parties.size() ? parties[selected].members().size() : 0;
@@ -205,17 +215,7 @@ int run(SDL_Renderer* renderer) {
       if (action->kind == ActionKind::PreviousPage) pagination->previous();
       else pagination->next();
       break;
-    case ActionKind::Back:
-      navigation.back();
-      if (navigation.current() == Screen::Combat) {
-        character.inspected = entt::null;
-        history.live();
-        log_drag.cancel();
-      }
-      character.displayed_items.clear();
-      character.displayed_skills.clear();
-      displayed_recruits.clear();
-      break;
+    case ActionKind::Back: request_back(); break;
     case ActionKind::ToggleAutoplay:
       if (auto* objectives = game.objectives())
         objectives->request_autoplay(!objectives->autoplay_enabled());
@@ -229,6 +229,10 @@ int run(SDL_Renderer* renderer) {
       const auto previous_screen = navigation.current();
       switch (event.type) {
       case SDL_EVENT_QUIT: running = false; break;
+      case SDL_EVENT_KEY_DOWN:
+        if (!paused && !event.key.repeat &&
+            (event.key.key == SDLK_ESCAPE || event.key.key == SDLK_AC_BACK)) request_back();
+        break;
       case SDL_EVENT_WINDOW_RESIZED:
       case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
       case SDL_EVENT_WINDOW_SAFE_AREA_CHANGED:
@@ -308,7 +312,10 @@ int run(SDL_Renderer* renderer) {
         }
         if ((navigation.current() == Screen::Log || navigation.current() == Screen::Towers) && selected >= parties.size())
           navigation.reset();
-        if (before_validation != navigation.current() && !configure()) continue;
+        if (before_validation != navigation.current()) {
+          log_drag.cancel();
+          if (!configure()) continue;
+        }
         if (navigation.current() == Screen::Skills) {
           character.refresh_skills(account);
           draw_skills(renderer, account, character.inspected, character.displayed_skills, character.skill_pages.page(), character.chosen_skill.value(), character.feedback, management_layout);

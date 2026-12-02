@@ -72,3 +72,22 @@ TEST_CASE("Generated combat layouts preserve all five cards at minimum viewport 
     REQUIRE(composition.footer.y + composition.footer.h <= viewport.h);
   }
 }
+
+TEST_CASE("Back cancels a gesture before navigating and is harmless at root") {
+  Navigation nav;
+  bool cancelled = false;
+  const auto cancel = [&] { cancelled = true; };
+  REQUIRE(nav.request_back(false, cancel) == BackResult::AtRoot);
+  CHECK_FALSE(cancelled);
+  REQUIRE(nav.open<Screen::Log>());
+  CHECK(nav.request_back(true, cancel) == BackResult::CancelledGesture);
+  CHECK(cancelled);
+  CHECK(nav.current() == Screen::Log);
+  CHECK(nav.request_back(false, cancel) == BackResult::Navigated);
+  CHECK(nav.current() == Screen::Combat);
+  CHECK(nav.request_back(false, cancel) == BackResult::AtRoot);
+  REQUIRE(nav.open<Screen::Character>());
+  REQUIRE(nav.open<Screen::Equipment>());
+  CHECK(nav.request_back(false, cancel) == BackResult::Navigated);
+  CHECK(nav.current() == Screen::Character);
+}

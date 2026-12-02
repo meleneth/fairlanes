@@ -47,12 +47,21 @@ struct Table {
   }
 };
 }
+enum class BackResult { CancelledGesture, Navigated, AtRoot };
 class Navigation {
 public:
   template<Screen destination> bool open() {
     return machine_.process_event(navigation::Open<destination>{});
   }
   bool back() { return machine_.process_event(navigation::Back{}); }
+  template<class Cancel>
+  BackResult request_back(bool gesture_active, Cancel cancel) {
+    if (gesture_active) {
+      cancel();
+      return BackResult::CancelledGesture;
+    }
+    return back() ? BackResult::Navigated : BackResult::AtRoot;
+  }
   void reset() { (void)machine_.process_event(navigation::Reset{}); }
   [[nodiscard]] Screen current() const {
     if (machine_.is(boost::sml::state<navigation::Route<Screen::Character>>)) return Screen::Character;
