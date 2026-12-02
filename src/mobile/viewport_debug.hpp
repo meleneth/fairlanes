@@ -2,21 +2,21 @@
 #include <SDL3/SDL.h>
 #include <cstdio>
 #include "widgets.hpp"
+#include "settings_layout.hpp"
 
 namespace fl::mobile {
 class ViewportDebug {
   bool enabled_{};
 public:
   // A settings-only control, separate from gameplay hit testing.
-  static constexpr Rect toggle_bounds{8, 390, 344, 40};
-  bool activate(Screen screen, float x, float y) {
-    if (screen != Screen::Settings || !toggle_bounds.contains(x, y)) return false;
+  bool activate(Screen screen, float x, float y, const SettingsLayout& layout) {
+    if (screen != Screen::Settings || !layout.regions.debug.contains(x, y)) return false;
     enabled_ = !enabled_;
     return true;
   }
-  void draw(SDL_Renderer* renderer, Screen screen, Rect logical) const {
+  void draw(SDL_Renderer* renderer, Screen screen, Rect logical, const SettingsLayout& layout) const {
     if (screen == Screen::Settings)
-      button(renderer, toggle_bounds, enabled_ ? "Viewport debug ON" : "Viewport debug OFF", enabled_);
+      button(renderer, layout.regions.debug, enabled_ ? "Viewport debug ON" : "Viewport debug OFF", enabled_);
     if (!enabled_) return;
     int output_w = 0, output_h = 0, window_w = 0, window_h = 0;
     SDL_Rect viewport{}, safe{};
@@ -27,11 +27,12 @@ public:
     SDL_GetRenderViewport(renderer, &viewport);
     SDL_GetRenderSafeArea(renderer, &safe);
     SDL_GetRenderScale(renderer, &sx, &sy);
-    const float top = screen == Screen::Settings ? 442.0F : logical.h - 132.0F;
-    fill(renderer, {0, top, logical.w, 130}, {0, 0, 0});
+    const Rect panel = screen == Screen::Settings ? layout.regions.diagnostics :
+        Rect{0, logical.h - 132.0F, logical.w, 130};
+    fill(renderer, panel, {0, 0, 0});
     char line[128]{};
     const auto print = [&](float offset, const char* value) {
-      label(renderer, 4, top + offset, value, {255, 230, 90});
+      label(renderer, panel.x + 4, panel.y + offset, value, {255, 230, 90});
     };
     std::snprintf(line, sizeof(line), "Output %dx%d Win %dx%d", output_w, output_h, window_w, window_h);
     print(4, line);
