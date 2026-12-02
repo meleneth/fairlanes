@@ -311,6 +311,7 @@ skill :brace,
   skill id,
         learn_chance_percent: 5,
         execution: execution,
+        **(id == :kindle_wound ? {visual: :flame_wave} : {}),
         tags: tags,
         declarative_shape: execution == :placeholder_effect ? :placeholder_effect : :generated_runtime_behavior
 end
