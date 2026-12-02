@@ -239,7 +239,7 @@ class BattlefieldScene {
           const float progress=*visual.level_up;
           const float descent=1.0F-std::min(1.0F,progress*4.0F);
           level_labels_.push_back({{anchor[0],anchor[1]+2.65F+descent*descent*0.85F,anchor[2]},
-            {1.0F,0.88F,0.32F}});
+            {255,224,82}});
           for(int i=0;i<16;++i) {
             const float p=static_cast<float>(i)/16.0F;
             const float a=p*6.2831853F+progress*14.0F;
