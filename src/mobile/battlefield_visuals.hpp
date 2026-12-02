@@ -67,6 +67,9 @@ inline BattlefieldVisual battlefield_visual(entt::registry& reg,entt::entity ent
     }
     if(!status.decal) continue;
     const auto& effect=*status.decal;
+    // Observe is a passive TUI underlay while equipped, not a continuous
+    // world-space cast effect. Keep transient Observe decals below intact.
+    if(effect.animation_kind==fl::presentation::DecalAnimationKind::Observe) continue;
     auto color=fl::presentation::RgbColor{255,210,110};
     if(status.status_kind) {
       switch(*status.status_kind) {
