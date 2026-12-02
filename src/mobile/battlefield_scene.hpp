@@ -127,7 +127,11 @@ class BattlefieldScene {
         std::span<const battlefield_content::Part>{battlefield_content::scarecrow};
       for(const auto& part:parts) emit_part(part);
     } else {
-    for(const auto& part:battlefield_content::woodland_clearing) emit_part(part);
+    for(const auto& part:battlefield_content::woodland_clearing) {
+      // Formation anchors are metadata, not visible scenery.
+      if(!part.id.starts_with("slot_hero_") && !part.id.starts_with("slot_enemy_"))
+        emit_part(part);
+    }
     // Frame static scenery, not animated combatants, to prevent camera pumping.
     bool first_vertex=true;
     for(const auto& group:groups) for(const auto& vertex:group) {
