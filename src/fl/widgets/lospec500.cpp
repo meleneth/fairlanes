@@ -1,4 +1,4 @@
-#include "lospec500.hpp"
+#include "fl/lospec500.hpp"
 #include "fl/presentation/palette.hpp"
 #include "fl/widgets/ftxui_color.hpp"
 
@@ -36,7 +36,7 @@ ftxui::Decorator on_not_black(ftxui::Color color) {
 
 std::span<const ftxui::Decorator> colors() {
   static const auto palette = [] {
-    std::array<ftxui::Decorator, 42> out{};
+    std::array<ftxui::Decorator, fl::presentation::palette.size()> out{};
 
     auto raw = raw_colors();
     for (std::size_t i = 0; i < raw.size(); ++i) {
