@@ -4,6 +4,9 @@
 #include <optional>
 #include <vector>
 #include "fl/ecs/components/casting_skill.hpp"
+#include "fl/ecs/components/poison.hpp"
+#include "fl/ecs/components/dire_bleed.hpp"
+#include "fl/ecs/components/freeze.hpp"
 #include "fl/ecs/components/visual_effects.hpp"
 #include "fl/skills/skill_visuals.hpp"
 
@@ -19,6 +22,7 @@ struct BattlefieldVisual {
   std::optional<fl::skills::SkillVisualArchetype> casting;
   std::optional<fl::presentation::RgbColor> tint;
   bool hit{};
+  bool poisoned{}, bleeding{}, frozen{};
   std::vector<BattlefieldDecal> decals;
   bool operator==(const BattlefieldVisual&) const = default;
 };
@@ -27,6 +31,9 @@ inline BattlefieldVisual battlefield_visual(const entt::registry& reg,entt::enti
   using namespace fl::ecs::components;
   BattlefieldVisual result;
   if(!reg.valid(entity)) return result;
+  result.poisoned=reg.all_of<Poison>(entity);
+  result.bleeding=reg.all_of<DireBleed>(entity);
+  result.frozen=reg.all_of<Freeze>(entity);
   if(const auto* cast=reg.try_get<CastingSkill>(entity))
     result.casting=fl::skills::visual_spec_for(cast->skill).archetype;
   if(const auto* flash=reg.try_get<DamageFlash>(entity)) {
