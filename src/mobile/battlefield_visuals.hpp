@@ -1,6 +1,7 @@
 #pragma once
 #include <entt/entity/registry.hpp>
 #include <array>
+#include <cstdint>
 #include <optional>
 #include <vector>
 #include "fl/ecs/components/casting_skill.hpp"
@@ -16,6 +17,8 @@ struct BattlefieldDecal {
   float progress{};
   fl::presentation::RgbColor color{};
   int hitpoints{};
+  std::uint32_t seed{};
+  bool looping{};
   bool operator==(const BattlefieldDecal&) const = default;
 };
 struct BattlefieldVisual {
@@ -48,13 +51,21 @@ inline BattlefieldVisual battlefield_visual(const entt::registry& reg,entt::enti
   } else if(const auto* status=reg.try_get<StatusTint>(entity)) {
     result.tint=status->body_color;
   }
+  if(const auto* underlays=reg.try_get<CombatantUnderlayDecals>(entity)) {
+    for(const auto& effect:underlays->effects) {
+      if(effect.animation_kind!=fl::presentation::DecalAnimationKind::Starfire) continue;
+      result.decals.push_back({effect.animation_kind,effect.simulation_loop_progress(now),
+        effect.config.color.value_or(fl::presentation::RgbColor{255,210,110}),
+        effect.config.hitpoints,effect.config.seed,true});
+    }
+  }
   if(const auto* decals=reg.try_get<CombatantDecals>(entity)) {
     for(const auto& effect:decals->effects) {
       const float progress=effect.simulation_progress(now);
       if(progress>=1.0F) continue;
       result.decals.push_back({effect.animation_kind,progress,
         effect.config.color.value_or(fl::presentation::RgbColor{255,210,110}),
-        effect.config.hitpoints});
+        effect.config.hitpoints,effect.config.seed,false});
     }
   }
   return result;
