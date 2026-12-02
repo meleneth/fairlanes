@@ -6,7 +6,7 @@
 #include "fl/ecs/components/track_xp.hpp"
 #include "fl/ecs/systems/experience_award_policy.hpp"
 #include "fl/primitives/encounter_data.hpp"
-#include "fl/widgets/fancy_log.hpp"
+#include "fl/presentation/combat_log.hpp"
 
 #include "grant_xp_to_party.hpp"
 

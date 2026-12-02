@@ -5,6 +5,7 @@
 #include <string_view>
 
 #include "fl/lospec500.hpp"
+#include "fl/presentation/palette.hpp"
 #include "fl/widgets/effects/archetype_decal.hpp"
 #include "fl/widgets/effects/decal.hpp"
 #include "fl/widgets/effects/starfire.hpp"
@@ -129,7 +130,7 @@ bool frame_contains_any(const fl::widgets::effects::Frame& frame, std::string_vi
 
 TEST_CASE("Skill visual archetype decals render distinct shape languages",
           "[widgets][effects][decal][archetype]") {
-  using fl::widgets::effects::DecalAnimationKind;
+  using fl::presentation::DecalAnimationKind;
 
   struct ExpectedArchetypeRender {
     DecalAnimationKind kind;
@@ -153,11 +154,11 @@ TEST_CASE("Skill visual archetype decals render distinct shape languages",
   }};
 
   for (const auto& entry : expected) {
-    CAPTURE(fl::widgets::effects::name(entry.kind));
+    CAPTURE(fl::presentation::name(entry.kind));
     const auto animation = fl::widgets::effects::make_decal_animation(entry.kind, 42, 9);
     REQUIRE(animation != nullptr);
     REQUIRE(animation->kind() == entry.kind);
-    REQUIRE(animation->name() == fl::widgets::effects::name(entry.kind));
+    REQUIRE(animation->name() == fl::presentation::name(entry.kind));
 
     const auto frame = animation->render(0.5F);
     REQUIRE(frame.width == 42);
@@ -170,14 +171,14 @@ TEST_CASE("Skill visual archetype decals render distinct shape languages",
 }
 
 TEST_CASE("Observe decal renders a large bloodshot eyeball", "[widgets][effects][decal][observe]") {
-  using fl::widgets::effects::DecalAnimationKind;
+  using fl::presentation::DecalAnimationKind;
 
   const auto animation =
       fl::widgets::effects::make_decal_animation(DecalAnimationKind::Observe, 48, 11);
 
   REQUIRE(animation != nullptr);
   REQUIRE(animation->kind() == DecalAnimationKind::Observe);
-  REQUIRE(animation->name() == fl::widgets::effects::name(DecalAnimationKind::Observe));
+  REQUIRE(animation->name() == fl::presentation::name(DecalAnimationKind::Observe));
 
   const auto frame = animation->render(0.5F);
   REQUIRE(frame.width == 48);
@@ -191,7 +192,7 @@ TEST_CASE("Observe decal renders a large bloodshot eyeball", "[widgets][effects]
 TEST_CASE("Impact renders compact physical hit phases without reticle shapes",
           "[widgets][effects][decal][archetype]") {
   using fl::widgets::effects::ArchetypeDecal;
-  using fl::widgets::effects::DecalAnimationKind;
+  using fl::presentation::DecalAnimationKind;
 
   const ArchetypeDecal impact{DecalAnimationKind::Impact, 40, 9};
   const auto contact = impact.render(0.1F);
@@ -217,7 +218,7 @@ TEST_CASE("Impact renders compact physical hit phases without reticle shapes",
 TEST_CASE("Extended archetype animations report longer durations",
           "[widgets][effects][decal][archetype]") {
   using fl::widgets::effects::ArchetypeDecal;
-  using fl::widgets::effects::DecalAnimationKind;
+  using fl::presentation::DecalAnimationKind;
 
   CHECK(ArchetypeDecal{DecalAnimationKind::Sweep, 32, 8}.duration_seconds() == 2.0F);
   CHECK(ArchetypeDecal{DecalAnimationKind::Cleanse, 32, 8}.duration_seconds() == 2.0F);
@@ -264,7 +265,7 @@ TEST_CASE("Projectile embeds at the right edge and holds before ending",
 TEST_CASE("Beam and projectile frames move through their render bounds",
           "[widgets][effects][decal][archetype]") {
   using fl::widgets::effects::ArchetypeDecal;
-  using fl::widgets::effects::DecalAnimationKind;
+  using fl::presentation::DecalAnimationKind;
 
   const ArchetypeDecal beam{DecalAnimationKind::Beam, 40, 7};
   CHECK(leftmost_visible_x(beam.render(0.0F)) == 0);
@@ -279,7 +280,7 @@ TEST_CASE("Beam and projectile frames move through their render bounds",
 
 TEST_CASE("New non-FlameWave decal animations render Lospec500-colored active frames",
           "[widgets][effects][decal]") {
-  using fl::widgets::effects::DecalAnimationKind;
+  using fl::presentation::DecalAnimationKind;
 
   constexpr std::array<DecalAnimationKind, 6> kinds{
       DecalAnimationKind::Shock,      DecalAnimationKind::RocksFall,
@@ -287,11 +288,11 @@ TEST_CASE("New non-FlameWave decal animations render Lospec500-colored active fr
       DecalAnimationKind::FrostCrack, DecalAnimationKind::VoidRipple};
 
   for (const auto kind : kinds) {
-    CAPTURE(fl::widgets::effects::name(kind));
+    CAPTURE(fl::presentation::name(kind));
     const auto animation = fl::widgets::effects::make_decal_animation(kind, 40, 8);
     REQUIRE(animation != nullptr);
     REQUIRE(animation->kind() == kind);
-    REQUIRE(animation->name() == fl::widgets::effects::name(kind));
+    REQUIRE(animation->name() == fl::presentation::name(kind));
 
     const auto frame = animation->render(0.5F);
     REQUIRE(frame.width == 40);
@@ -303,14 +304,14 @@ TEST_CASE("New non-FlameWave decal animations render Lospec500-colored active fr
 
 TEST_CASE("Starfire decal converts rotating flame pixels into ASCII cells",
           "[widgets][effects][decal][starfire]") {
-  using fl::widgets::effects::DecalAnimationKind;
+  using fl::presentation::DecalAnimationKind;
 
   const auto animation =
       fl::widgets::effects::make_decal_animation(DecalAnimationKind::Starfire, 48, 12);
 
   REQUIRE(animation != nullptr);
   REQUIRE(animation->kind() == DecalAnimationKind::Starfire);
-  REQUIRE(animation->name() == fl::widgets::effects::name(DecalAnimationKind::Starfire));
+  REQUIRE(animation->name() == fl::presentation::name(DecalAnimationKind::Starfire));
 
   const auto early = animation->render(0.15F);
   const auto late = animation->render(0.75F);
@@ -366,14 +367,14 @@ TEST_CASE("Starfire final progress renders the loop's last frame",
 }
 
 TEST_CASE("PoisonCloud decal renders active RGB fog", "[widgets][effects][decal][poison_cloud]") {
-  using fl::widgets::effects::DecalAnimationKind;
+  using fl::presentation::DecalAnimationKind;
 
   const auto animation =
       fl::widgets::effects::make_decal_animation(DecalAnimationKind::PoisonCloud, 40, 8);
 
   REQUIRE(animation != nullptr);
   REQUIRE(animation->kind() == DecalAnimationKind::PoisonCloud);
-  REQUIRE(animation->name() == fl::widgets::effects::name(DecalAnimationKind::PoisonCloud));
+  REQUIRE(animation->name() == fl::presentation::name(DecalAnimationKind::PoisonCloud));
 
   const auto frame = animation->render(0.5F);
   REQUIRE(frame.width == 40);
@@ -383,7 +384,7 @@ TEST_CASE("PoisonCloud decal renders active RGB fog", "[widgets][effects][decal]
 
 TEST_CASE("Decal animation render is scrubbable for an existing object",
           "[widgets][effects][decal][determinism]") {
-  using fl::widgets::effects::DecalAnimationKind;
+  using fl::presentation::DecalAnimationKind;
 
   const auto animation =
       fl::widgets::effects::make_decal_animation(DecalAnimationKind::VoidRipple, 40, 8);
@@ -404,15 +405,15 @@ TEST_CASE("Decal animation render is scrubbable for an existing object",
 }
 
 TEST_CASE("Hitpoint number decal drops a colored value", "[widgets][effects][decal][hitpoints]") {
-  fl::widgets::effects::DecalConfig config;
-  config.color = fl::lospec500::color_at(15);
+  fl::presentation::DecalConfig config;
+  config.color = fl::presentation::color_at(15);
   config.hitpoints = 42;
 
   const auto animation = fl::widgets::effects::make_decal_animation(
-      fl::widgets::effects::DecalAnimationKind::HitpointNumber, 20, 6, config);
+      fl::presentation::DecalAnimationKind::HitpointNumber, 20, 6, config);
 
   REQUIRE(animation != nullptr);
-  REQUIRE(animation->kind() == fl::widgets::effects::DecalAnimationKind::HitpointNumber);
+  REQUIRE(animation->kind() == fl::presentation::DecalAnimationKind::HitpointNumber);
 
   const auto start = animation->render(0.0F);
   const auto bottom = animation->render(1.0F);

@@ -1,4 +1,5 @@
 #pragma once
+#include "fl/presentation/combat_log.hpp"
 
 #include <memory>
 
@@ -12,7 +13,7 @@ class ProductionUiHarness {
 public:
   ProductionUiHarness(fl::context::AccountCtx ctx,
                       std::deque<fl::primitives::AccountData>& accounts,
-                      fl::widgets::FancyLog& console_log, fl::primitives::WorldClock& world_clock,
+                      fl::presentation::CombatLog& console_log, fl::primitives::WorldClock& world_clock,
                       const fl::primitives::DiscoveryJournal* discoveries = nullptr,
                       fl::events::AchievementBus* achievements = nullptr,
                       fl::primitives::ObjectiveSystem* objectives = nullptr) {

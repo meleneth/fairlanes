@@ -21,7 +21,7 @@
 #include "fl/ecs/systems/effective_combat_stats.hpp"
 #include "fl/ecs/systems/take_damage.hpp"
 #include "fl/events/party_bus.hpp"
-#include "fl/lospec500.hpp"
+#include "fl/presentation/palette.hpp"
 #include "fl/primitives/damage.hpp"
 #include "fl/primitives/party_data.hpp"
 #include "fl/skills/skill_definition.hpp"
@@ -31,7 +31,7 @@
 #include "fl/skills/skill_visuals.hpp"
 #include "fl/skills/thump.hpp"
 #include "fl/tracy_shim.hpp"
-#include "fl/widgets/fancy_log.hpp"
+#include "fl/presentation/combat_log.hpp"
 
 namespace fl::skills {
 namespace {
@@ -39,9 +39,9 @@ namespace {
 static constexpr int kFlameWaveExtraHeight = 2;
 static constexpr int kHitpointNumberExtraHeight = 2;
 
-int decal_extra_height(fl::widgets::effects::DecalAnimationKind kind) {
+int decal_extra_height(fl::presentation::DecalAnimationKind kind) {
   switch (kind) {
-  case fl::widgets::effects::DecalAnimationKind::FlameWave: return kFlameWaveExtraHeight;
+  case fl::presentation::DecalAnimationKind::FlameWave: return kFlameWaveExtraHeight;
   default: return 0;
   }
 }
@@ -72,8 +72,8 @@ void add_skill_decal(fl::context::EncounterCtx& party_ctx, entt::entity target,
 }
 
 void add_hitpoint_number_decal(fl::context::EncounterCtx& party_ctx, entt::entity target,
-                               ftxui::Color color, int hitpoints) {
-  fl::widgets::effects::DecalConfig config;
+                               fl::presentation::RgbColor color, int hitpoints) {
+  fl::presentation::DecalConfig config;
   config.color = color;
   config.hitpoints = hitpoints;
 
@@ -82,7 +82,7 @@ void add_hitpoint_number_decal(fl::context::EncounterCtx& party_ctx, entt::entit
       fl::ecs::components::DecalEffect{seerin::uWu{std::numeric_limits<int64_t>::max()},
                                        fl::ecs::components::DecalEffect::Clock::now(),
                                        std::chrono::seconds{1},
-                                       fl::widgets::effects::DecalAnimationKind::HitpointNumber,
+                                       fl::presentation::DecalAnimationKind::HitpointNumber,
                                        config, kHitpointNumberExtraHeight});
 }
 
@@ -498,7 +498,7 @@ int apply_healing(fl::context::EncounterCtx& party_ctx, entt::entity healer, ent
       std::min(fl::ecs::systems::effective_combat_stats(party_ctx.reg(), target).max_hp,
                target_stats->hp_ + heal_amount);
   const int healed = target_stats->hp_ - before;
-  add_hitpoint_number_decal(party_ctx, target, fl::lospec500::color_at(15), healed);
+  add_hitpoint_number_decal(party_ctx, target, fl::presentation::color_at(15), healed);
 
   entt::handle healer_h{party_ctx.reg(), healer};
   entt::handle target_h{party_ctx.reg(), target};
@@ -594,8 +594,8 @@ void SkillSequencer::schedule_status_detonation(entt::entity attacker, entt::ent
 void SkillSequencer::schedule_thump_like(entt::entity attacker, entt::entity target,
                                          SkillKey skill) {
   ZoneScopedN("SkillSequencer::schedule_thump_like");
-  auto const kRed = fl::lospec500::color_at(4);
-  auto const kYellow = fl::lospec500::color_at(14);
+  auto const kRed = fl::presentation::color_at(4);
+  auto const kYellow = fl::presentation::color_at(14);
 
   const auto skill_name = display_name(skill);
   const int rank_tempo_offset = thump_rank_tempo_offset(skill);
@@ -631,9 +631,9 @@ void SkillSequencer::schedule_thump_like(entt::entity attacker, entt::entity tar
 
 void SkillSequencer::schedule_eviscerate(entt::entity attacker, entt::entity target) {
   ZoneScopedN("SkillSequencer::schedule_eviscerate");
-  auto const kNormalText = fl::lospec500::color_at(32);
-  auto const kRed = fl::lospec500::color_at(4);
-  auto const kYellow = fl::lospec500::color_at(14);
+  auto const kNormalText = fl::presentation::color_at(32);
+  auto const kRed = fl::presentation::color_at(4);
+  auto const kYellow = fl::presentation::color_at(14);
 
   teach_party_from_observed_skill(party_ctx_, attacker, SkillId::Eviscerate);
 
@@ -664,8 +664,8 @@ void SkillSequencer::schedule_eviscerate(entt::entity attacker, entt::entity tar
 
 void SkillSequencer::schedule_poison(entt::entity attacker, entt::entity target) {
   ZoneScopedN("SkillSequencer::schedule_poison");
-  auto const kNormalText = fl::lospec500::color_at(32);
-  auto const kGreen = fl::lospec500::color_at(22);
+  auto const kNormalText = fl::presentation::color_at(32);
+  auto const kGreen = fl::presentation::color_at(22);
 
   teach_party_from_observed_skill(party_ctx_, attacker, SkillId::Poison);
 
@@ -690,8 +690,8 @@ void SkillSequencer::schedule_poison(entt::entity attacker, entt::entity target)
 
 void SkillSequencer::schedule_cold_snap(entt::entity attacker, entt::entity target) {
   ZoneScopedN("SkillSequencer::schedule_cold_snap");
-  auto const kNormalText = fl::lospec500::color_at(32);
-  auto const kIce = fl::lospec500::color_at(28);
+  auto const kNormalText = fl::presentation::color_at(32);
+  auto const kIce = fl::presentation::color_at(28);
 
   teach_party_from_observed_skill(party_ctx_, attacker, SkillId::ColdSnap);
 
@@ -1065,7 +1065,7 @@ void SkillSequencer::schedule_observe(entt::entity attacker) {
 }
 
 void SkillSequencer::schedule_reek_fade(entt::entity entity, std::string_view label, int start_beat,
-                                        int end_beat, ftxui::Color from, ftxui::Color to) {
+                                        int end_beat, fl::presentation::RgbColor from, fl::presentation::RgbColor to) {
   ZoneScopedN("SkillSequencer::schedule_reek_fade");
   auto const duration = end_beat - start_beat;
   if (duration <= 0) {
@@ -1078,7 +1078,7 @@ void SkillSequencer::schedule_reek_fade(entt::entity entity, std::string_view la
   for (int beat = start_beat; beat < end_beat; ++beat) {
     auto const t = static_cast<float>(beat - start_beat) / static_cast<float>(duration);
 
-    auto const color = ftxui::Color::Interpolate(t, from, to);
+    auto const color = fl::presentation::RgbColor::interpolate(t, from, to);
 
     scheduler_.schedule_smelly_in_beats_for(
         beat, entity, fmt::format("{}: damage flash beat {}", label, beat),

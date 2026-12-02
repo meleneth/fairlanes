@@ -19,10 +19,9 @@
 #include "fl/ecs/systems/effective_combat_stats.hpp"
 #include "fl/loot/equipment_builder.hpp"
 #include "fl/loot/equipment_stat_policy.hpp"
-#include "fl/lospec500.hpp"
 #include "fl/primitives/party_data.hpp"
-#include "fl/widgets/equipment_label.hpp"
-#include "fl/widgets/fancy_log.hpp"
+#include "fl/presentation/equipment_description.hpp"
+#include "fl/presentation/combat_log.hpp"
 
 namespace fl::ecs::systems {
 namespace {
@@ -196,26 +195,15 @@ bool is_better(const Equipment* candidate, const Equipment* current) {
 
 void append_equipped_log(fl::context::PartyCtx& ctx, std::string_view member,
                          const Equipment& equipment, EquipmentSlot slot) {
-  ctx.log().append(ftxui::hbox({
-      ftxui::text(std::string{member}) | fl::lospec500::at(22),
-      ftxui::text(" equipped ") | fl::lospec500::at(19),
-      fl::widgets::equipment_name_label(equipment),
-      ftxui::text(" in ") | fl::lospec500::at(19),
-      ftxui::text(std::string{fl::ecs::components::to_string(slot)}) | ftxui::dim,
-      ftxui::text(".") | fl::lospec500::at(19),
-  }));
+  ctx.log().append_markup(fmt::format("[player_name]({})[ok]( equipped ){}[ok]( in )[hint]({})[ok](.)",
+      member, fl::presentation::equipment_log_markup(equipment), fl::ecs::components::to_string(slot)));
 }
 
 void append_upgraded_log(fl::context::PartyCtx& ctx, Tier tier, ArmorKind kind, EquipmentSlot slot,
                          const Equipment& equipment) {
   auto source_name = generated_name(slot, kind, tier);
-  ctx.log().append(ftxui::hbox({
-      ftxui::text("Upgraded 3 loose ") | fl::lospec500::at(19),
-      ftxui::text(source_name) | ftxui::dim,
-      ftxui::text(" into ") | fl::lospec500::at(19),
-      fl::widgets::equipment_name_label(equipment),
-      ftxui::text(".") | fl::lospec500::at(19),
-  }));
+  ctx.log().append_markup(fmt::format("[ok](Upgraded 3 loose )[hint]({})[ok]( into ){}[ok](.)",
+      source_name, fl::presentation::equipment_log_markup(equipment)));
 }
 
 std::optional<ArmorKind> existing_armor_kind(entt::registry& reg, const Closet& closet) {

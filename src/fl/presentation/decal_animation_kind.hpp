@@ -1,6 +1,6 @@
 #pragma once
 
-namespace fl::widgets::effects {
+namespace fl::presentation {
 
 enum class DecalAnimationKind {
   FlameWave,
@@ -28,4 +28,4 @@ enum class DecalAnimationKind {
   Observe,
 };
 
-} // namespace fl::widgets::effects
+} // namespace fl::presentation

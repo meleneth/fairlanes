@@ -8,6 +8,13 @@ Fairlanes is a C++20 autobattler experiment built around ECS data, FSM-driven fl
 - **FSMs (SML / Seerin / PartyLoop)** define how time and combat progress.
 - **Event buses (eventpp through `seerin::VariantBus`)** define the few places where systems need decoupled signals.
 
+## Build boundaries
+
+Desktop presentation and regression instrumentation are separate consumers of
+`Fairlanes::Engine`. The engine contains the world and gameplay systems and
+depends on Seerin for combat timing. See the [engine build and embedding
+guide](engine.md) for the headless build and composition rules.
+
 ## Reading Order
 
 If you are trying to understand behavior:

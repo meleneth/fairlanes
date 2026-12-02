@@ -1,9 +1,5 @@
 #pragma once
 
-namespace fl {
-class GrandCentral;
-}
-
 namespace fl::context {
 struct AccountCtx;
 struct AttackCtx;
@@ -54,7 +50,6 @@ namespace fl::systems {
 class GrantXPToParty;
 }
 
-namespace fl::widgets {
-class FancyLog;
-struct Options;
-} // namespace fl::widgets
+namespace fl::presentation {
+class CombatLog;
+} // namespace fl::presentation

@@ -9,9 +9,9 @@
 #include "fl/ecs/components/freeze.hpp"
 #include "fl/ecs/components/party_member.hpp"
 #include "fl/ecs/components/poison.hpp"
-#include "fl/lospec500.hpp"
+#include "fl/presentation/palette.hpp"
 #include "fl/skills/skill.hpp"
-#include "fl/widgets/effects/decal.hpp"
+#include "fl/presentation/decal_metadata.hpp"
 
 namespace fl::ecs::systems {
 namespace {
@@ -20,7 +20,7 @@ using fl::ecs::components::CombatStatusEffect;
 using fl::ecs::components::CombatStatuses;
 using fl::ecs::components::CombatStatusKind;
 using fl::ecs::components::DecalEffect;
-using fl::widgets::effects::DecalAnimationKind;
+using fl::presentation::DecalAnimationKind;
 
 constexpr int kLegacyStatusPriority = 100;
 constexpr int kObserveUnderlayPriority = 150;
@@ -32,7 +32,7 @@ DecalEffect persistent_decal(DecalAnimationKind kind) {
                      DecalEffect::Clock::time_point{}, std::chrono::milliseconds{2000}, kind};
 }
 
-CombatantStatusVisual status_row(std::string label, ftxui::Color color, int priority,
+CombatantStatusVisual status_row(std::string label, fl::presentation::RgbColor color, int priority,
                                  bool targeted) {
   CombatantStatusVisual visual;
   visual.layer = CombatantVisualLayer::StatusText;
@@ -57,7 +57,7 @@ CombatantStatusVisual underlay_for(const CombatStatusEffect& effect, CombatantVi
 }
 
 CombatantStatusVisual label_for(const CombatStatusEffect& effect, CombatantVisualRegion region,
-                                ftxui::Color color, int priority) {
+                                fl::presentation::RgbColor color, int priority) {
   CombatantStatusVisual visual;
   visual.layer = CombatantVisualLayer::StatusText;
   visual.region = region;
@@ -99,7 +99,7 @@ void append_shared_status_visuals(std::vector<CombatantStatusVisual>& out,
                                DecalAnimationKind::Aura, kGenericStatusPriority));
     break;
   case CombatStatusKind::Brace:
-    out.push_back(label_for(effect, CombatantVisualRegion::Body, fl::lospec500::color_at(14),
+    out.push_back(label_for(effect, CombatantVisualRegion::Body, fl::presentation::color_at(14),
                             kGenericStatusPriority));
     break;
   case CombatStatusKind::Haste:
@@ -111,19 +111,19 @@ void append_shared_status_visuals(std::vector<CombatantStatusVisual>& out,
                                kGenericStatusPriority));
     break;
   case CombatStatusKind::Silence:
-    out.push_back(label_for(effect, CombatantVisualRegion::Nameplate, fl::lospec500::color_at(30),
+    out.push_back(label_for(effect, CombatantVisualRegion::Nameplate, fl::presentation::color_at(30),
                             kGenericStatusPriority));
     break;
   case CombatStatusKind::Stun:
-    out.push_back(label_for(effect, CombatantVisualRegion::Head, fl::lospec500::color_at(14),
+    out.push_back(label_for(effect, CombatantVisualRegion::Head, fl::presentation::color_at(14),
                             kGenericStatusPriority));
     break;
   case CombatStatusKind::Burn:
-    out.push_back(label_for(effect, CombatantVisualRegion::Body, fl::lospec500::color_at(10),
+    out.push_back(label_for(effect, CombatantVisualRegion::Body, fl::presentation::color_at(10),
                             kGenericStatusPriority));
     break;
   case CombatStatusKind::Blind:
-    out.push_back(label_for(effect, CombatantVisualRegion::StatusRows, fl::lospec500::color_at(25),
+    out.push_back(label_for(effect, CombatantVisualRegion::StatusRows, fl::presentation::color_at(25),
                             kGenericStatusPriority));
     break;
   }
@@ -142,7 +142,7 @@ void append_existing_underlays(std::vector<CombatantStatusVisual>& out, entt::re
     visual.layer = CombatantVisualLayer::Underlay;
     visual.region = CombatantVisualRegion::WholeCombatant;
     visual.priority = kExistingUnderlayPriority + index;
-    visual.label = std::string{fl::widgets::effects::name(effect.animation_kind)};
+    visual.label = std::string{fl::presentation::name(effect.animation_kind)};
     visual.decal = effect;
     out.push_back(std::move(visual));
     ++index;
@@ -175,15 +175,15 @@ std::vector<CombatantStatusVisual> combatant_status_visuals(entt::registry& reg,
 
   if (reg.any_of<fl::ecs::components::Poison>(entity)) {
     visuals.push_back(
-        status_row("Poison", fl::lospec500::color_at(20), kLegacyStatusPriority, true));
+        status_row("Poison", fl::presentation::color_at(20), kLegacyStatusPriority, true));
   }
   if (reg.any_of<fl::ecs::components::DireBleed>(entity)) {
     visuals.push_back(
-        status_row("Dire Bleed", fl::lospec500::color_at(6), kLegacyStatusPriority + 1, true));
+        status_row("Dire Bleed", fl::presentation::color_at(6), kLegacyStatusPriority + 1, true));
   }
   if (reg.any_of<fl::ecs::components::Freeze>(entity)) {
     visuals.push_back(
-        status_row("Frozen", fl::lospec500::color_at(27), kLegacyStatusPriority + 2, true));
+        status_row("Frozen", fl::presentation::color_at(27), kLegacyStatusPriority + 2, true));
   }
 
   if (const auto* statuses = reg.try_get<CombatStatuses>(entity)) {

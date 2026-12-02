@@ -61,7 +61,7 @@ private:
   entt::registry registry_;
   fl::primitives::RandomHub rng_{fl::primitives::RandomSeedConfig{
       0xEFFECA11E7ULL, fl::primitives::RandomSeedSource::Explicit}};
-  FancyLog log_{FancyLog::Options{1, 8, true}};
+  fl::presentation::CombatLog log_{8};
   std::vector<entt::entity> samples_;
   std::chrono::steady_clock::time_point animation_started_at_{std::chrono::steady_clock::now()};
 };

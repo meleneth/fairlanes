@@ -27,7 +27,7 @@
 #include "fl/primitives/party_activity.hpp"
 #include "fl/primitives/world_clock.hpp"
 #include "fl/skills/skill.hpp"
-#include "fl/widgets/fancy_log.hpp"
+#include "fl/presentation/combat_log.hpp"
 #include "member_data.hpp"
 #include "sr/beat_bus.hpp"
 
@@ -139,7 +139,7 @@ public:
     return name_;
   }
 
-  fl::widgets::FancyLog& log() const {
+  fl::presentation::CombatLog& log() const {
     return *log_;
   }
   bool has_log() const noexcept {
@@ -373,7 +373,7 @@ private:
   entt::entity party_id_{entt::null};
   std::string name_;
   entt::entity account_id_{entt::null};
-  std::unique_ptr<fl::widgets::FancyLog> log_;
+  std::unique_ptr<fl::presentation::CombatLog> log_;
   fl::events::PartyBus party_bus_;
   fl::context::PartyCtx party_ctx_;
   std::unique_ptr<fl::fsm::PartyLoopMachine> party_loop_machine_;

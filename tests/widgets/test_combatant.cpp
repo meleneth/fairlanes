@@ -186,7 +186,7 @@ TEST_CASE("Combatant flame decal does not change fitted widget dimensions",
                   seerin::uWu{1000},
                   fl::ecs::components::DecalEffect::Clock::now(),
                   std::chrono::milliseconds{1000},
-                  fl::widgets::effects::DecalAnimationKind::FlameWave,
+                  fl::presentation::DecalAnimationKind::FlameWave,
                   {},
                   2}});
 
@@ -214,11 +214,11 @@ TEST_CASE("Combatant non-flame decals do not change fitted widget dimensions",
       entity,
       fl::ecs::components::CombatantDecals{fl::ecs::components::DecalEffect{
           seerin::uWu{1000}, fl::ecs::components::DecalEffect::Clock::now(),
-          std::chrono::milliseconds{1000}, fl::widgets::effects::DecalAnimationKind::Shock}});
+          std::chrono::milliseconds{1000}, fl::presentation::DecalAnimationKind::Shock}});
 
   const auto& decal = party_ctx.reg().get<fl::ecs::components::CombatantDecals>(entity);
   REQUIRE(decal.effects.size() == 1);
-  REQUIRE(decal.effects.front().animation_kind == fl::widgets::effects::DecalAnimationKind::Shock);
+  REQUIRE(decal.effects.front().animation_kind == fl::presentation::DecalAnimationKind::Shock);
 
   fl::widgets::Combatant with_decal{party_ctx.reg(), entity, true};
   auto decal_element = with_decal.Render();
@@ -240,13 +240,13 @@ TEST_CASE("Combatant underlay decal renders behind combatant text",
   auto baseline_width = ftxui::Dimension::Fit(baseline_element).dimx;
   auto baseline_height = ftxui::Dimension::Fit(baseline_element).dimy;
 
-  fl::widgets::effects::DecalConfig config;
+  fl::presentation::DecalConfig config;
   config.seed = 0x57A2F17Eu;
   party_ctx.reg().emplace_or_replace<fl::ecs::components::CombatantUnderlayDecals>(
       entity, fl::ecs::components::CombatantUnderlayDecals{fl::ecs::components::DecalEffect{
                   seerin::uWu{0}, fl::ecs::components::DecalEffect::Clock::now(),
                   std::chrono::milliseconds{2000},
-                  fl::widgets::effects::DecalAnimationKind::Starfire, config}});
+                  fl::presentation::DecalAnimationKind::Starfire, config}});
 
   fl::widgets::Combatant with_underlay{party_ctx.reg(), entity, true};
   auto element = with_underlay.Render() | ftxui::size(ftxui::WIDTH, ftxui::EQUAL, 48) |
@@ -320,16 +320,16 @@ TEST_CASE("Combatant can render multiple decals without changing dimensions",
       party_ctx.reg(), entity,
       fl::ecs::components::DecalEffect{
           seerin::uWu{1000}, fl::ecs::components::DecalEffect::Clock::now(),
-          std::chrono::milliseconds{1000}, fl::widgets::effects::DecalAnimationKind::Shock});
+          std::chrono::milliseconds{1000}, fl::presentation::DecalAnimationKind::Shock});
 
-  fl::widgets::effects::DecalConfig config;
-  config.color = ftxui::Color::Red;
+  fl::presentation::DecalConfig config;
+  config.color = fl::presentation::RgbColor{255, 0, 0};
   config.hitpoints = 12;
   fl::ecs::components::add_combatant_decal(
       party_ctx.reg(), entity,
       fl::ecs::components::DecalEffect{
           seerin::uWu{1000}, fl::ecs::components::DecalEffect::Clock::now(),
-          std::chrono::milliseconds{1000}, fl::widgets::effects::DecalAnimationKind::HitpointNumber,
+          std::chrono::milliseconds{1000}, fl::presentation::DecalAnimationKind::HitpointNumber,
           config, 2});
 
   REQUIRE(party_ctx.reg().get<fl::ecs::components::CombatantDecals>(entity).effects.size() == 2);

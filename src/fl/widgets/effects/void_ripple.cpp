@@ -38,12 +38,12 @@ struct VoidRipple::Impl {
 
   int width = 0;
   int height = 0;
-  DecalConfig config;
+  fl::presentation::DecalConfig config;
   std::vector<Center> centers;
   std::vector<Star> stars;
 };
 
-VoidRipple::VoidRipple(int width, int height, DecalConfig config) {
+VoidRipple::VoidRipple(int width, int height, fl::presentation::DecalConfig config) {
   auto impl = std::make_shared<Impl>();
   impl->width = width;
   impl->height = height;
@@ -128,8 +128,8 @@ std::string_view VoidRipple::name() const {
   return "VoidRipple";
 }
 
-DecalAnimationKind VoidRipple::kind() const {
-  return DecalAnimationKind::VoidRipple;
+fl::presentation::DecalAnimationKind VoidRipple::kind() const {
+  return fl::presentation::DecalAnimationKind::VoidRipple;
 }
 
 } // namespace fl::widgets::effects

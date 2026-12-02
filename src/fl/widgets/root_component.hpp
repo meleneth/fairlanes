@@ -1,4 +1,5 @@
 #pragma once
+#include "fl/presentation/combat_log.hpp"
 
 #include <chrono>
 #include <cstddef>
@@ -25,14 +26,14 @@
 namespace fl::widgets {
 
 class ConsoleOverlay;
-class FancyLog;
+
 
 // Owns Fairlanes presentation objects and gameplay-facing UI behavior. The
 // generated CompositionRoot is the sole owner of navigation and overlay state.
 class RootComponent {
 public:
   RootComponent(fl::context::AccountCtx ctx, std::deque<fl::primitives::AccountData>& accounts,
-                FancyLog& console_log, fl::primitives::WorldClock& world_clock,
+                fl::presentation::CombatLog& console_log, fl::primitives::WorldClock& world_clock,
                 const fl::primitives::DiscoveryJournal* discoveries = nullptr,
                 fl::events::AchievementBus* achievements = nullptr,
                 fl::primitives::ObjectiveSystem* objectives = nullptr);
@@ -103,7 +104,7 @@ private:
 
   fl::context::AccountCtx ctx_;
   std::deque<fl::primitives::AccountData>* accounts_{nullptr};
-  FancyLog* console_log_{nullptr};
+  fl::presentation::CombatLog* console_log_{nullptr};
   fl::primitives::WorldClock* world_clock_{nullptr};
   UiCommandController commands_;
   const fl::primitives::DiscoveryJournal* discoveries_{nullptr};

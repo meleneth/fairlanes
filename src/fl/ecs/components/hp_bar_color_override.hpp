@@ -1,7 +1,7 @@
 #pragma once
 
 #include <entt/entity/registry.hpp>
-#include <ftxui/component/component.hpp>
+#include "fl/presentation/rgb_color.hpp"
 
 #include "fl/ecs/components/visual_effects.hpp"
 
@@ -9,7 +9,7 @@ namespace fl::ecs::components {
 
 using HPBarColorOverride = ResolvedHPBarColorOverride;
 
-inline void safe_add_hp_bar_color(entt::registry& reg, entt::entity e, ftxui::Color c) {
+inline void safe_add_hp_bar_color(entt::registry& reg, entt::entity e, fl::presentation::RgbColor c) {
   if (!reg.valid(e)) {
     return;
   }

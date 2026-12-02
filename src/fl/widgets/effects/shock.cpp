@@ -42,12 +42,12 @@ struct Shock::Impl {
 
   int width = 0;
   int height = 0;
-  DecalConfig config;
+  fl::presentation::DecalConfig config;
   std::vector<BoltPoint> bolts;
   std::vector<Spark> sparks;
 };
 
-Shock::Shock(int width, int height, DecalConfig config) {
+Shock::Shock(int width, int height, fl::presentation::DecalConfig config) {
   auto impl = std::make_shared<Impl>();
   impl->width = width;
   impl->height = height;
@@ -149,8 +149,8 @@ std::string_view Shock::name() const {
   return "Shock";
 }
 
-DecalAnimationKind Shock::kind() const {
-  return DecalAnimationKind::Shock;
+fl::presentation::DecalAnimationKind Shock::kind() const {
+  return fl::presentation::DecalAnimationKind::Shock;
 }
 
 } // namespace fl::widgets::effects

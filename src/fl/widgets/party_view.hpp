@@ -1,4 +1,6 @@
 #pragma once
+#include "fl/widgets/fancy_log.hpp"
+#include <unordered_map>
 
 #include <cstddef>
 #include <memory>
@@ -25,6 +27,13 @@ public:
   ftxui::Element Render() override;
 
 private:
+  FancyLog& log_view(fl::presentation::CombatLog& model) {
+    auto& view = log_views_[&model];
+    if (!view) view = std::make_unique<FancyLog>(model);
+    return *view;
+  }
+  std::unordered_map<fl::presentation::CombatLog*, std::unique_ptr<FancyLog>> log_views_;
+
   enum class FocusPane { inventory, player_details, party_log };
 
   ftxui::Element render_party(const PartyViewLayout& layout, const BattleRenderBudget& budget);

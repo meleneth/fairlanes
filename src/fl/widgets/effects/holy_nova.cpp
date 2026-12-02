@@ -33,11 +33,11 @@ struct HolyNova::Impl {
 
   int width = 0;
   int height = 0;
-  DecalConfig config;
+  fl::presentation::DecalConfig config;
   std::vector<Spark> sparks;
 };
 
-HolyNova::HolyNova(int width, int height, DecalConfig config) {
+HolyNova::HolyNova(int width, int height, fl::presentation::DecalConfig config) {
   auto impl = std::make_shared<Impl>();
   impl->width = width;
   impl->height = height;
@@ -115,8 +115,8 @@ std::string_view HolyNova::name() const {
   return "HolyNova";
 }
 
-DecalAnimationKind HolyNova::kind() const {
-  return DecalAnimationKind::HolyNova;
+fl::presentation::DecalAnimationKind HolyNova::kind() const {
+  return fl::presentation::DecalAnimationKind::HolyNova;
 }
 
 } // namespace fl::widgets::effects

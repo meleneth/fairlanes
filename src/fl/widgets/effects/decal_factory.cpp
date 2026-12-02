@@ -1,3 +1,5 @@
+#include "fl/widgets/ftxui_color.hpp"
+#include "fl/presentation/palette.hpp"
 #include "fl/widgets/effects/decal.hpp"
 
 #include "fl/widgets/effects/archetype_decal.hpp"
@@ -16,35 +18,35 @@
 
 namespace fl::widgets::effects {
 
-std::shared_ptr<const DecalAnimation> make_decal_animation(DecalAnimationKind kind, int width,
-                                                           int height, DecalConfig config) {
+std::shared_ptr<const DecalAnimation> make_decal_animation(fl::presentation::DecalAnimationKind kind, int width,
+                                                           int height, fl::presentation::DecalConfig config) {
   switch (kind) {
-  case DecalAnimationKind::FlameWave:
+  case fl::presentation::DecalAnimationKind::FlameWave:
     return std::make_shared<FlameWaveAnimation>(width, height, config);
-  case DecalAnimationKind::Shock: return std::make_shared<Shock>(width, height, config);
-  case DecalAnimationKind::RocksFall: return std::make_shared<RocksFall>(width, height, config);
-  case DecalAnimationKind::PoisonCloud: return std::make_shared<PoisonCloud>(width, height, config);
-  case DecalAnimationKind::HolyNova: return std::make_shared<HolyNova>(width, height, config);
-  case DecalAnimationKind::BloodBloom: return std::make_shared<BloodBloom>(width, height, config);
-  case DecalAnimationKind::FrostCrack: return std::make_shared<FrostCrack>(width, height, config);
-  case DecalAnimationKind::VoidRipple: return std::make_shared<VoidRipple>(width, height, config);
-  case DecalAnimationKind::Starfire: return std::make_shared<Starfire>(width, height, config);
-  case DecalAnimationKind::HitpointNumber:
+  case fl::presentation::DecalAnimationKind::Shock: return std::make_shared<Shock>(width, height, config);
+  case fl::presentation::DecalAnimationKind::RocksFall: return std::make_shared<RocksFall>(width, height, config);
+  case fl::presentation::DecalAnimationKind::PoisonCloud: return std::make_shared<PoisonCloud>(width, height, config);
+  case fl::presentation::DecalAnimationKind::HolyNova: return std::make_shared<HolyNova>(width, height, config);
+  case fl::presentation::DecalAnimationKind::BloodBloom: return std::make_shared<BloodBloom>(width, height, config);
+  case fl::presentation::DecalAnimationKind::FrostCrack: return std::make_shared<FrostCrack>(width, height, config);
+  case fl::presentation::DecalAnimationKind::VoidRipple: return std::make_shared<VoidRipple>(width, height, config);
+  case fl::presentation::DecalAnimationKind::Starfire: return std::make_shared<Starfire>(width, height, config);
+  case fl::presentation::DecalAnimationKind::HitpointNumber:
     return std::make_shared<HitpointNumber>(
-        width, height, config.color.value_or(ftxui::Color::White), config.hitpoints, config);
-  case DecalAnimationKind::Impact:
-  case DecalAnimationKind::Slash:
-  case DecalAnimationKind::Bite:
-  case DecalAnimationKind::Projectile:
-  case DecalAnimationKind::Sweep:
-  case DecalAnimationKind::Burst:
-  case DecalAnimationKind::Beam:
-  case DecalAnimationKind::Heal:
-  case DecalAnimationKind::Cleanse:
-  case DecalAnimationKind::Glitch:
-  case DecalAnimationKind::Aura:
-  case DecalAnimationKind::Field:
-  case DecalAnimationKind::Observe:
+        width, height, fl::widgets::terminal_color(config.color.value_or(fl::presentation::RgbColor{255, 255, 255})), config.hitpoints, config);
+  case fl::presentation::DecalAnimationKind::Impact:
+  case fl::presentation::DecalAnimationKind::Slash:
+  case fl::presentation::DecalAnimationKind::Bite:
+  case fl::presentation::DecalAnimationKind::Projectile:
+  case fl::presentation::DecalAnimationKind::Sweep:
+  case fl::presentation::DecalAnimationKind::Burst:
+  case fl::presentation::DecalAnimationKind::Beam:
+  case fl::presentation::DecalAnimationKind::Heal:
+  case fl::presentation::DecalAnimationKind::Cleanse:
+  case fl::presentation::DecalAnimationKind::Glitch:
+  case fl::presentation::DecalAnimationKind::Aura:
+  case fl::presentation::DecalAnimationKind::Field:
+  case fl::presentation::DecalAnimationKind::Observe:
     return std::make_shared<ArchetypeDecal>(kind, width, height, config);
   }
 

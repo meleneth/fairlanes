@@ -5,7 +5,7 @@
 
 #include "fl/skills/skill.hpp"
 #include "fl/skills/skill_definition.hpp"
-#include "fl/widgets/effects/decal.hpp"
+#include "fl/presentation/decal_metadata.hpp"
 
 namespace fl::skills {
 
@@ -27,7 +27,7 @@ enum class SkillVisualArchetype {
 
 struct SkillVisualSpec {
   SkillVisualArchetype archetype{SkillVisualArchetype::Impact};
-  std::optional<fl::widgets::effects::DecalAnimationKind> custom_decal{};
+  std::optional<fl::presentation::DecalAnimationKind> custom_decal{};
 };
 
 [[nodiscard]] constexpr std::string_view name(SkillVisualArchetype archetype) noexcept {
@@ -50,9 +50,9 @@ struct SkillVisualSpec {
   return "Unknown";
 }
 
-[[nodiscard]] inline std::optional<fl::widgets::effects::DecalAnimationKind>
+[[nodiscard]] inline std::optional<fl::presentation::DecalAnimationKind>
 decal_animation_for(SkillVisualArchetype archetype) noexcept {
-  using fl::widgets::effects::DecalAnimationKind;
+  using fl::presentation::DecalAnimationKind;
 
   switch (archetype) {
   case SkillVisualArchetype::Impact: return DecalAnimationKind::Impact;
@@ -161,7 +161,7 @@ decal_animation_for(SkillVisualArchetype archetype) noexcept {
   return SkillVisualSpec{visual_archetype_for(skill), skill_definition.decal_animation};
 }
 
-[[nodiscard]] inline std::optional<fl::widgets::effects::DecalAnimationKind>
+[[nodiscard]] inline std::optional<fl::presentation::DecalAnimationKind>
 decal_animation_for(SkillKey skill) noexcept {
   const auto spec = visual_spec_for(skill);
   if (spec.custom_decal.has_value()) {

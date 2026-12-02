@@ -9,17 +9,14 @@
 #include "fl/primitives/party_data.hpp"
 #include "fl/primitives/random_hub.hpp"
 
-// If FancyLog is only forward-declared in context.hpp, you may need this here:
-// #include "fl/widgets/fancy_log.hpp"
-
 namespace fl::context {
 
-fl::widgets::FancyLog& AccountCtx::log() const {
+fl::presentation::CombatLog& AccountCtx::log() const {
   // FL_ASSERT(log_);
   return account_data_->log();
 }
 EntityCtx::EntityCtx(entt::registry& reg, fl::primitives::RandomHub& rng,
-                     fl::widgets::FancyLog& log, entt::entity self)
+                     fl::presentation::CombatLog& log, entt::entity self)
     : reg_(&reg), rng_(&rng), log_(&log), self_(self) {}
 
 EntityCtx& EntityCtx::operator=(const EntityCtx& rhs) {
@@ -45,7 +42,7 @@ entt::entity PartyCtx::self() const {
 PartyCtx::PartyCtx(entt::registry& reg, fl::primitives::RandomHub& rng,
                    fl::primitives::AccountData& acc, fl::primitives::PartyData& party)
     : reg_(&reg), rng_(&rng), account_data_(&acc), party_data_(&party),
-      log_(&party.log()),         // assumes PartyData stores FancyLog* log_
+      log_(&party.log()),
       bus_(&party.party_bus()) {} // assumes PartyData stores PartyBus party_bus_
 
 EntityCtx PartyCtx::entity_context(entt::entity ent) const {
@@ -73,7 +70,7 @@ entt::entity AccountCtx::self() const {
 }
 
 AttackCtx::AttackCtx(entt::registry& reg, fl::primitives::RandomHub& rng,
-                     fl::widgets::FancyLog& log, entt::entity attacker, entt::entity defender)
+                     fl::presentation::CombatLog& log, entt::entity attacker, entt::entity defender)
     : reg_(&reg), rng_(&rng), log_(&log), attacker_(attacker), defender_(defender) {}
 
 EntityCtx AttackCtx::entity_context(entt::entity e) const {

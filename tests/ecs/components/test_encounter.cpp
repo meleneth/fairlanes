@@ -17,7 +17,7 @@
 #include "fl/ecs/systems/take_damage.hpp"
 #include "fl/events/party_bus.hpp"
 #include "fl/grand_central.hpp"
-#include "fl/lospec500.hpp"
+#include "fl/presentation/palette.hpp"
 #include "fl/monsters/monster_kind.hpp"
 #include "fl/primitives/encounter_builder.hpp"
 #include "fl/primitives/entity_builder.hpp"
@@ -602,17 +602,17 @@ TEST_CASE("Poison applies flat damage every three seconds for its duration",
   REQUIRE(party_ctx.reg().all_of<fl::ecs::components::Poison>(defender));
   REQUIRE(party_ctx.reg().all_of<fl::ecs::components::StatusTint>(defender));
   REQUIRE(party_ctx.reg().get<fl::ecs::components::StatusTint>(defender).hp_bar_color ==
-          fl::lospec500::color_at(22));
+          fl::presentation::color_at(22));
   REQUIRE(party_ctx.reg().get<fl::ecs::components::Poison>(defender).damage_per_tick == 1);
   REQUIRE(party_ctx.reg().get<fl::ecs::components::Poison>(defender).ticks_remaining == 9);
 
   tick_party(party_ctx, fl::primitives::WorldClock::beats_from_seconds(1));
   REQUIRE(party_ctx.reg().get<fl::ecs::components::StatusTint>(defender).hp_bar_color ==
-          fl::lospec500::color_at(20));
+          fl::presentation::color_at(20));
 
   tick_party(party_ctx, fl::primitives::WorldClock::beats_from_seconds(1));
   REQUIRE(party_ctx.reg().get<fl::ecs::components::StatusTint>(defender).hp_bar_color ==
-          fl::lospec500::color_at(22));
+          fl::presentation::color_at(22));
 
   tick_party(party_ctx, fl::primitives::WorldClock::beats_from_seconds(1));
   REQUIRE(stats.hp_ == 99);
@@ -620,8 +620,8 @@ TEST_CASE("Poison applies flat damage every three seconds for its duration",
   const auto& poison_tick_decals =
       party_ctx.reg().get<fl::ecs::components::CombatantDecals>(defender);
   REQUIRE(poison_tick_decals.effects.back().animation_kind ==
-          fl::widgets::effects::DecalAnimationKind::HitpointNumber);
-  REQUIRE(poison_tick_decals.effects.back().config.color == fl::lospec500::color_at(22));
+          fl::presentation::DecalAnimationKind::HitpointNumber);
+  REQUIRE(poison_tick_decals.effects.back().config.color == fl::presentation::color_at(22));
   REQUIRE(party_ctx.reg().get<fl::ecs::components::Poison>(defender).ticks_remaining == 8);
 
   tick_party(party_ctx, fl::primitives::WorldClock::beats_from_seconds(5));
@@ -768,16 +768,16 @@ TEST_CASE("Freeze applies a frozen background and expires after thirty seconds",
           fl::primitives::WorldClock::beats_from_seconds(30));
   REQUIRE(party_ctx.reg().all_of<fl::ecs::components::StatusTint>(defender));
   REQUIRE(party_ctx.reg().get<fl::ecs::components::StatusTint>(defender).background_color ==
-          fl::lospec500::color_at(28));
+          fl::presentation::color_at(28));
 
   tick_party(party_ctx, fl::primitives::WorldClock::kBeatsPerSecond / 4);
   REQUIRE(party_ctx.reg().get<fl::ecs::components::StatusTint>(defender).background_color ==
-          fl::lospec500::color_at(16));
+          fl::presentation::color_at(16));
 
   tick_party(party_ctx, fl::primitives::WorldClock::beats_from_seconds(29));
   REQUIRE(party_ctx.reg().all_of<fl::ecs::components::Freeze>(defender));
   REQUIRE(party_ctx.reg().get<fl::ecs::components::StatusTint>(defender).background_color ==
-          fl::lospec500::color_at(16));
+          fl::presentation::color_at(16));
 
   tick_party(party_ctx, fl::primitives::WorldClock::beats_from_seconds(1));
   REQUIRE_FALSE(party_ctx.reg().any_of<fl::ecs::components::Freeze>(defender));

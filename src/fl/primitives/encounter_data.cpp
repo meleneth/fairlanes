@@ -29,7 +29,7 @@
 #include "fl/skills/skill_selection.hpp"
 #include "fl/skills/skill_sequence.hpp"
 #include "fl/tracy_shim.hpp"
-#include "fl/widgets/fancy_log.hpp"
+#include "fl/presentation/combat_log.hpp"
 #include "sr/atb_events.hpp"
 
 namespace fl::primitives {
@@ -393,7 +393,7 @@ EncounterData::EncounterData(fl::context::PartyCtx* party_ctx)
     : EncounterData(party_ctx->reg(), party_ctx->rng(), party_ctx->log(), party_ctx->bus(),
                     party_ctx->self()) {}
 
-EncounterData::EncounterData(entt::registry& reg, RandomHub& rng, fl::widgets::FancyLog& log,
+EncounterData::EncounterData(entt::registry& reg, RandomHub& rng, fl::presentation::CombatLog& log,
                              fl::events::PartyBus& bus, entt::entity owner,
                              bool subscribe_to_party_ticks)
     : context_(reg, rng, log, bus, owner, *this) {

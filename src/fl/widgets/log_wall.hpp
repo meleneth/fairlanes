@@ -1,4 +1,5 @@
 #pragma once
+#include "fl/presentation/combat_log.hpp"
 #include <string>
 
 #include <ftxui/component/component.hpp>
@@ -12,7 +13,7 @@ namespace fl::widgets {
 
 class LogWall : public ftxui::ComponentBase {
 public:
-  LogWall(FancyLog& master, std::deque<fl::primitives::AccountData>& accounts)
+  LogWall(fl::presentation::CombatLog& master, std::deque<fl::primitives::AccountData>& accounts)
       : master_(master), accounts_(&accounts) {}
   ftxui::Element Render() override {
     using namespace ftxui;
@@ -25,17 +26,17 @@ public:
              frame | flex;
     };
 
-    auto render_log_or_blank = [&](fl::widgets::FancyLog* log) -> Element {
+    auto render_log_or_blank = [&](fl::presentation::CombatLog* log) -> Element {
       if (log == nullptr) {
         return blank_panel_content();
       }
       // frame is the key: it allows the log to shrink instead of owning the
       // world.
-      return log->Render() | frame | vscroll_indicator | flex;
+      return FancyLog{*log}.Render() | frame | vscroll_indicator | flex;
     };
 
     auto master_col =
-        window(text(" Master "), master_.Render() | frame | vscroll_indicator | flex) | flex;
+        window(text(" Master "), FancyLog{master_}.Render() | frame | vscroll_indicator | flex) | flex;
 
     auto account_stack = [&](size_t ai) -> Element {
       if (ai >= accounts_->size()) {
@@ -77,7 +78,7 @@ public:
   }
 
 private:
-  FancyLog& master_;
+  fl::presentation::CombatLog& master_;
   std::deque<fl::primitives::AccountData>* accounts_;
 };
 

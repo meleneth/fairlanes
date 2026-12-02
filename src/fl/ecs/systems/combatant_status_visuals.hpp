@@ -5,7 +5,7 @@
 #include <vector>
 
 #include <entt/entity/registry.hpp>
-#include <ftxui/screen/color.hpp>
+#include "fl/presentation/rgb_color.hpp"
 
 #include "fl/ecs/components/combat_status.hpp"
 #include "fl/ecs/components/visual_effects.hpp"
@@ -35,7 +35,7 @@ struct CombatantStatusVisual {
   CombatantVisualRegion region{CombatantVisualRegion::StatusRows};
   int priority{0};
   std::string label;
-  std::optional<ftxui::Color> color;
+  std::optional<fl::presentation::RgbColor> color;
   std::optional<fl::ecs::components::CombatStatusKind> status_kind;
   std::optional<fl::ecs::components::DecalEffect> decal;
   bool preserves_existing_targeted_behavior{false};

@@ -4,6 +4,12 @@ project(fairlanes VERSION 0.1.0 LANGUAGES CXX)
 option(fairlanes_WARNINGS_AS_ERRORS "Treat warnings as errors" OFF)
 option(fairlanes_ENABLE_LTO "Enable link-time optimization" OFF)
 option(BUILD_SHARED_LIBS "Build shared libs (if any)" OFF)
+if(ANDROID)
+  set(FAIRLANES_BUILD_TUI_DEFAULT OFF)
+else()
+  set(FAIRLANES_BUILD_TUI_DEFAULT ON)
+endif()
+option(FAIRLANES_BUILD_TUI "Build the FTXUI terminal frontend" ${FAIRLANES_BUILD_TUI_DEFAULT})
 option(FL_BUILD_TESTS "Build tests" ON)
 option(FL_ENABLE_ASSERTS "Enable runtime asserts" ON)
 option(FAIRLANES_ENABLE_ENGINE_PCH "Precompile stable engine dependencies on native GCC/Clang" ON)
@@ -138,13 +144,15 @@ else()
   add_library(EnTT::EnTT::system ALIAS entt_iface)
 endif()
 
-FetchContent_Declare(
-  ftxui
-  GIT_REPOSITORY https://github.com/ArthurSonzogni/ftxui.git
-  GIT_TAG v5.0.0
-  GIT_SHALLOW TRUE
-)
-FetchContent_MakeAvailable(ftxui)
+if(FAIRLANES_BUILD_TUI)
+  FetchContent_Declare(
+    ftxui
+    GIT_REPOSITORY https://github.com/ArthurSonzogni/ftxui.git
+    GIT_TAG v5.0.0
+    GIT_SHALLOW TRUE
+  )
+  FetchContent_MakeAvailable(ftxui)
+endif()
 
 CPMAddPackage(
   NAME exprtk
@@ -168,7 +176,7 @@ CPMAddPackage(
 
 if(eventpp_ADDED)
   add_library(eventpp INTERFACE)
-  target_include_directories(eventpp INTERFACE "${eventpp_SOURCE_DIR}/include")
+  target_include_directories(eventpp SYSTEM INTERFACE "${eventpp_SOURCE_DIR}/include")
   add_library(eventpp::eventpp ALIAS eventpp)
 endif()
 
@@ -381,25 +389,27 @@ if(FAIRLANES_RUBY_COMMAND)
   message(STATUS "Fairlanes Ruby content runner: ${FAIRLANES_RUBY_RUNNER_DESCRIPTION}")
 endif()
 
-set(FAIRLANES_FTXER_ROOT "${CMAKE_SOURCE_DIR}/../FTXer" CACHE PATH
-    "Path to the FTXer generator used for UI composition")
-if(RUBY_EXECUTABLE AND
-   EXISTS "${FAIRLANES_FTXER_ROOT}/lib/ftxer.rb" AND
-   EXISTS "${CMAKE_SOURCE_DIR}/../CMaker/lib/cmaker.rb")
-  file(GLOB_RECURSE FAIRLANES_FTXER_RUBY_SOURCES CONFIGURE_DEPENDS
-    "${FAIRLANES_FTXER_ROOT}/lib/*.rb")
-  add_custom_target(fairlanes_ftxer_ui_check
-    COMMAND "${RUBY_EXECUTABLE}"
-            "${CMAKE_SOURCE_DIR}/scripts/ftxer_ui.rb"
-            "${CMAKE_SOURCE_DIR}/src/fl/generated"
-            --check
-    DEPENDS
-      "${CMAKE_SOURCE_DIR}/scripts/ftxer_ui.rb"
-      ${FAIRLANES_FTXER_RUBY_SOURCES}
-      "${CMAKE_SOURCE_DIR}/src/fl/generated/ftxer_composition_root.hpp"
-      "${CMAKE_SOURCE_DIR}/src/fl/generated/ftxer_composition_root.cpp"
-    COMMENT "Checking generated FTXer UI composition"
-    VERBATIM)
+if(FAIRLANES_BUILD_TUI)
+  set(FAIRLANES_FTXER_ROOT "${CMAKE_SOURCE_DIR}/../FTXer" CACHE PATH
+      "Path to the FTXer generator used for UI composition")
+  if(RUBY_EXECUTABLE AND
+     EXISTS "${FAIRLANES_FTXER_ROOT}/lib/ftxer.rb" AND
+     EXISTS "${CMAKE_SOURCE_DIR}/../CMaker/lib/cmaker.rb")
+    file(GLOB_RECURSE FAIRLANES_FTXER_RUBY_SOURCES CONFIGURE_DEPENDS
+      "${FAIRLANES_FTXER_ROOT}/lib/*.rb")
+    add_custom_target(fairlanes_ftxer_ui_check
+      COMMAND "${RUBY_EXECUTABLE}"
+              "${CMAKE_SOURCE_DIR}/scripts/ftxer_ui.rb"
+              "${CMAKE_SOURCE_DIR}/src/fl/generated"
+              --check
+      DEPENDS
+        "${CMAKE_SOURCE_DIR}/scripts/ftxer_ui.rb"
+        ${FAIRLANES_FTXER_RUBY_SOURCES}
+        "${CMAKE_SOURCE_DIR}/src/fl/generated/ftxer_composition_root.hpp"
+        "${CMAKE_SOURCE_DIR}/src/fl/generated/ftxer_composition_root.cpp"
+      COMMENT "Checking generated FTXer UI composition"
+      VERBATIM)
+  endif()
 endif()
 
 file(GLOB_RECURSE FAIRLANES_CONTENT_RUBY_SOURCES CONFIGURE_DEPENDS
@@ -692,8 +702,12 @@ file(GLOB_RECURSE FAIRLANES_SOURCES CONFIGURE_DEPENDS
   ${CMAKE_SOURCE_DIR}/src/fl/*.cpp
 )
 
-set(FAIRLANES_WIDGET_SOURCES ${FAIRLANES_SOURCES})
-list(FILTER FAIRLANES_WIDGET_SOURCES INCLUDE REGEX "/src/fl/widgets/")
+set(FAIRLANES_DESKTOP_SOURCES ${FAIRLANES_SOURCES})
+list(FILTER FAIRLANES_DESKTOP_SOURCES INCLUDE REGEX
+  "/src/fl/(widgets/|generated/ftxer_|desktop_session[.]cpp$|chaos_attract_session[.]cpp$|web_screen_bridge[.]cpp$)")
+
+set(FAIRLANES_REGRESSION_SOURCES ${FAIRLANES_SOURCES})
+list(FILTER FAIRLANES_REGRESSION_SOURCES INCLUDE REGEX "/src/fl/regression/")
 
 set(FAIRLANES_SKILL_SOURCES ${FAIRLANES_SOURCES})
 list(FILTER FAIRLANES_SKILL_SOURCES INCLUDE REGEX "/src/fl/skills/")
@@ -701,14 +715,11 @@ list(FILTER FAIRLANES_SKILL_SOURCES INCLUDE REGEX "/src/fl/skills/")
 set(FAIRLANES_MONSTER_SOURCES ${FAIRLANES_SOURCES})
 list(FILTER FAIRLANES_MONSTER_SOURCES INCLUDE REGEX "/src/fl/monsters/")
 
-set(FAIRLANES_APP_SOURCES ${FAIRLANES_SOURCES})
-list(FILTER FAIRLANES_APP_SOURCES INCLUDE REGEX "/src/fl/(grand_central|chaos_attract_grand_central|web_screen_bridge|regression/.*)\\.cpp$")
-
 set(FAIRLANES_CORE_SOURCES ${FAIRLANES_SOURCES})
-list(FILTER FAIRLANES_CORE_SOURCES EXCLUDE REGEX "/src/fl/widgets/")
-list(FILTER FAIRLANES_CORE_SOURCES EXCLUDE REGEX "/src/fl/skills/")
-list(FILTER FAIRLANES_CORE_SOURCES EXCLUDE REGEX "/src/fl/monsters/")
-list(FILTER FAIRLANES_CORE_SOURCES EXCLUDE REGEX "/src/fl/(grand_central|chaos_attract_grand_central|web_screen_bridge|regression/.*)\\.cpp$")
+list(REMOVE_ITEM FAIRLANES_CORE_SOURCES
+  ${FAIRLANES_DESKTOP_SOURCES} ${FAIRLANES_REGRESSION_SOURCES}
+  ${FAIRLANES_SKILL_SOURCES} ${FAIRLANES_MONSTER_SOURCES}
+  "${CMAKE_SOURCE_DIR}/src/fl/grand_central.cpp")
 
 set(FAIRLANES_GENERATED_SKILL_SOURCES ${FAIRLANES_CONTENT_GENERATED_FL_SOURCES})
 list(FILTER FAIRLANES_GENERATED_SKILL_SOURCES INCLUDE REGEX "/fl/generated/(skills/|skill_content\\.cpp$)")
@@ -724,20 +735,16 @@ list(REMOVE_ITEM FAIRLANES_GENERATED_CORE_SOURCES
 
 add_library(fl_core STATIC ${FAIRLANES_CORE_SOURCES})
 target_sources(fl_core PRIVATE ${FAIRLANES_GENERATED_CORE_SOURCES})
-add_dependencies(fl_core fairlanes_content_check)
 
 add_library(fl_skills STATIC ${FAIRLANES_SKILL_SOURCES})
 target_sources(fl_skills PRIVATE ${FAIRLANES_GENERATED_SKILL_SOURCES})
-add_dependencies(fl_skills fairlanes_content_check)
 
 add_library(fl_monsters STATIC ${FAIRLANES_MONSTER_SOURCES})
 target_sources(fl_monsters PRIVATE ${FAIRLANES_GENERATED_MONSTER_SOURCES})
-add_dependencies(fl_monsters fairlanes_content_check)
 
-add_library(fl_widgets STATIC ${FAIRLANES_WIDGET_SOURCES})
+add_library(fl STATIC src/fl/grand_central.cpp)
+add_library(fl_regression STATIC ${FAIRLANES_REGRESSION_SOURCES})
 
-add_library(fl STATIC ${FAIRLANES_APP_SOURCES})
-target_link_libraries(fl PUBLIC fl_core fl_skills fl_monsters fl_widgets)
 set(FAIRLANES_CONTENT_ID_SOURCES
   "${CMAKE_SOURCE_DIR}/scripts/fairlanes_content_declarations.rb"
   "${CMAKE_SOURCE_DIR}/scripts/fairlanes_regression_declarations.rb"
@@ -774,19 +781,34 @@ configure_file(
   "${CMAKE_SOURCE_DIR}/cmake/fairlanes_build_identity.hpp.in"
   "${CMAKE_BINARY_DIR}/generated/fl/build_identity.hpp" @ONLY)
 
-set(FAIRLANES_STATIC_LINK_LIBRARIES fl fl_widgets fl_monsters fl_skills fl_core sr)
-if(CMAKE_CXX_LINK_GROUP_USING_RESCAN_SUPPORTED)
+set(FAIRLANES_STATIC_LINK_LIBRARIES fl fl_monsters fl_skills fl_core sr)
+if(CMAKE_CXX_LINK_GROUP_USING_RESCAN_SUPPORTED OR CMAKE_LINK_GROUP_USING_RESCAN_SUPPORTED)
   list(JOIN FAIRLANES_STATIC_LINK_LIBRARIES "," FAIRLANES_STATIC_LINK_GROUP_MEMBERS)
   set(FAIRLANES_STATIC_LINK_LIBRARIES
     "$<LINK_GROUP:RESCAN,${FAIRLANES_STATIC_LINK_GROUP_MEMBERS}>"
   )
 else()
-  list(APPEND FAIRLANES_STATIC_LINK_LIBRARIES
-    fl fl_widgets fl_monsters fl_skills fl_core sr
-  )
+  # CMake repeats the static strongly connected component on linkers where
+  # RESCAN groups are unavailable. Repeated interface items can be deduplicated.
+  target_link_libraries(fl_core PRIVATE fl_skills fl_monsters)
+  target_link_libraries(fl_skills PRIVATE fl_core)
+  target_link_libraries(fl_monsters PRIVATE fl_core)
 endif()
 
-foreach(fairlanes_lib IN ITEMS fl_core fl_skills fl_monsters fl_widgets fl)
+add_library(fairlanes_engine INTERFACE)
+add_library(Fairlanes::Engine ALIAS fairlanes_engine)
+target_compile_features(fairlanes_engine INTERFACE cxx_std_20)
+target_link_libraries(fairlanes_engine INTERFACE ${FAIRLANES_STATIC_LINK_LIBRARIES})
+target_link_libraries(fl_regression PUBLIC Fairlanes::Engine)
+set(FAIRLANES_LIBRARIES fl_core fl_skills fl_monsters fl fl_regression)
+if(FAIRLANES_BUILD_TUI)
+  add_library(fl_widgets STATIC ${FAIRLANES_DESKTOP_SOURCES})
+  target_link_libraries(fl_widgets PUBLIC Fairlanes::Engine ftxui::component)
+  list(APPEND FAIRLANES_LIBRARIES fl_widgets)
+endif()
+
+foreach(fairlanes_lib IN LISTS FAIRLANES_LIBRARIES)
+add_dependencies(${fairlanes_lib} fairlanes_content_check)
 target_include_directories(${fairlanes_lib}
   PUBLIC
     ${PROJECT_SOURCE_DIR}/src
@@ -804,11 +826,8 @@ target_compile_definitions(${fairlanes_lib}
 target_link_libraries(${fairlanes_lib}
   PUBLIC
     pcg-cpp
-    EnTT::EnTT
+    EnTT::EnTT::system
     Boost::sml::system
-    ftxui::screen
-    ftxui::dom
-    ftxui::component
     ExprTk::exprtk
     spdlog::spdlog
     eventpp::eventpp
@@ -828,18 +847,17 @@ endif()
 endforeach()
 
 # Only stable third-party headers: changing game/content headers must not rebuild
-# the PCH. All five engine libraries above have matching flags and definitions.
+# the PCH. Engine libraries reusing it have matching flags and definitions.
 # Generated metadata is deliberately light and does not benefit from this PCH.
 if(FAIRLANES_ENABLE_ENGINE_PCH AND NOT EMSCRIPTEN AND
    CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
   set(FAIRLANES_ENGINE_PCH_HEADERS
     <chrono>
     <entt/entity/registry.hpp>
-    <ftxui/component/component.hpp>
     <boost/sml.hpp>
   )
   target_precompile_headers(fl_core PRIVATE ${FAIRLANES_ENGINE_PCH_HEADERS})
-  foreach(fairlanes_lib IN ITEMS fl_skills fl_monsters fl_widgets fl)
+  foreach(fairlanes_lib IN ITEMS fl_skills fl_monsters fl)
     target_precompile_headers(${fairlanes_lib} REUSE_FROM fl_core)
   endforeach()
   set_source_files_properties(${FAIRLANES_CONTENT_GENERATED_FL_SOURCES}
@@ -862,11 +880,8 @@ target_include_directories(sr
 target_link_libraries(sr
   PUBLIC
     pcg-cpp
-    EnTT::EnTT
+    EnTT::EnTT::system
     Boost::sml::system
-    ftxui::screen
-    ftxui::dom
-    ftxui::component
     ExprTk::exprtk
     spdlog::spdlog
     eventpp::eventpp
@@ -895,89 +910,95 @@ if(ANDROID)
   add_subdirectory("${FAIRLANES_SDL_SOURCE_DIR}" "${CMAKE_BINARY_DIR}/SDL" EXCLUDE_FROM_ALL)
   add_library(fairlanes_mobile SHARED src/mobile/main.cpp)
   set_target_properties(fairlanes_mobile PROPERTIES OUTPUT_NAME main)
-  target_link_libraries(fairlanes_mobile PRIVATE SDL3::SDL3 ${FAIRLANES_STATIC_LINK_LIBRARIES} fmt::fmt)
+  target_link_libraries(fairlanes_mobile PRIVATE SDL3::SDL3 Fairlanes::Engine fmt::fmt)
   target_compile_features(fairlanes_mobile PRIVATE cxx_std_20)
   fairlanes_set_warnings(fairlanes_mobile)
-else()
-add_executable(fairlanes ${CMAKE_SOURCE_DIR}/src/fairlanes.cpp)
+endif()
 
-if(NOT EMSCRIPTEN)
+if(NOT EMSCRIPTEN AND NOT ANDROID)
   add_executable(fairlanes_regression
     ${CMAKE_SOURCE_DIR}/src/fairlanes_regression.cpp)
+  add_dependencies(fairlanes_regression fairlanes_content_check)
   target_link_libraries(fairlanes_regression PRIVATE
-    ${FAIRLANES_STATIC_LINK_LIBRARIES} CLI11 nlohmann_json::nlohmann_json)
+    fl_regression)
   fairlanes_set_warnings(fairlanes_regression)
   target_compile_features(fairlanes_regression PRIVATE cxx_std_20)
 endif()
 
-target_include_directories(fairlanes
-  PRIVATE
-    ${entt_SOURCE_DIR}/single_include
-)
-target_include_directories(fairlanes
-    SYSTEM PRIVATE
-    ${eventpp_SOURCE_DIR}/include
-)
+if(FAIRLANES_BUILD_TUI)
+  add_executable(fairlanes ${CMAKE_SOURCE_DIR}/src/fairlanes.cpp)
+  add_dependencies(fairlanes fairlanes_content_check)
 
-target_compile_definitions(fairlanes
-  PUBLIC
-    FL_ENABLE_ASSERTS=$<BOOL:${FL_ENABLE_ASSERTS}>
-)
-
-target_link_libraries(fairlanes
-  PRIVATE
-    ${FAIRLANES_STATIC_LINK_LIBRARIES}
-    pcg-cpp
-    ftxui::screen
-    ftxui::dom
-    ftxui::component
-    Boost::sml::system
-    EnTT::EnTT::system
-    ExprTk::exprtk
-    eventpp::eventpp
-    CLI11
-    spdlog::spdlog
-    Fairlanes::Tracy
-)
-
-if(EMSCRIPTEN)
-  target_compile_definitions(fairlanes PRIVATE FMT_HEADER_ONLY)
-  target_link_libraries(fairlanes PRIVATE fmt::fmt-header-only)
-
-  target_compile_options(fairlanes PRIVATE
-    -pthread
+  target_include_directories(fairlanes
+    PRIVATE
+      ${entt_SOURCE_DIR}/single_include
+  )
+  target_include_directories(fairlanes
+      SYSTEM PRIVATE
+      ${eventpp_SOURCE_DIR}/include
   )
 
-  target_link_options(fairlanes PRIVATE
-    -pthread
-    -sUSE_PTHREADS=1
-    -sPTHREAD_POOL_SIZE=4
-    -sALLOW_MEMORY_GROWTH=1
-    -sASSERTIONS=1
-    -sSTACK_OVERFLOW_CHECK=2
-    -sPROXY_TO_PTHREAD
-    -sASYNCIFY
+  target_compile_definitions(fairlanes
+    PUBLIC
+      FL_ENABLE_ASSERTS=$<BOOL:${FL_ENABLE_ASSERTS}>
   )
 
-  set_target_properties(fairlanes PROPERTIES OUTPUT_NAME "fairlanes")
-  set(CMAKE_EXECUTABLE_SUFFIX ".html")
-else()
-  target_link_libraries(fairlanes PRIVATE fmt::fmt)
+  target_link_libraries(fairlanes PRIVATE fl_widgets fl_regression)
+
+  if(EMSCRIPTEN)
+    target_compile_definitions(fairlanes PRIVATE FMT_HEADER_ONLY)
+    target_link_libraries(fairlanes PRIVATE fmt::fmt-header-only)
+
+    target_compile_options(fairlanes PRIVATE
+      -pthread
+    )
+
+    target_link_options(fairlanes PRIVATE
+      -pthread
+      -sUSE_PTHREADS=1
+      -sPTHREAD_POOL_SIZE=4
+      -sALLOW_MEMORY_GROWTH=1
+      -sASSERTIONS=1
+      -sSTACK_OVERFLOW_CHECK=2
+      -sPROXY_TO_PTHREAD
+      -sASYNCIFY
+    )
+
+    set_target_properties(fairlanes PROPERTIES OUTPUT_NAME "fairlanes")
+    set(CMAKE_EXECUTABLE_SUFFIX ".html")
+  else()
+    target_link_libraries(fairlanes PRIVATE fmt::fmt)
+  endif()
+
+  fairlanes_set_warnings(fairlanes)
+  target_compile_features(fairlanes PRIVATE cxx_std_20)
+
+  if(WIN32)
+    target_compile_definitions(fairlanes PRIVATE UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN)
+  endif()
 endif()
 
-fairlanes_set_warnings(fairlanes)
-target_compile_features(fairlanes PRIVATE cxx_std_20)
-
-if(WIN32)
-  target_compile_definitions(fairlanes PRIVATE UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN)
-endif()
-
-endif() # Android graphical target / desktop executables
+add_custom_target(fairlanes_architecture_check ALL
+  COMMAND "${CMAKE_COMMAND}" "-DSOURCE_ROOT=${CMAKE_SOURCE_DIR}"
+          "-DCONTENT_ROOT=${FAIRLANES_CONTENT_GENERATED_DIR}/fl/generated"
+          -P "${CMAKE_SOURCE_DIR}/cmake/check_composition_root.cmake"
+  VERBATIM)
+add_dependencies(fairlanes_architecture_check fairlanes_content_check)
+foreach(engine_target IN ITEMS fl_core fl_monsters fl_skills fl fl_regression sr)
+  add_dependencies(${engine_target} fairlanes_architecture_check)
+endforeach()
 
 if(FL_BUILD_TESTS)
+  add_test(NAME fairlanes_composition_root_boundary
+    COMMAND "${CMAKE_COMMAND}" "-DSOURCE_ROOT=${CMAKE_SOURCE_DIR}"
+            "-DCONTENT_ROOT=${FAIRLANES_CONTENT_GENERATED_DIR}/fl/generated"
+            -P "${CMAKE_SOURCE_DIR}/cmake/check_composition_root.cmake")
   file(GLOB_RECURSE TEST_SOURCES CONFIGURE_DEPENDS
     ${CMAKE_SOURCE_DIR}/tests/*.cpp
   )
+  if(NOT FAIRLANES_BUILD_TUI)
+    list(FILTER TEST_SOURCES EXCLUDE REGEX "/tests/widgets/")
+  endif()
   list(APPEND TEST_SOURCES "${FAIRLANES_CONTENT_GENERATED_TEST}")
 
   add_executable(fairlanes_tests ${TEST_SOURCES})
@@ -994,7 +1015,8 @@ if(FL_BUILD_TESTS)
 
   target_link_libraries(fairlanes_tests
     PRIVATE
-      ${FAIRLANES_STATIC_LINK_LIBRARIES}
+      $<$<BOOL:${FAIRLANES_BUILD_TUI}>:fl_widgets>
+      fl_regression
       Catch2::Catch2WithMain
       ExprTk::exprtk
       eventpp::eventpp

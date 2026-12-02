@@ -15,6 +15,7 @@ android {
         externalNativeBuild {
             cmake {
                 arguments '-DFL_BUILD_TESTS=OFF',
+                          '-DFAIRLANES_BUILD_TUI=OFF',
                           '-DFAIRLANES_ENABLE_TRACY=OFF',
                           '-DFAIRLANES_TRACY_SYSTEM_TRACING=OFF',
                           '-DFAIRLANES_ENABLE_ENGINE_PCH=OFF',

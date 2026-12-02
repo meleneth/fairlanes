@@ -193,7 +193,7 @@ bool PartyView::OnEvent(ftxui::Event event) {
   }
 
   if (focus_ == FocusPane::party_log) {
-    return parties[party_index_].log().OnEvent(event);
+    return log_view(parties[party_index_].log()).OnEvent(event);
   }
 
   return false;
@@ -317,7 +317,7 @@ ftxui::Element PartyView::render_party(const PartyViewLayout& layout,
   rows.push_back(separator() | size(WIDTH, EQUAL, layout.battle_width) |
                  size(HEIGHT, EQUAL, kSeparatorHeight));
 
-  auto party_log = party.log().Render() | yframe | vscroll_indicator |
+  auto party_log = log_view(party.log()).Render() | yframe | vscroll_indicator |
                    size(WIDTH, EQUAL, layout.log_width) | size(HEIGHT, EQUAL, layout.bottom_height);
   auto details = player_details_ ? player_details_->Render() : text("No player details.");
   details = std::move(details) | size(WIDTH, EQUAL, layout.details_width) |
@@ -344,7 +344,7 @@ ftxui::Element PartyView::render_party(const PartyViewLayout& layout,
 void PartyView::set_focus(FocusPane focus) {
   focus_ = focus;
   if (party_index_ < ctx_.account_data().parties().size()) {
-    ctx_.account_data().party(party_index_).log().set_focused(focus_ == FocusPane::party_log);
+    log_view(ctx_.account_data().party(party_index_).log()).set_focused(focus_ == FocusPane::party_log);
   }
   if (inventory_list_) {
     inventory_list_->set_focused(focus_ == FocusPane::inventory);

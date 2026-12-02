@@ -10,12 +10,12 @@
 #include "fl/ecs/components/visual_effects.hpp"
 #include "fl/ecs/systems/status_effect_lifetime.hpp"
 #include "fl/ecs/systems/take_damage.hpp"
-#include "fl/lospec500.hpp"
+#include "fl/presentation/palette.hpp"
 #include "fl/primitives/party_data.hpp"
 #include "fl/primitives/world_clock.hpp"
 #include "fl/skills/skill_definition.hpp"
-#include "fl/widgets/fancy_log.hpp"
-#include <ftxui/screen/color.hpp>
+#include "fl/presentation/combat_log.hpp"
+#include "fl/presentation/rgb_color.hpp"
 
 namespace fl::ecs::systems {
 namespace {
@@ -23,7 +23,7 @@ constexpr std::size_t kFreezeBlue = 16;
 constexpr std::size_t kFreezeFadeStartBlue = 28;
 constexpr int kFreezeFadeInBeats = fl::primitives::WorldClock::kBeatsPerSecond / 4;
 
-void set_background(entt::registry& reg, entt::entity target, ftxui::Color color) {
+void set_background(entt::registry& reg, entt::entity target, fl::presentation::RgbColor color) {
   auto& status = reg.get_or_emplace<fl::ecs::components::StatusTint>(target);
   status.background_color = color;
 }
@@ -104,7 +104,7 @@ void FreezeSystem::apply(fl::context::EncounterCtx& party_ctx, Scheduler& schedu
         FreezeSystem::clear(party_ctx, target);
       }};
 
-  set_background(reg, target, fl::lospec500::color_at(kFreezeFadeStartBlue));
+  set_background(reg, target, fl::presentation::color_at(kFreezeFadeStartBlue));
   party_ctx.log().append_markup(
       fmt::format("{} used [ability](Cold Snap) on {}; frost takes hold.",
                   party_ctx.log().name_tag_for(entt::handle{reg, source}),
@@ -113,11 +113,11 @@ void FreezeSystem::apply(fl::context::EncounterCtx& party_ctx, Scheduler& schedu
   party_ctx.encounter().combatant_bus(target).emit(
       fl::events::CombatantEvent{fl::events::FreezeStarted{target}});
 
-  const auto from = fl::lospec500::color_at(kFreezeFadeStartBlue);
-  const auto to = fl::lospec500::color_at(kFreezeBlue);
+  const auto from = fl::presentation::color_at(kFreezeFadeStartBlue);
+  const auto to = fl::presentation::color_at(kFreezeBlue);
   for (int beat = 1; beat <= kFreezeFadeInBeats; ++beat) {
     const auto t = static_cast<float>(beat) / static_cast<float>(std::max(1, kFreezeFadeInBeats));
-    const auto color = beat == kFreezeFadeInBeats ? to : ftxui::Color::Interpolate(t, from, to);
+    const auto color = beat == kFreezeFadeInBeats ? to : fl::presentation::RgbColor::interpolate(t, from, to);
     lifetime.schedule_in_beats(beat, "freeze: background fade in", [&party_ctx, target, color] {
       auto& reg = party_ctx.reg();
       if (!reg.valid(target) || !reg.any_of<fl::ecs::components::Freeze>(target)) {

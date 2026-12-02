@@ -236,10 +236,10 @@ ftxui::Element AllAccountBattleScreen::render_selected_party_log(int width, int 
 
   selected_party_index_ = std::min(selected_party_index_, parties.size() - 1);
   auto& party = parties[selected_party_index_];
-  party.log().set_focused(false);
+
 
   return window(text(std::string{party.name()} + " log") | bold,
-                party.log().Render() | yframe | vscroll_indicator) |
+                FancyLog{party.log()}.Render() | yframe | vscroll_indicator) |
          size(WIDTH, EQUAL, width) | size(HEIGHT, EQUAL, height);
 }
 

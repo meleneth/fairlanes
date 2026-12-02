@@ -164,7 +164,7 @@ bool PartyBattleScreen::OnEvent(ftxui::Event event) {
   }
 
   if (focused_log_ == 0) {
-    return account.log().OnEvent(event);
+    return log_view(account.log()).OnEvent(event);
   }
 
   if (parties.empty()) {
@@ -172,7 +172,7 @@ bool PartyBattleScreen::OnEvent(ftxui::Event event) {
   }
 
   const auto selected = std::min(party_index_, parties.size() - 1);
-  return parties[selected].log().OnEvent(event);
+  return log_view(parties[selected].log()).OnEvent(event);
 }
 
 ftxui::Element PartyBattleScreen::Render() {
@@ -395,9 +395,9 @@ ftxui::Element PartyBattleScreen::render_account_log_panel(int width, int height
   using namespace ftxui;
 
   auto& account = ctx_.account_data();
-  account.log().set_focused(focused_log_ == 0);
+  log_view(account.log()).set_focused(focused_log_ == 0);
 
-  return window(text("Account log") | bold, account.log().Render() | yframe | vscroll_indicator) |
+  return window(text("Account log") | bold, log_view(account.log()).Render() | yframe | vscroll_indicator) |
          size(WIDTH, EQUAL, width) | size(HEIGHT, EQUAL, height);
 }
 
@@ -412,12 +412,12 @@ ftxui::Element PartyBattleScreen::render_party_log_panel(int width, int height) 
 
   const auto selected = std::min(party_index_, parties.size() - 1);
   for (std::size_t i = 0; i < parties.size(); ++i) {
-    parties[i].log().set_focused(i == selected && focused_log_ == 1);
+    log_view(parties[i].log()).set_focused(i == selected && focused_log_ == 1);
   }
 
   auto& party = parties[selected];
   return window(text(std::string(party.name()) + " log") | bold,
-                party.log().Render() | yframe | vscroll_indicator) |
+                log_view(party.log()).Render() | yframe | vscroll_indicator) |
          size(WIDTH, EQUAL, width) | size(HEIGHT, EQUAL, height);
 }
 

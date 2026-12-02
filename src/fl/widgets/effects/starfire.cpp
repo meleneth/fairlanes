@@ -147,15 +147,15 @@ struct Starfire::Impl {
   int width = 0;
   int height = 0;
   int frame_count = Starfire::kDefaultFrameCount;
-  DecalConfig config;
+  fl::presentation::DecalConfig config;
   std::vector<ftxui::Color> flame_palette;
   std::vector<Star> stars;
 };
 
-Starfire::Starfire(int width, int height, DecalConfig config)
+Starfire::Starfire(int width, int height, fl::presentation::DecalConfig config)
     : Starfire(width, height, kDefaultFrameCount, config) {}
 
-Starfire::Starfire(int width, int height, int frame_count, DecalConfig config) {
+Starfire::Starfire(int width, int height, int frame_count, fl::presentation::DecalConfig config) {
   auto impl = std::make_shared<Impl>();
   impl->width = width;
   impl->height = height;
@@ -226,8 +226,8 @@ std::string_view Starfire::name() const {
   return "Starfire";
 }
 
-DecalAnimationKind Starfire::kind() const {
-  return DecalAnimationKind::Starfire;
+fl::presentation::DecalAnimationKind Starfire::kind() const {
+  return fl::presentation::DecalAnimationKind::Starfire;
 }
 
 } // namespace fl::widgets::effects

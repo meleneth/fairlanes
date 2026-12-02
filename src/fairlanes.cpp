@@ -8,19 +8,42 @@
 #include <stdexcept>
 #include <string>
 
-#include "fl/chaos_attract_grand_central.hpp"
+#include "fl/chaos_attract_session.hpp"
+#include "fl/widgets/all_account_battle_screen.hpp"
 #include "fl/grand_central.hpp"
+#include "fl/desktop_session.hpp"
 #include "fl/primitives/world_clock.hpp"
 #include "fl/regression/session.hpp"
 #include "fl/widgets/fancy_log.hpp"
 #include "fl/widgets/story_start_picker.hpp"
+#include "fl/generated/ftxer_composition_root.hpp"
+#include "fl/widgets/ftxer_ui_adapter.hpp"
+#include "fl/widgets/root_component.hpp"
+#include <memory>
+#include <utility>
+
+namespace {
+fl::DesktopSession make_desktop(fl::GrandCentral& game) {
+  return {game.world_clock(), game.frame_mutex(),
+          [&game](const std::function<bool()>& after) { return game.advance_beat(after); },
+          [&game] { game.resolve_visuals_for_render(); },
+          [&game] {
+            auto& account = game.accounts().front();
+            auto root = std::make_unique<fl::widgets::RootComponent>(
+                game.account_context(account), game.accounts(), game.game_log(), game.world_clock(),
+                &account.discoveries(), &game.raid_milestones().bus(), game.objectives());
+            auto adapter = std::make_unique<fl::widgets::FtxerUiAdapter>(std::move(root));
+            return ftxui::Make<fl::generated::ftxer::CompositionRoot>(std::move(adapter));
+          }};
+}
+} // namespace
 
 int main(int argc, char** argv) {
   using fl::GrandCentral;
 
   CLI::App app{"fairlanes"};
 
-  fl::GrandCentralRunOptions opts;
+  fl::DesktopRunOptions opts;
   bool skip_chaos_attract = false;
   bool story_autoplay = false;
   std::string replay_path;
@@ -55,7 +78,9 @@ int main(int argc, char** argv) {
   try {
     if (!replay_path.empty()) {
       const auto expected = fl::regression::read_recording(replay_path);
-      fl::regression::Session replay{fl::regression::options_from_recording(expected)};
+      const auto replay_options = fl::regression::options_from_recording(expected);
+      fl::GrandCentral replay_world{1, 1, fl::regression::party_size_for(replay_options.fixture), false, false, replay_options.seed, false, false, replay_options.tower_balance};
+      fl::regression::Session replay{replay_options, {replay_world.account_context(0), replay_world.world_clock(), [&replay_world] { replay_world.advance_beat(); }, [&replay_world] { replay_world.innervate_event_system(false); }}};
       if (auto divergence = replay.first_divergence(expected)) {
         throw std::runtime_error(*divergence);
       }
@@ -64,18 +89,18 @@ int main(int argc, char** argv) {
         replay.observe_beat();
         divergence = replay.first_divergence(expected);
         if (divergence) {
-          replay.game().accounts().front().parties().front().log().append_plain(
+          replay_world.accounts().front().parties().front().log().append_plain(
               "Replay divergence: " + *divergence);
           return false;
         }
         if (replay.finished()) {
-          replay.game().accounts().front().parties().front().log().append_plain(
+          replay_world.accounts().front().parties().front().log().append_plain(
               "Replay verified: " + std::string(replay.outcome()));
           return false;
         }
         return true;
       };
-      replay.game().world_clock().set_beat_rate_multiplier(opts.overdrive);
+      replay_world.world_clock().set_beat_rate_multiplier(opts.overdrive);
       if (opts.no_ui) {
         while (!replay.finished()) {
           replay.advance_beat();
@@ -84,7 +109,7 @@ int main(int argc, char** argv) {
         }
       } else {
         opts.after_beat = after_beat;
-        replay.game().main_loop(opts);
+        make_desktop(replay_world).main_loop(opts);
       }
       if (divergence) {
         std::cerr << "replay divergence: " << *divergence << '\n';
@@ -100,7 +125,13 @@ int main(int argc, char** argv) {
     }
 
     if (!opts.no_ui && !skip_chaos_attract) {
-      fl::ChaosAttractGrandCentral attract;
+      GrandCentral attract_game{8, 5, 5, false, false};
+      attract_game.innervate_event_system(false);
+      fl::ChaosAttractSession attract{
+          attract_game.world_clock(), attract_game.frame_mutex(),
+          [&attract_game] { attract_game.advance_beat(); },
+          [&attract_game] { attract_game.resolve_visuals_for_render(); },
+          ftxui::Make<fl::widgets::AllAccountBattleScreen>(attract_game.reg(), attract_game.accounts())};
       const auto attract_exit =
           attract.main_loop(fl::ChaosAttractRunOptions{.cutoff_seconds = opts.cutoff_seconds});
       if (attract_exit != fl::ChaosAttractExit::Begin) {
@@ -113,11 +144,12 @@ int main(int argc, char** argv) {
 
     GrandCentral gc{1, 1, 0, true, true, std::nullopt, true, story_autoplay, tower_balance};
     gc.innervate_event_system();
-    gc.main_loop(opts);
-    if (gc.sandbox_requested()) {
+    auto desktop = make_desktop(gc);
+    desktop.main_loop(opts);
+    if (desktop.sandbox_requested()) {
       GrandCentral sandbox{8, 5, 5, true, true, std::nullopt, false, false, tower_balance};
       sandbox.innervate_event_system();
-      sandbox.main_loop(opts);
+      make_desktop(sandbox).main_loop(opts);
     }
   } catch (const std::exception& ex) {
     std::cerr << "fairlanes: " << ex.what() << '\n';

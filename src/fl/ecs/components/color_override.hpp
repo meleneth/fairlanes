@@ -1,17 +1,17 @@
 #pragma once
 
 #include <entt/entity/registry.hpp>
-#include <ftxui/component/component.hpp>
+#include "fl/presentation/rgb_color.hpp"
 
 #include "fl/ecs/components/visual_effects.hpp"
 
 namespace fl::ecs::components {
 
 struct ColorOverride {
-  ftxui::Color color;
+  fl::presentation::RgbColor color;
 };
 
-inline void safe_add_color(entt::registry& reg, entt::entity e, ftxui::Color c) {
+inline void safe_add_color(entt::registry& reg, entt::entity e, fl::presentation::RgbColor c) {
   if (!reg.valid(e)) return;
   reg.emplace_or_replace<DamageFlash>(e, DamageFlash{c, seerin::uWu{}});
 }

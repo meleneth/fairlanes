@@ -12,7 +12,7 @@
 #include "fl/primitives/random_hub.hpp"
 #include "fl/skills/grimoire.hpp"
 #include "fl/skills/skill_definition.hpp"
-#include "fl/widgets/fancy_log.hpp"
+#include "fl/presentation/combat_log.hpp"
 
 namespace fl::skills {
 namespace {

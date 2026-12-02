@@ -48,20 +48,15 @@ The codebase has moved past speculative event/bus scaffolding. If a type is not 
 
 ## Build And Test
 
-Use the existing debug build tree for normal local checks:
+Use the quiet wrappers with the existing desktop debug build tree.
 
 ```sh
-cmake --build build-linux-debug
-ctest --test-dir build-linux-debug --output-on-failure
+scripts/build
+scripts/build --test
 ```
 
-Fresh build:
-
-```sh
-cmake -S . -B build-linux-debug -DCMAKE_BUILD_TYPE=Debug
-cmake --build build-linux-debug
-ctest --test-dir build-linux-debug --output-on-failure
-```
+For a fresh desktop or FTXUI-free build, see the
+[engine build and embedding guide](docs/tour/engine.md).
 
 Fresh source builds generate game content with the repository's self-contained
 Ruby DSL. They require local Ruby or Docker/Podman; no Ruby gems or sibling
@@ -149,6 +144,7 @@ and forgotten-skill recovery are described in
 
 Keep UI widgets as projections. Gameplay authority belongs in systems, state machines, context-scoped logic, and data models.
 
-Use the narrowest context that fits. `GrandCentral` owns the world, but normal code should not reach for it.
+Use the narrowest context that fits. Only executable composition roots and the
+world owner implementation may name `GrandCentral`.
 
 Prefer concrete runtime events over aspirational stubs. If a new event exists, it should have a real producer, a real consumer, or a very clear near-term integration path.

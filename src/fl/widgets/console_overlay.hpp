@@ -1,4 +1,5 @@
 #pragma once
+#include "fl/presentation/combat_log.hpp"
 
 #include <cstddef>
 #include <functional>
@@ -18,7 +19,7 @@ class ConsoleOverlay : public ftxui::ComponentBase {
 public:
   using CommandHandler = std::function<void(std::string_view)>;
 
-  explicit ConsoleOverlay(FancyLog* console);
+  explicit ConsoleOverlay(fl::presentation::CombatLog* console);
 
   bool open() const;
   bool should_show() const;
@@ -34,7 +35,7 @@ public:
   void set_full_open();
 
   void tick();
-  void change_console(FancyLog* console);
+  void change_console(fl::presentation::CombatLog* console);
   void set_on_command(CommandHandler handler);
 
   bool OnEvent(ftxui::Event event) override;
@@ -49,7 +50,7 @@ private:
   int rows_ = 0;
   int target_rows_ = 0;
 
-  FancyLog* console_ = nullptr;
+  fl::presentation::CombatLog* console_ = nullptr;
 
   std::string line_;
   std::string history_draft_;

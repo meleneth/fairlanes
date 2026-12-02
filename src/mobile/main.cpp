@@ -3,10 +3,13 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cstdint>
+#include <entt/entity/registry.hpp>
 #include <exception>
 #include <optional>
 #include <string>
 
+#include "fl/context.hpp"
 #include "fl/ecs/components/stats.hpp"
 #include "fl/grand_central.hpp"
 
@@ -45,11 +48,12 @@ void combatant(SDL_Renderer* renderer, const entt::registry& registry,
   color(renderer, 112, 190, 117);
   rect(renderer, x + 5, y + 39, 154 * ratio, 6);
 }
-void draw(SDL_Renderer* renderer, const fl::GrandCentral& game, std::size_t selected) {
+void draw(SDL_Renderer* renderer, const fl::context::AccountCtx& account,
+          std::size_t selected, std::uint64_t elapsed_beats) {
   color(renderer, 17, 26, 34);
   SDL_RenderClear(renderer);
   label(renderer, 8, 12, "FAIRLANES / MOBILE");
-  const auto& parties = game.accounts().front().parties();
+  const auto& parties = account.account_data().parties();
   for (std::size_t i = 0; i < 5; ++i) {
     const float x = static_cast<float>(i) * tab_width;
     if (i == selected) color(renderer, 62, 104, 84);
@@ -70,25 +74,26 @@ void draw(SDL_Renderer* renderer, const fl::GrandCentral& game, std::size_t sele
   float y = 178;
   for (const auto& member : party.members()) {
     if (y > 510) break;
-    combatant(renderer, game.reg(), member.member_id(), 8, y, false);
+    combatant(renderer, account.reg(), member.member_id(), 8, y, false);
     y += 59;
   }
   if (party.has_encounter()) {
     y = 178;
     for (const auto entity : party.encounter_data().defenders().members()) {
       if (y > 510) break;
-      combatant(renderer, game.reg(), entity, 188, y, true);
+      combatant(renderer, account.reg(), entity, 188, y, true);
       y += 59;
     }
   }
   label(renderer, 8, 560, "Story autoplay / live simulation");
-  label(renderer, 8, 577, "World beat: " + std::to_string(game.world_clock().elapsed_beats()));
+  label(renderer, 8, 577, "World beat: " + std::to_string(elapsed_beats));
   label(renderer, 8, 598, "Tap party tabs to switch.");
   SDL_RenderPresent(renderer);
 }
 int run(SDL_Renderer* renderer) {
   fl::GrandCentral game{1, 1, 0, true, true, std::nullopt, true, true};
   game.innervate_event_system();
+  const auto account = game.account_context(0);
   using Clock = std::chrono::steady_clock;
   auto previous = Clock::now();
   double pending = 0;
@@ -124,7 +129,7 @@ int run(SDL_Renderer* renderer) {
         game.advance_beat();
         pending -= interval;
       }
-      draw(renderer, game, selected);
+      draw(renderer, account, selected, game.world_clock().elapsed_beats());
     }
     previous = now;
     SDL_Delay(paused ? 50 : 8);

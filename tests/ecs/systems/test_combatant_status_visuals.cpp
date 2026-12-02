@@ -14,7 +14,7 @@
 #include "fl/monsters/monster_kind.hpp"
 #include "fl/primitives/encounter_builder.hpp"
 #include "fl/primitives/entity_builder.hpp"
-#include "fl/widgets/effects/decal.hpp"
+#include "fl/presentation/decal_animation_kind.hpp"
 
 namespace {
 
@@ -51,7 +51,7 @@ bool has_visual(entt::registry& reg, entt::entity entity, CombatStatusKind kind,
 }
 
 bool has_decal(entt::registry& reg, entt::entity entity,
-               fl::widgets::effects::DecalAnimationKind kind) {
+               fl::presentation::DecalAnimationKind kind) {
   const auto visuals = fl::ecs::systems::combatant_status_visuals(reg, entity);
   return std::ranges::any_of(visuals, [&](const auto& visual) {
     return visual.decal.has_value() && visual.decal->animation_kind == kind;
@@ -134,15 +134,15 @@ TEST_CASE("Equipped Observe wires and unwires a whole-combatant underlay",
   const auto actor = h.defender();
   auto& reg = h.party_ctx.reg();
 
-  REQUIRE(has_decal(reg, actor, fl::widgets::effects::DecalAnimationKind::Observe));
+  REQUIRE(has_decal(reg, actor, fl::presentation::DecalAnimationKind::Observe));
 
   auto& member = reg.get<fl::ecs::components::PartyMember>(actor);
   REQUIRE(member.closet().unequip_skill(fl::skills::SkillId::Observe));
 
-  REQUIRE_FALSE(has_decal(reg, actor, fl::widgets::effects::DecalAnimationKind::Observe));
+  REQUIRE_FALSE(has_decal(reg, actor, fl::presentation::DecalAnimationKind::Observe));
 
   REQUIRE(member.closet().equip_skill(fl::skills::SkillId::Observe));
-  REQUIRE(has_decal(reg, actor, fl::widgets::effects::DecalAnimationKind::Observe));
+  REQUIRE(has_decal(reg, actor, fl::presentation::DecalAnimationKind::Observe));
 }
 
 TEST_CASE("Legacy targeted status visuals are discoverable without flattening",
@@ -161,7 +161,7 @@ TEST_CASE("Legacy targeted status visuals are discoverable without flattening",
            v.region == CombatantVisualRegion::StatusRows && v.preserves_existing_targeted_behavior;
   });
   REQUIRE(targeted_rows == 3);
-  REQUIRE_FALSE(has_decal(reg, actor, fl::widgets::effects::DecalAnimationKind::PoisonCloud));
+  REQUIRE_FALSE(has_decal(reg, actor, fl::presentation::DecalAnimationKind::PoisonCloud));
 }
 
 TEST_CASE("Starfire Drift custom underlay is bridged and preserved",
@@ -175,7 +175,7 @@ TEST_CASE("Starfire Drift custom underlay is bridged and preserved",
                           .monster(fl::monster::MonsterKind::StarfireAnomaly)
                           .build();
 
-  REQUIRE(has_decal(party_ctx.reg(), entity, fl::widgets::effects::DecalAnimationKind::Starfire));
+  REQUIRE(has_decal(party_ctx.reg(), entity, fl::presentation::DecalAnimationKind::Starfire));
   REQUIRE_FALSE(
-      has_decal(party_ctx.reg(), entity, fl::widgets::effects::DecalAnimationKind::Projectile));
+      has_decal(party_ctx.reg(), entity, fl::presentation::DecalAnimationKind::Projectile));
 }

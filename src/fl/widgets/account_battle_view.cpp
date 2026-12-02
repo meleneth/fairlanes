@@ -11,7 +11,6 @@
 #include "fl/ecs/components/is_account.hpp"
 #include "fl/ecs/components/is_party.hpp"
 #include "fl/ecs/components/party_member.hpp"
-#include "fl/ecs/components/selected_account.hpp"
 #include "fl/lospec500.hpp"
 #include "fl/primitives/account_data.hpp"
 #include "fl/primitives/team.hpp"
@@ -76,10 +75,10 @@ bool AccountBattleView::OnEvent(ftxui::Event event) {
   }
 
   if (focused_log_ == 0) {
-    return account.log().OnEvent(event);
+    return log_view(account.log()).OnEvent(event);
   }
 
-  return account.parties()[static_cast<std::size_t>(focused_log_ - 1)].log().OnEvent(event);
+  return log_view(account.parties()[static_cast<std::size_t>(focused_log_ - 1)].log()).OnEvent(event);
 }
 
 ftxui::Element AccountBattleView::Render() {
@@ -220,15 +219,15 @@ ftxui::Element AccountBattleView::Render() {
   };
   log_panes.reserve(log_pane_count);
 
-  is_account.account_data().log().set_focused(focused_log_ == 0);
-  log_panes.push_back(is_account.account_data().log().Render() | ftxui::frame |
+  log_view(is_account.account_data().log()).set_focused(focused_log_ == 0);
+  log_panes.push_back(log_view(is_account.account_data().log()).Render() | ftxui::frame |
                       ftxui::vscroll_indicator | ftxui::yflex |
                       ftxui::size(ftxui::WIDTH, ftxui::EQUAL, log_width(0)));
 
   for (std::size_t i = 0; i < parties.size(); ++i) {
     auto& party = parties[i];
-    party.log().set_focused(focused_log_ == static_cast<int>(i + 1));
-    log_panes.push_back(party.log().Render() | ftxui::frame | ftxui::vscroll_indicator |
+    log_view(party.log()).set_focused(focused_log_ == static_cast<int>(i + 1));
+    log_panes.push_back(log_view(party.log()).Render() | ftxui::frame | ftxui::vscroll_indicator |
                         ftxui::yflex | ftxui::size(ftxui::WIDTH, ftxui::EQUAL, log_width(i + 1)));
   }
 

@@ -15,8 +15,8 @@ struct PartyData;
 struct EncounterData;
 } // namespace fl::primitives
 
-namespace fl::widgets {
-class FancyLog;
+namespace fl::presentation {
+class CombatLog;
 }
 
 namespace fl::context {
@@ -24,7 +24,7 @@ struct EncounterCtx;
 
 struct EntityCtx {
 public:
-  EntityCtx(entt::registry& reg, fl::primitives::RandomHub& rng, fl::widgets::FancyLog& log,
+  EntityCtx(entt::registry& reg, fl::primitives::RandomHub& rng, fl::presentation::CombatLog& log,
             entt::entity self);
 
   EntityCtx(const EntityCtx&) = default;
@@ -38,7 +38,7 @@ public:
     // FL_ASSERT(rng_);
     return *rng_;
   }
-  fl::widgets::FancyLog& log() const {
+  fl::presentation::CombatLog& log() const {
     // FL_ASSERT(log_);
     return *log_;
   }
@@ -52,13 +52,13 @@ public:
 private:
   entt::registry* reg_{};
   fl::primitives::RandomHub* rng_{};
-  fl::widgets::FancyLog* log_{};
+  fl::presentation::CombatLog* log_{};
   entt::entity self_{entt::null};
 };
 
 struct BuildCtx {
 public:
-  BuildCtx(entt::registry& reg, fl::primitives::RandomHub& rng, fl::widgets::FancyLog& log)
+  BuildCtx(entt::registry& reg, fl::primitives::RandomHub& rng, fl::presentation::CombatLog& log)
       : reg_{&reg}, rng_{&rng}, log_{&log} {}
 
   BuildCtx() = delete;
@@ -71,7 +71,7 @@ public:
     return *rng_;
   }
 
-  fl::widgets::FancyLog& log() const {
+  fl::presentation::CombatLog& log() const {
     return *log_;
   }
 
@@ -80,7 +80,7 @@ public:
 private:
   entt::registry* reg_{};
   fl::primitives::RandomHub* rng_{};
-  fl::widgets::FancyLog* log_{};
+  fl::presentation::CombatLog* log_{};
 };
 
 struct PartyCtx {
@@ -107,7 +107,7 @@ public:
     // FL_ASSERT(party_data_);
     return *party_data_;
   }
-  fl::widgets::FancyLog& log() const {
+  fl::presentation::CombatLog& log() const {
     // FL_ASSERT(log_);
     return *log_;
   }
@@ -130,14 +130,14 @@ private:
   fl::primitives::RandomHub* rng_{};
   fl::primitives::AccountData* account_data_{};
   fl::primitives::PartyData* party_data_{};
-  fl::widgets::FancyLog* log_{};
+  fl::presentation::CombatLog* log_{};
   fl::events::PartyBus* bus_{};
 };
 
 // Owned by EncounterData; borrowed only while that encounter lives. Its log,
 // bus and field-effect owner are encounter scoped, not necessarily party scoped.
 struct EncounterCtx {
-  EncounterCtx(entt::registry& reg, fl::primitives::RandomHub& rng, fl::widgets::FancyLog& log,
+  EncounterCtx(entt::registry& reg, fl::primitives::RandomHub& rng, fl::presentation::CombatLog& log,
                fl::events::PartyBus& bus, entt::entity owner,
                fl::primitives::EncounterData& encounter)
       : reg_(&reg), rng_(&rng), log_(&log), bus_(&bus), owner_(owner), encounter_(&encounter) {}
@@ -147,7 +147,7 @@ struct EncounterCtx {
   fl::primitives::RandomHub& rng() const {
     return *rng_;
   }
-  fl::widgets::FancyLog& log() const {
+  fl::presentation::CombatLog& log() const {
     return *log_;
   }
   fl::events::PartyBus& bus() const {
@@ -169,7 +169,7 @@ struct EncounterCtx {
 private:
   entt::registry* reg_;
   fl::primitives::RandomHub* rng_;
-  fl::widgets::FancyLog* log_;
+  fl::presentation::CombatLog* log_;
   fl::events::PartyBus* bus_;
   entt::entity owner_;
   fl::primitives::EncounterData* encounter_;
@@ -189,7 +189,7 @@ public:
     // FL_ASSERT(account_);
     return *account_data_;
   }
-  fl::widgets::FancyLog& log() const;
+  fl::presentation::CombatLog& log() const;
 
   entt::entity self() const;
 
@@ -208,7 +208,7 @@ private:
 
 struct AttackCtx {
 public:
-  AttackCtx(entt::registry& reg, fl::primitives::RandomHub& rng, fl::widgets::FancyLog& log,
+  AttackCtx(entt::registry& reg, fl::primitives::RandomHub& rng, fl::presentation::CombatLog& log,
             entt::entity attacker, entt::entity defender);
 
   entt::registry& reg() const {
@@ -221,7 +221,7 @@ public:
     return *rng_;
   }
 
-  fl::widgets::FancyLog& log() const {
+  fl::presentation::CombatLog& log() const {
     // FL_ASSERT(log_);
     return *log_;
   }
@@ -258,7 +258,7 @@ public:
 private:
   entt::registry* reg_{};
   fl::primitives::RandomHub* rng_{};
-  fl::widgets::FancyLog* log_{};
+  fl::presentation::CombatLog* log_{};
   entt::entity attacker_{entt::null};
   entt::entity defender_{entt::null};
   fl::primitives::Damage damage_;
@@ -268,7 +268,7 @@ private:
 template <typename C>
 concept WorldCoreCtx = requires(C c) {
   { c.reg() } -> std::same_as<entt::registry&>;
-  { c.log() } -> std::same_as<fl::widgets::FancyLog&>;
+  { c.log() } -> std::same_as<fl::presentation::CombatLog&>;
   { c.rng() } -> std::same_as<fl::primitives::RandomHub&>;
 };
 

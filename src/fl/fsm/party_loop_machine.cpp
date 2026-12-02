@@ -3,7 +3,7 @@
 #include "fl/events/party_bus.hpp"
 #include "fl/fsm/party_loop.hpp"
 #include "fl/primitives/party_data.hpp"
-#include "fl/widgets/fancy_log.hpp"
+#include "fl/presentation/combat_log.hpp"
 #include "sr/atb_events.hpp"
 #include <boost/sml.hpp>
 

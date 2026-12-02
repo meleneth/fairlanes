@@ -43,11 +43,11 @@ struct PoisonCloud::Impl {
 
   int width = 0;
   int height = 0;
-  DecalConfig config;
+  fl::presentation::DecalConfig config;
   std::vector<Blob> blobs;
 };
 
-PoisonCloud::PoisonCloud(int width, int height, DecalConfig config) {
+PoisonCloud::PoisonCloud(int width, int height, fl::presentation::DecalConfig config) {
   auto impl = std::make_shared<Impl>();
   impl->width = width;
   impl->height = height;
@@ -139,8 +139,8 @@ std::string_view PoisonCloud::name() const {
   return "PoisonCloud";
 }
 
-DecalAnimationKind PoisonCloud::kind() const {
-  return DecalAnimationKind::PoisonCloud;
+fl::presentation::DecalAnimationKind PoisonCloud::kind() const {
+  return fl::presentation::DecalAnimationKind::PoisonCloud;
 }
 
 } // namespace fl::widgets::effects

@@ -10,7 +10,6 @@
 #include "fl/primitives/component_builder.hpp"
 #include "fl/primitives/entity_builder.hpp"
 #include "fl/primitives/random_hub.hpp"
-#include "fl/widgets/fancy_log.hpp"
 
 using json = nlohmann::json;
 

@@ -8,27 +8,27 @@
 #include <vector>
 
 #include <entt/entity/registry.hpp>
-#include <ftxui/screen/color.hpp>
+#include "fl/presentation/rgb_color.hpp"
 
-#include "fl/widgets/effects/decal.hpp"
+#include "fl/presentation/decal_metadata.hpp"
 #include "sr/uWu.hpp"
 
 namespace fl::ecs::components {
 
 struct ResolvedColorOverride {
-  ftxui::Color color;
+  fl::presentation::RgbColor color;
 };
 
 struct ResolvedHPBarColorOverride {
-  ftxui::Color color;
+  fl::presentation::RgbColor color;
 };
 
 struct ResolvedBackgroundColorOverride {
-  ftxui::Color color;
+  fl::presentation::RgbColor color;
 };
 
 struct DamageFlash {
-  ftxui::Color color;
+  fl::presentation::RgbColor color;
   seerin::uWu expires_at{};
 };
 
@@ -38,18 +38,18 @@ struct DecalEffect {
   seerin::uWu expires_at{};
   Clock::time_point started_at = Clock::now();
   std::chrono::milliseconds duration{1000};
-  fl::widgets::effects::DecalAnimationKind animation_kind{
-      fl::widgets::effects::DecalAnimationKind::FlameWave};
-  fl::widgets::effects::DecalConfig config{};
+  fl::presentation::DecalAnimationKind animation_kind{
+      fl::presentation::DecalAnimationKind::FlameWave};
+  fl::presentation::DecalConfig config{};
   int extra_height = 0;
 
   DecalEffect() = default;
 
   DecalEffect(seerin::uWu expires, Clock::time_point started,
               std::chrono::milliseconds effect_duration,
-              fl::widgets::effects::DecalAnimationKind kind =
-                  fl::widgets::effects::DecalAnimationKind::FlameWave,
-              fl::widgets::effects::DecalConfig effect_config = {}, int overscan_lines = 0)
+              fl::presentation::DecalAnimationKind kind =
+                  fl::presentation::DecalAnimationKind::FlameWave,
+              fl::presentation::DecalConfig effect_config = {}, int overscan_lines = 0)
       : expires_at(expires), started_at(started), duration(effect_duration), animation_kind(kind),
         config(std::move(effect_config)), extra_height(overscan_lines) {}
 
@@ -107,22 +107,22 @@ inline void add_combatant_decal(entt::registry& reg, entt::entity entity, DecalE
 }
 
 struct ActiveGlow {
-  ftxui::Color color;
+  fl::presentation::RgbColor color;
   seerin::uWu expires_at{};
 };
 
 struct StatusTint {
-  std::optional<ftxui::Color> body_color;
-  std::optional<ftxui::Color> hp_bar_color;
-  std::optional<ftxui::Color> background_color;
+  std::optional<fl::presentation::RgbColor> body_color;
+  std::optional<fl::presentation::RgbColor> hp_bar_color;
+  std::optional<fl::presentation::RgbColor> background_color;
 };
 
 struct BaseVisual {
-  std::optional<ftxui::Color> body_color;
+  std::optional<fl::presentation::RgbColor> body_color;
 };
 
 struct DeadVisual {
-  ftxui::Color color;
+  fl::presentation::RgbColor color;
 };
 
 } // namespace fl::ecs::components

@@ -19,7 +19,7 @@
 #include "fl/events/party_bus.hpp"
 #include "fl/generated/floor_content.hpp"
 #include "fl/grand_central.hpp"
-#include "fl/lospec500.hpp"
+#include "fl/presentation/palette.hpp"
 #include "fl/monsters/monster_registry.hpp"
 #include "fl/primitives/encounter_builder.hpp"
 #include "fl/primitives/entity_builder.hpp"
@@ -442,10 +442,10 @@ TEST_CASE("SkillSequencer thump-like flash uses two red pulses then yellow",
   const entt::entity target = encounter.defenders().members().front();
   auto& reg = party_ctx.reg();
 
-  const auto red = fl::lospec500::color_at(4);
-  const auto yellow = fl::lospec500::color_at(14);
-  const auto scheduled_red = ftxui::Color::Interpolate(0.0F, red, red);
-  const auto scheduled_yellow = ftxui::Color::Interpolate(0.0F, yellow, yellow);
+  const auto red = fl::presentation::color_at(4);
+  const auto yellow = fl::presentation::color_at(14);
+  const auto scheduled_red = fl::presentation::RgbColor::interpolate(0.0F, red, red);
+  const auto scheduled_yellow = fl::presentation::RgbColor::interpolate(0.0F, yellow, yellow);
 
   REQUIRE_FALSE(reg.any_of<fl::ecs::components::ResolvedColorOverride>(attacker));
 
@@ -463,21 +463,21 @@ TEST_CASE("SkillSequencer thump-like flash uses two red pulses then yellow",
   };
 
   advance_to(10);
-  REQUIRE(reg.get<fl::ecs::components::ResolvedColorOverride>(attacker).color.Print(false) ==
-          scheduled_red.Print(false));
+  REQUIRE(reg.get<fl::ecs::components::ResolvedColorOverride>(attacker).color ==
+          scheduled_red);
 
   advance_to(14);
   REQUIRE_FALSE(reg.any_of<fl::ecs::components::DamageFlash>(attacker));
   REQUIRE_FALSE(reg.any_of<fl::ecs::components::ResolvedColorOverride>(attacker));
 
   advance_to(18);
-  REQUIRE(reg.get<fl::ecs::components::ResolvedColorOverride>(attacker).color.Print(false) ==
-          scheduled_red.Print(false));
+  REQUIRE(reg.get<fl::ecs::components::ResolvedColorOverride>(attacker).color ==
+          scheduled_red);
 
   advance_to(22);
   REQUIRE_FALSE(reg.any_of<fl::ecs::components::DamageFlash>(attacker));
-  REQUIRE(reg.get<fl::ecs::components::ResolvedColorOverride>(target).color.Print(false) ==
-          scheduled_yellow.Print(false));
+  REQUIRE(reg.get<fl::ecs::components::ResolvedColorOverride>(target).color ==
+          scheduled_yellow);
 
   advance_to(30);
   REQUIRE_FALSE(reg.any_of<fl::ecs::components::DamageFlash>(target));
@@ -818,7 +818,7 @@ TEST_CASE("Observe active effect renders as underlay without cast decal",
       fl::ecs::systems::CombatantVisualRegion::WholeCombatant);
   REQUIRE(std::ranges::any_of(underlays, [](const auto& visual) {
     return visual.decal.has_value() &&
-           visual.decal->animation_kind == fl::widgets::effects::DecalAnimationKind::Observe;
+           visual.decal->animation_kind == fl::presentation::DecalAnimationKind::Observe;
   }));
   REQUIRE_FALSE(reg.any_of<fl::ecs::components::CombatantDecals>(observer));
 

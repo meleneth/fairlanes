@@ -11,19 +11,19 @@
 namespace {
 
 std::size_t effect_count() {
-  return fl::widgets::effects::available_decal_animation_kinds().size();
+  return fl::presentation::available_decal_animation_kinds().size();
 }
 
 std::string_view effect_name(std::size_t index) {
-  const auto& effects = fl::widgets::effects::available_decal_animation_kinds();
-  return fl::widgets::effects::name(effects[index % effects.size()]);
+  const auto& effects = fl::presentation::available_decal_animation_kinds();
+  return fl::presentation::name(effects[index % effects.size()]);
 }
 
 } // namespace
 
 TEST_CASE("Effect gallery effect list is populated from decal catalog",
           "[widgets][effect-gallery]") {
-  REQUIRE_FALSE(fl::widgets::effects::available_decal_animation_kinds().empty());
+  REQUIRE_FALSE(fl::presentation::available_decal_animation_kinds().empty());
 }
 
 TEST_CASE("Effect gallery navigation wraps in both directions", "[widgets][effect-gallery]") {

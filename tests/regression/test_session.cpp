@@ -10,31 +10,33 @@
 #include "fl/grand_central.hpp"
 #include "fl/primitives/world_clock.hpp"
 #include "fl/regression/session.hpp"
-#include "fl/widgets/party_battle_screen.hpp"
+#include "regression_recording.hpp"
 
-namespace {
-
-nlohmann::json completed_recording(int overdrive, bool render_view = false) {
-  fl::regression::Session session{{"woodland_mouse_duel", 42, 1200}};
-  session.game().world_clock().set_beat_rate_multiplier(overdrive);
-  fl::widgets::PartyBattleScreen view{session.game().account_context(0), 0};
+nlohmann::json completed_recording(int overdrive,
+                                   const std::function<std::function<void()>(fl::context::AccountCtx)>& make_renderer) {
+  fl::regression::Options session_options{"woodland_mouse_duel", 42, 1200};
+  fl::GrandCentral session_world{1, 1, fl::regression::party_size_for(session_options.fixture), false, false, session_options.seed, false, false, session_options.tower_balance};
+  fl::regression::Session session{session_options, {session_world.account_context(0), session_world.world_clock(), [&session_world] { session_world.advance_beat(); }, [&session_world] { session_world.innervate_event_system(false); }}};
+  session_world.world_clock().set_beat_rate_multiplier(overdrive);
+  auto render_view = make_renderer ? make_renderer(session_world.account_context(0))
+                                   : std::function<void()>{};
   while (!session.finished()) {
     session.advance_beat();
     if (session.beats() == 80) {
-      session.game().world_clock().set_beat_rate_multiplier(8);
+      session_world.world_clock().set_beat_rate_multiplier(8);
     }
     if (render_view && session.beats() % 12 == 0) {
-      (void)view.Render();
+      render_view();
     }
   }
   REQUIRE(session.outcome() == "hero_victory");
   return session.recording();
 }
 
-} // namespace
-
 TEST_CASE("Seeded regression fights repeat their ordered events", "[regression][determinism]") {
-  fl::regression::Session compact{{"woodland_mouse_duel", 42, 1200}};
+  fl::regression::Options compact_options{"woodland_mouse_duel", 42, 1200};
+  fl::GrandCentral compact_world{1, 1, fl::regression::party_size_for(compact_options.fixture), false, false, compact_options.seed, false, false, compact_options.tower_balance};
+  fl::regression::Session compact{compact_options, {compact_world.account_context(0), compact_world.world_clock(), [&compact_world] { compact_world.advance_beat(); }, [&compact_world] { compact_world.innervate_event_system(false); }}};
   while (!compact.finished()) compact.advance_beat();
   REQUIRE(compact.summary().at("schema") == "fairlanes-regression-run-summary");
   REQUIRE(compact.summary().at("version") == 2);
@@ -70,7 +72,9 @@ TEST_CASE("Paired resource and consumable fixtures expose causal telemetry",
           "[regression][resources][consumables]") {
   auto run = [](std::string fixture, std::string variant, std::uint64_t seed,
                 std::uint64_t cap) {
-    fl::regression::Session session{{std::move(fixture), seed, cap, 0, std::move(variant)}};
+    fl::regression::Options session_options{std::move(fixture), seed, cap, 0, std::move(variant)};
+  fl::GrandCentral session_world{1, 1, fl::regression::party_size_for(session_options.fixture), false, false, session_options.seed, false, false, session_options.tower_balance};
+  fl::regression::Session session{session_options, {session_world.account_context(0), session_world.world_clock(), [&session_world] { session_world.advance_beat(); }, [&session_world] { session_world.innervate_event_system(false); }}};
     while (!session.finished()) session.advance_beat();
     return session.recording().at("result");
   };
@@ -99,14 +103,11 @@ TEST_CASE("Paired resource and consumable fixtures expose causal telemetry",
   REQUIRE(flask.at("telemetry").at("consumable_inventory").empty());
 }
 
-TEST_CASE("Rendering the combat view does not consume gameplay randomness",
-          "[regression][presentation]") {
-  REQUIRE(completed_recording(1).at("events") == completed_recording(1, true).at("events"));
-}
-
 TEST_CASE("Beat cap is recorded separately from a loss and divergence is located",
           "[regression][recording]") {
-  fl::regression::Session capped{{"woodland_mouse_duel", 42, 1}};
+  fl::regression::Options capped_options{"woodland_mouse_duel", 42, 1};
+  fl::GrandCentral capped_world{1, 1, fl::regression::party_size_for(capped_options.fixture), false, false, capped_options.seed, false, false, capped_options.tower_balance};
+  fl::regression::Session capped{capped_options, {capped_world.account_context(0), capped_world.world_clock(), [&capped_world] { capped_world.advance_beat(); }, [&capped_world] { capped_world.innervate_event_system(false); }}};
   capped.advance_beat();
   REQUIRE(capped.finished());
   REQUIRE(capped.outcome() == "beat_cap");
@@ -134,8 +135,12 @@ TEST_CASE("Ruby floor ten consolidates early physical combat for the opening par
   fl::regression::Options offense{"origin_woodland_floor10", 3, 2400, 0, "offensive"};
   auto defense = offense;
   defense.variant = "defensive";
-  fl::regression::Session first{offense};
-  fl::regression::Session second{defense};
+  fl::regression::Options first_options{offense};
+  fl::GrandCentral first_world{1, 1, fl::regression::party_size_for(first_options.fixture), false, false, first_options.seed, false, false, first_options.tower_balance};
+  fl::regression::Session first{first_options, {first_world.account_context(0), first_world.world_clock(), [&first_world] { first_world.advance_beat(); }, [&first_world] { first_world.innervate_event_system(false); }}};
+  fl::regression::Options second_options{defense};
+  fl::GrandCentral second_world{1, 1, fl::regression::party_size_for(second_options.fixture), false, false, second_options.seed, false, false, second_options.tower_balance};
+  fl::regression::Session second{second_options, {second_world.account_context(0), second_world.world_clock(), [&second_world] { second_world.advance_beat(); }, [&second_world] { second_world.innervate_event_system(false); }}};
   const auto& base = first.recording().at("initial_state");
   const auto& defensive = second.recording().at("initial_state");
   REQUIRE(base.size() == 5);
@@ -152,7 +157,9 @@ TEST_CASE("Ruby floor ten consolidates early physical combat for the opening par
   REQUIRE(second.outcome() == "enemy_victory");
   REQUIRE(first.recording().at("result").at("beats") < second.recording().at("result").at("beats"));
   REQUIRE(second.recording().at("result").at("brace_consumptions") > 0);
-  fl::regression::Session repeated{defense};
+  fl::regression::Options repeated_options{defense};
+  fl::GrandCentral repeated_world{1, 1, fl::regression::party_size_for(repeated_options.fixture), false, false, repeated_options.seed, false, false, repeated_options.tower_balance};
+  fl::regression::Session repeated{repeated_options, {repeated_world.account_context(0), repeated_world.world_clock(), [&repeated_world] { repeated_world.advance_beat(); }, [&repeated_world] { repeated_world.innervate_event_system(false); }}};
   while (!repeated.finished()) repeated.advance_beat();
   REQUIRE(repeated.recording().at("events") == second.recording().at("events"));
 }
@@ -162,8 +169,12 @@ TEST_CASE("Brace learning persists into the next authored encounter and is selec
   fl::regression::Options learned{"origin_woodland_brace_progression", 1, 3200, 0, "learn_brace"};
   auto control = learned;
   control.variant = "no_brace";
-  fl::regression::Session progression{learned};
-  fl::regression::Session without_brace{control};
+  fl::regression::Options progression_options{learned};
+  fl::GrandCentral progression_world{1, 1, fl::regression::party_size_for(progression_options.fixture), false, false, progression_options.seed, false, false, progression_options.tower_balance};
+  fl::regression::Session progression{progression_options, {progression_world.account_context(0), progression_world.world_clock(), [&progression_world] { progression_world.advance_beat(); }, [&progression_world] { progression_world.innervate_event_system(false); }}};
+  fl::regression::Options without_brace_options{control};
+  fl::GrandCentral without_brace_world{1, 1, fl::regression::party_size_for(without_brace_options.fixture), false, false, without_brace_options.seed, false, false, without_brace_options.tower_balance};
+  fl::regression::Session without_brace{without_brace_options, {without_brace_world.account_context(0), without_brace_world.world_clock(), [&without_brace_world] { without_brace_world.advance_beat(); }, [&without_brace_world] { without_brace_world.innervate_event_system(false); }}};
   while (!progression.finished()) progression.advance_beat();
   while (!without_brace.finished()) without_brace.advance_beat();
 
@@ -197,7 +208,9 @@ TEST_CASE("Brace learning persists into the next authored encounter and is selec
   REQUIRE(progression.summary().at("encounters").at(1).at("brace_mitigated_damage") > 0);
   REQUIRE(progression.summary().at("party_state_before_encounters").size() == 2);
 
-  fl::regression::Session repeated{learned};
+  fl::regression::Options repeated_options{learned};
+  fl::GrandCentral repeated_world{1, 1, fl::regression::party_size_for(repeated_options.fixture), false, false, repeated_options.seed, false, false, repeated_options.tower_balance};
+  fl::regression::Session repeated{repeated_options, {repeated_world.account_context(0), repeated_world.world_clock(), [&repeated_world] { repeated_world.advance_beat(); }, [&repeated_world] { repeated_world.innervate_event_system(false); }}};
   while (!repeated.finished()) repeated.advance_beat();
   REQUIRE(repeated.recording().at("events") == recording.at("events"));
   REQUIRE(repeated.recording().at("encounter_results") == recording.at("encounter_results"));
@@ -205,7 +218,9 @@ TEST_CASE("Brace learning persists into the next authored encounter and is selec
 
 TEST_CASE("Floor fifty records Honey Badger Dire Bleed without changing its danger",
           "[regression][generated][dire-bleed]") {
-  fl::regression::Session baseline{{"origin_woodland_honey_badger", 1, 4000, 0, "offensive"}};
+  fl::regression::Options baseline_options{"origin_woodland_honey_badger", 1, 4000, 0, "offensive"};
+  fl::GrandCentral baseline_world{1, 1, fl::regression::party_size_for(baseline_options.fixture), false, false, baseline_options.seed, false, false, baseline_options.tower_balance};
+  fl::regression::Session baseline{baseline_options, {baseline_world.account_context(0), baseline_world.world_clock(), [&baseline_world] { baseline_world.advance_beat(); }, [&baseline_world] { baseline_world.innervate_event_system(false); }}};
   while (!baseline.finished()) baseline.advance_beat();
   const auto& initial = baseline.recording().at("initial_state");
   const auto& result = baseline.recording().at("result");
@@ -228,8 +243,12 @@ TEST_CASE("Stag lesson requires equipped Observe and retains learned Brace",
   fl::regression::Options observed{"origin_woodland_stag_lesson", 1, 1200, 0, "observe_equipped"};
   auto control = observed;
   control.variant = "observe_unequipped";
-  fl::regression::Session lesson{observed};
-  fl::regression::Session without_observe{control};
+  fl::regression::Options lesson_options{observed};
+  fl::GrandCentral lesson_world{1, 1, fl::regression::party_size_for(lesson_options.fixture), false, false, lesson_options.seed, false, false, lesson_options.tower_balance};
+  fl::regression::Session lesson{lesson_options, {lesson_world.account_context(0), lesson_world.world_clock(), [&lesson_world] { lesson_world.advance_beat(); }, [&lesson_world] { lesson_world.innervate_event_system(false); }}};
+  fl::regression::Options without_observe_options{control};
+  fl::GrandCentral without_observe_world{1, 1, fl::regression::party_size_for(without_observe_options.fixture), false, false, without_observe_options.seed, false, false, without_observe_options.tower_balance};
+  fl::regression::Session without_observe{without_observe_options, {without_observe_world.account_context(0), without_observe_world.world_clock(), [&without_observe_world] { without_observe_world.advance_beat(); }, [&without_observe_world] { without_observe_world.innervate_event_system(false); }}};
   while (!lesson.finished()) lesson.advance_beat();
   while (!without_observe.finished()) without_observe.advance_beat();
 
@@ -242,8 +261,8 @@ TEST_CASE("Stag lesson requires equipped Observe and retains learned Brace",
   REQUIRE(stag_braces(lesson.recording()) == 1);
   REQUIRE(stag_braces(without_observe.recording()) == 1);
 
-  const auto& learned_party = lesson.game().accounts().front().parties().front();
-  const auto& control_party = without_observe.game().accounts().front().parties().front();
+  const auto& learned_party = lesson_world.accounts().front().parties().front();
+  const auto& control_party = without_observe_world.accounts().front().parties().front();
   REQUIRE(learned_party.members().front().grimoire().knows(fl::skills::SkillId::Brace));
   REQUIRE_FALSE(control_party.members().front().grimoire().knows(fl::skills::SkillId::Brace));
   REQUIRE(std::ranges::any_of(lesson.recording().at("events"), [](const auto& event) {
@@ -257,8 +276,12 @@ TEST_CASE("Brace practice records application, spending, and ordinary follow-up"
   fl::regression::Options braced{"origin_woodland_brace_practice", 1, 1600, 0, "braced"};
   auto unbraced_options = braced;
   unbraced_options.variant = "unbraced";
-  fl::regression::Session with_brace{braced};
-  fl::regression::Session without_brace{unbraced_options};
+  fl::regression::Options with_brace_options{braced};
+  fl::GrandCentral with_brace_world{1, 1, fl::regression::party_size_for(with_brace_options.fixture), false, false, with_brace_options.seed, false, false, with_brace_options.tower_balance};
+  fl::regression::Session with_brace{with_brace_options, {with_brace_world.account_context(0), with_brace_world.world_clock(), [&with_brace_world] { with_brace_world.advance_beat(); }, [&with_brace_world] { with_brace_world.innervate_event_system(false); }}};
+  fl::regression::Options without_brace_options{unbraced_options};
+  fl::GrandCentral without_brace_world{1, 1, fl::regression::party_size_for(without_brace_options.fixture), false, false, without_brace_options.seed, false, false, without_brace_options.tower_balance};
+  fl::regression::Session without_brace{without_brace_options, {without_brace_world.account_context(0), without_brace_world.world_clock(), [&without_brace_world] { without_brace_world.advance_beat(); }, [&without_brace_world] { without_brace_world.innervate_event_system(false); }}};
   while (!with_brace.finished()) with_brace.advance_beat();
   while (!without_brace.finished()) without_brace.advance_beat();
 
@@ -288,7 +311,9 @@ TEST_CASE("Brace practice records application, spending, and ordinary follow-up"
 
 TEST_CASE("Plains Cover recording preserves aim and resolves both hit targets",
           "[regression][generated][cover]") {
-  fl::regression::Session session{{"origin_plains_cover_lesson", 1, 1600, 0, "cover"}};
+  fl::regression::Options session_options{"origin_plains_cover_lesson", 1, 1600, 0, "cover"};
+  fl::GrandCentral session_world{1, 1, fl::regression::party_size_for(session_options.fixture), false, false, session_options.seed, false, false, session_options.tower_balance};
+  fl::regression::Session session{session_options, {session_world.account_context(0), session_world.world_clock(), [&session_world] { session_world.advance_beat(); }, [&session_world] { session_world.innervate_event_system(false); }}};
   while (!session.finished()) session.advance_beat();
   const auto& events = session.recording().at("events");
   const auto charge = std::ranges::find_if(events, [](const auto& event) {

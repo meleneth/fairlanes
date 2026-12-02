@@ -12,7 +12,7 @@
 
 namespace fl::widgets {
 
-ConsoleOverlay::ConsoleOverlay(FancyLog* console) : console_(console) {
+ConsoleOverlay::ConsoleOverlay(fl::presentation::CombatLog* console) : console_(console) {
   input_ = ftxui::Input(&line_);
   Add(input_);
 }
@@ -55,7 +55,7 @@ void ConsoleOverlay::tick() {
   rows_ += rows_ < target_rows_ ? 1 : -1;
 }
 
-void ConsoleOverlay::change_console(FancyLog* console) {
+void ConsoleOverlay::change_console(fl::presentation::CombatLog* console) {
   console_ = console;
 }
 
@@ -136,7 +136,7 @@ ftxui::Element ConsoleOverlay::Render() {
                    }) |
                    bg;
 
-  Element log_el = console_ ? console_->Render() : text("");
+  Element log_el = console_ ? FancyLog{*console_}.Render() : text("");
   log_el = log_el | vscroll_indicator | yframe | yflex_grow | bg;
 
   auto content = vbox({

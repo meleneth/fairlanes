@@ -9,11 +9,11 @@ namespace fl::widgets::effects {
 
 class VoidRipple final : public DecalAnimation {
 public:
-  VoidRipple(int width, int height, DecalConfig config = {});
+  VoidRipple(int width, int height, fl::presentation::DecalConfig config = {});
   [[nodiscard]] Frame render(float progress) const override;
   [[nodiscard]] float duration_seconds() const override;
   [[nodiscard]] std::string_view name() const override;
-  [[nodiscard]] DecalAnimationKind kind() const override;
+  [[nodiscard]] fl::presentation::DecalAnimationKind kind() const override;
 
 private:
   struct Impl;

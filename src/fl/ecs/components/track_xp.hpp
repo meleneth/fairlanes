@@ -4,8 +4,8 @@
 
 #include "fl/context.hpp"
 
-namespace fl::widgets {
-class FancyLog;
+namespace fl::presentation {
+class CombatLog;
 }
 namespace fl::ecs::components {
 
