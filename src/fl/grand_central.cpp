@@ -161,10 +161,15 @@ fl::context::AccountCtx GrandCentral::account_context(fl::primitives::AccountDat
 }
 
 void GrandCentral::advance_beat() {
+  advance_beat({});
+}
+
+bool GrandCentral::advance_beat(const std::function<bool()>& after_beat) {
   std::scoped_lock lock(frame_mutex_);
   world_clock_.advance_beat();
   fl::ecs::systems::ConsumableSystem::expire_timed_buffs(reg_, world_clock_.elapsed_beats());
   gc_beat_bus_.emit(seerin::Beat{});
+  return !after_beat || after_beat();
 }
 
 void GrandCentral::bootstrap_logs() {

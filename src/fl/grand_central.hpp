@@ -110,6 +110,8 @@ public:
 
   void innervate_event_system(bool enable_visitors = true);
   void advance_beat();
+  // Observe the completed beat under the same frame lock.
+  bool advance_beat(const std::function<bool()>& after_beat);
   void resolve_visuals_for_render();
 
 private:

@@ -17,7 +17,7 @@
 
 namespace fl {
 void DesktopSession::main_loop(GrandCentralRunOptions opts) {
-  ZoneScopedN("GrandCentral::main_loop");
+  ZoneScopedN("DesktopSession::main_loop");
   game_.world_clock().set_beat_rate_multiplier(opts.overdrive);
 
   std::uint64_t elapsed_beats = 0;
@@ -151,10 +151,9 @@ void DesktopSession::main_loop(GrandCentralRunOptions opts) {
 
       {
         ZoneScopedN("BeatDispatch");
-        game_.advance_beat();
+        const bool continue_beats = game_.advance_beat(opts.after_beat);
         ++elapsed_beats;
-        std::scoped_lock lock(game_.frame_mutex());
-        if (opts.after_beat && !opts.after_beat()) {
+        if (!continue_beats) {
           beats_enabled.store(false, std::memory_order_relaxed);
         }
       }
