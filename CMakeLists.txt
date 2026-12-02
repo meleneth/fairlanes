@@ -862,9 +862,6 @@ target_link_libraries(sr
     pcg-cpp
     EnTT::EnTT
     Boost::sml::system
-    ftxui::screen
-    ftxui::dom
-    ftxui::component
     ExprTk::exprtk
     spdlog::spdlog
     eventpp::eventpp
