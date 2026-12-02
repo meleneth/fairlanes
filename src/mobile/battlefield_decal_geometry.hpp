@@ -34,7 +34,7 @@ void sample_battlefield_decal(const BattlefieldDecal& decal,EffectPoint anchor,E
   const auto style=effect_style(decal.kind);
   const float p=std::clamp(decal.progress,0.0F,1.0F);
   if(p>=1.0F) return;
-  const float fade=1.0F-p;
+  const float fade=decal.looping ? 1.0F : 1.0F-p;
   const auto c=decal.color;
   const EffectPoint tint{c.red/255.0F,c.green/255.0F,c.blue/255.0F};
   using K=fl::presentation::DecalAnimationKind;
@@ -152,7 +152,7 @@ void sample_battlefield_decal(const BattlefieldDecal& decal,EffectPoint anchor,E
     return;
   }
   case K::Observe: {
-    const float open=std::min(1.0F,p/0.24F)*fade;
+    const float open=decal.looping ? 0.8F+0.2F*std::sin(2*pi*p) : std::min(1.0F,p/0.24F)*fade;
     for(int i=0;i<32;++i) {
       const float a=2*pi*static_cast<float>(i)/32.0F;
       particle(0.98F*std::cos(a),2.1F+0.48F*open*std::sin(a),0.15F,

@@ -43,7 +43,7 @@ class BattlefieldScene {
   std::string error_;
   struct FloatingNumber { Point position; int amount; Color color; };
   std::vector<FloatingNumber> floating_numbers_;
-  struct FloatingLabel { Point position; Color color; };
+  struct FloatingLabel { Point position; Color color; std::string text; };
   std::vector<FloatingLabel> level_labels_;
   std::optional<BattlefieldRoster> roster_;
   std::optional<std::size_t> gallery_index_;
@@ -239,7 +239,7 @@ class BattlefieldScene {
           const float progress=*visual.level_up;
           const float descent=1.0F-std::min(1.0F,progress*4.0F);
           level_labels_.push_back({{anchor[0],anchor[1]+2.65F+descent*descent*0.85F,anchor[2]},
-            {255,224,82}});
+            {255,224,82},"LEVEL UP!"});
           for(int i=0;i<16;++i) {
             const float p=static_cast<float>(i)/16.0F;
             const float a=p*6.2831853F+progress*14.0F;
@@ -252,6 +252,13 @@ class BattlefieldScene {
           }
         }
         if(member.alive) {
+          std::size_t status_index=0;
+          for(const auto& status:visual.statuses) {
+            const auto c=status.color;
+            level_labels_.push_back({{anchor[0],anchor[1]+2.45F+
+              0.32F*static_cast<float>(status_index++),anchor[2]},
+              {c.red,c.green,c.blue},status.text});
+          }
           const float time=static_cast<float>(roster.beat)*0.19F;
           for(int i=0;i<8;++i) {
             const float p=static_cast<float>(i)/8.0F;
@@ -264,12 +271,12 @@ class BattlefieldScene {
             if(visual.bleeding)
               oval({x,anchor[1]+0.2F+(1.0F-cycle)*1.45F,z},{0.055F,0.13F,0.055F},{0.94F,0.035F,0.09F},Material::Metal);
             if(visual.frozen) {
-              const float ice_height=0.30F+0.35F*p;
-              const Point base{x,anchor[1]+0.08F,z};
-              const Point tip{x,base[1]+ice_height,z};
+              const float ice_height=0.95F+0.95F*p;
+              const Point base{anchor[0]+1.25F*(x-anchor[0]),anchor[1]+0.08F,anchor[2]+1.25F*(z-anchor[2])};
+              const Point tip{base[0],base[1]+ice_height,base[2]};
               constexpr Point ice{0.48F,0.85F,1.0F};
-              const Point l{x-0.12F,base[1],z}, rr{x+0.12F,base[1],z};
-              const Point n{x,base[1],z-0.12F}, f{x,base[1],z+0.12F};
+              const Point l{base[0]-0.22F,base[1],base[2]}, rr{base[0]+0.22F,base[1],base[2]};
+              const Point n{base[0],base[1],base[2]-0.22F}, f{base[0],base[1],base[2]+0.22F};
               triangle(l,n,tip,ice,Material::Metal,{0,0},{1,0},{0.5F,1});
               triangle(n,rr,tip,ice,Material::Metal,{0,0},{1,0},{0.5F,1});
               triangle(rr,f,tip,ice,Material::Metal,{0,0},{1,0},{0.5F,1});
@@ -310,6 +317,10 @@ class BattlefieldScene {
               if(const auto rgb=appearance.color(*gear_slot))
                 part.tint={rgb->red/255.0F,rgb->green/255.0F,rgb->blue/255.0F};
             }
+          }
+          if(visual.frozen) {
+            constexpr Point frost{0.38F,0.78F,1.0F};
+            for(std::size_t i=0;i<3;++i) part.tint[i]=0.38F*part.tint[i]+0.62F*frost[i];
           }
           if(visual.tint) {
             const auto tint=*visual.tint;
@@ -552,7 +563,7 @@ public:
     if(!SDL_RenderTexture(renderer,image_,nullptr,&dest)) return fail("Composite");
     for(const auto& entry:level_labels_) {
       const auto p=camera.project(entry.position);
-      constexpr std::string_view value="LEVEL UP!";
+      const std::string_view value=entry.text;
       const float x=bounds.x+bounds.w*(0.5F+0.5F*p[0])-static_cast<float>(value.size())*theme::glyph_width*0.5F;
       const float y=std::clamp(bounds.y+bounds.h*(0.5F-0.5F*p[1]),bounds.y,bounds.y+bounds.h-8.0F);
       if(bounds.contains(x,y) && bounds.contains(x+static_cast<float>(value.size())*theme::glyph_width,y+8)) {
