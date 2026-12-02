@@ -44,6 +44,52 @@ void sample_battlefield_decal(const BattlefieldDecal& decal,EffectPoint anchor,E
   constexpr float pi=std::numbers::pi_v<float>;
   // Translate the TUI's recognizable silhouettes into world-space geometry.
   switch(decal.kind) {
+  case K::FlameWave: {
+    // Like the terminal version, an ignition front travels across each victim.
+    // Each column ages independently: blue lip, violet/red, orange/yellow, embers.
+    constexpr std::array<float,6> stops{0.0F,0.10F,0.30F,0.48F,0.75F,1.0F};
+    constexpr std::array<EffectPoint,6> colors{{
+      {0.10F,0.12F,0.85F},{0.45F,0.14F,0.95F},{1.0F,0.14F,0.04F},
+      {1.0F,0.48F,0.06F},{1.0F,0.90F,0.28F},{0.56F,0.24F,0.04F}}};
+    const auto heat_color=[&](float age) {
+      std::size_t band=0;
+      while(band+2<stops.size() && age>stops[band+1]) ++band;
+      const float f=std::clamp((age-stops[band])/(stops[band+1]-stops[band]),0.0F,1.0F);
+      EffectPoint rgb{};
+      for(std::size_t k=0;k<rgb.size();++k)
+        rgb[k]=std::lerp(colors[band][k],colors[band+1][k],f);
+      return rgb;
+    };
+    constexpr int columns=13;
+    constexpr int layers=7;
+    const float front=p*1.8F-0.12F;
+    for(int i=0;i<columns;++i) {
+      const float u=static_cast<float>(i)/static_cast<float>(columns-1);
+      const float passed=front-u;
+      if(passed<0 || passed>=0.85F) continue;
+      const float age=passed/0.85F;
+      const float cooling=std::exp(-1.35F*age)*(1-age);
+      const float phase=static_cast<float>(i)*2.39996F;
+      const float height=(0.8F+1.9F*cooling)*(0.8F+0.2F*std::sin(phase+p*24));
+      const float x=(u-0.5F)*2.6F;
+      for(int j=0;j<layers;++j) {
+        const float v=static_cast<float>(j)/static_cast<float>(layers-1);
+        const float y=height*v;
+        const float curl=0.18F*v*std::sin(phase+v*7+p*20);
+        const float width=(0.29F-0.20F*v)*std::sqrt(cooling);
+        const auto rgb=heat_color(std::clamp(age+v*0.13F,0.0F,1.0F));
+        for(float side:{-1.0F,1.0F})
+          particle(x+curl,y,side*(0.58F+0.16F*std::sin(phase+v*3)),
+            {width,0.16F+0.32F*cooling*(1-v),width},rgb);
+      }
+      if(age>0.25F) {
+        const float ember=std::sin(phase+p*13);
+        particle(x+0.27F*ember,height+0.55F*age,0.65F,
+          {0.07F*cooling+0.025F,0.12F*cooling+0.03F,0.06F},heat_color(age));
+      }
+    }
+    return;
+  }
   case K::Slash: {
     const float front=std::min(1.0F,p/0.62F);
     for(int i=0;i<24;++i) {
