@@ -151,4 +151,35 @@ struct SettingsRegions {
   out.back = regions_1[2];
   return out;
 }
+struct TowersRegions {
+  Rect summary{}, biomes{}, destination{}, floor_step{}, floor_presets{}, confirm{}, feedback{}, back{};
+};
+[[nodiscard]] constexpr TowersRegions towers_portrait(Rect bounds) noexcept {
+  TowersRegions out;
+  const auto regions_1 = arrange(bounds, Axis::Vertical, std::array{Track{40, 0}, Track{260, 1}, Track{20, 0}, Track{44, 0}, Track{44, 0}, Track{44, 0}, Track{20, 0}, Track{40, 0}}, 4);
+  out.summary = regions_1[0];
+  out.biomes = regions_1[1];
+  out.destination = regions_1[2];
+  out.floor_step = regions_1[3];
+  out.floor_presets = regions_1[4];
+  out.confirm = regions_1[5];
+  out.feedback = regions_1[6];
+  out.back = regions_1[7];
+  return out;
+}
+[[nodiscard]] constexpr TowersRegions towers_wide(Rect bounds) noexcept {
+  TowersRegions out;
+  const auto regions_1 = arrange(bounds, Axis::Vertical, std::array{Track{40, 0}, Track{280, 1}, Track{40, 0}}, 4);
+  out.summary = regions_1[0];
+  const auto regions_2 = arrange(regions_1[1], Axis::Horizontal, std::array{Track{330, 1}, Track{330, 1}}, 8);
+  out.biomes = regions_2[0];
+  const auto regions_3 = arrange(regions_2[1], Axis::Vertical, std::array{Track{20, 0}, Track{44, 0}, Track{44, 0}, Track{44, 0}, Track{20, 1}}, 4);
+  out.destination = regions_3[0];
+  out.floor_step = regions_3[1];
+  out.floor_presets = regions_3[2];
+  out.confirm = regions_3[3];
+  out.feedback = regions_3[4];
+  out.back = regions_1[2];
+  return out;
+}
 } // namespace fl::mobile::generated
