@@ -37,8 +37,7 @@ std::string delta_text(const Equipment& gear, const Equipment* old) {
 void draw_equipment(SDL_Renderer* renderer, const fl::context::AccountCtx& account,
     entt::entity member, fl::loot::EquipmentSlot slot,
     const std::vector<entt::entity>& items, std::size_t page, std::string_view feedback, const ManagementLayout& c) {
-  SDL_SetRenderDrawColor(renderer, 17, 26, 34, 255);
-  SDL_RenderClear(renderer);
+  clear_background(renderer);
   auto& reg = account.reg();
   const auto summary=c.equipment.summary;
   label(renderer, summary.x, summary.y, "EQUIPMENT / " + std::string(fl::ecs::components::to_string(slot)));
@@ -63,7 +62,7 @@ void draw_equipment(SDL_Renderer* renderer, const fl::context::AccountCtx& accou
     if (!gear) continue;
     const bool eligible = xp && fl::loot::can_equip(*gear, xp->level_);
     const auto bounds = c.items[i];
-    fill(renderer, bounds, eligible ? Color{30, 64, 55} : Color{40, 44, 48});
+    fill(renderer, bounds, eligible ? theme::eligible : theme::disabled);
     label(renderer, bounds.x+6, bounds.y + 5, std::string(gear->name()).substr(0, 41));
     label(renderer, bounds.x+6, bounds.y + 18, delta_text(*gear, old));
     label(renderer, bounds.x+6, bounds.y + 31, eligible ? "Tap to equip" :

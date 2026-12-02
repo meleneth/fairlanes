@@ -20,8 +20,7 @@ const PartyMember* member(const fl::context::AccountCtx& account, entt::entity e
   return account.reg().valid(entity) ? account.reg().try_get<PartyMember>(entity) : nullptr;
 }
 void clear(SDL_Renderer* renderer, std::string_view title) {
-  SDL_SetRenderDrawColor(renderer, 17, 26, 34, 255);
-  SDL_RenderClear(renderer);
+  clear_background(renderer);
   label(renderer, 8, 12, title);
 }
 void paragraph(SDL_Renderer* renderer, float y, std::string_view value, std::size_t lines) {
@@ -69,8 +68,7 @@ void draw_skills(SDL_Renderer* renderer, const fl::context::AccountCtx& account,
                  std::size_t page, std::optional<fl::skills::SkillKey> selection,
                  std::string_view feedback, const ManagementLayout& c) {
   const auto summary=c.skills.summary;
-  SDL_SetRenderDrawColor(renderer,17,26,34,255);
-  SDL_RenderClear(renderer);
+  clear_background(renderer);
   label(renderer,summary.x,summary.y,"GRIMOIRE");
   button(renderer, c.skills.back, "Back to character");
   const auto* m = member(account, entity);
@@ -159,7 +157,7 @@ void draw_dialogue(SDL_Renderer* renderer, const StoryState& state) {
     paragraph(renderer, 44, node->text, 4);
     for (std::size_t i = 0; i < story_page_size && state.page * story_page_size + i < node->choices.size(); ++i) {
       const auto bounds = story_row(i);
-      fill(renderer, bounds, {40, 70, 85});
+      fill(renderer, bounds, theme::button);
       paragraph(renderer, bounds.y + 8, node->choices[state.page * story_page_size + i].label, 4);
     }
     pages(renderer, state.page, story_page_size, node->choices.size());
@@ -198,7 +196,7 @@ void draw_objectives(SDL_Renderer* renderer, const ObjectiveSystem& objectives, 
     if (index++ < page * story_page_size) continue;
     if (shown == story_page_size) break;
     const auto bounds = story_row(shown++);
-    fill(renderer, bounds, {30, 43, 55});
+    fill(renderer, bounds, theme::card);
     label(renderer, 8, bounds.y + 4, std::string(done ? "[done] " : "[active] ") + std::string(objective.title));
     paragraph(renderer, bounds.y + 18, objective.description, 3);
   }

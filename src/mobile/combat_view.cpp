@@ -21,9 +21,6 @@
 
 namespace fl::mobile {
 namespace {
-void color(SDL_Renderer* renderer, Uint8 r, Uint8 g, Uint8 b) {
-  SDL_SetRenderDrawColor(renderer, r, g, b, 255);
-}
 void combatant(SDL_Renderer* renderer, entt::registry& registry,
                entt::entity entity, Rect bounds, bool hostile) {
   if (!registry.valid(entity)) return;
@@ -45,8 +42,7 @@ void combatant(SDL_Renderer* renderer, entt::registry& registry,
 } // namespace
 void draw_combat(SDL_Renderer* renderer, const fl::context::AccountCtx& account,
           std::size_t selected, std::uint64_t elapsed_beats, bool autoplay, int overdrive, const CombatComposition& c) {
-  color(renderer, 17, 26, 34);
-  SDL_RenderClear(renderer);
+  clear_background(renderer);
   label(renderer, c.title.x, c.title.y + 10, "FAIRLANES");
   draw_settings_gear(renderer, c.settings);
   const auto& parties = account.account_data().parties();
@@ -84,8 +80,7 @@ void draw_combat(SDL_Renderer* renderer, const fl::context::AccountCtx& account,
   
 }
 void draw_settings(SDL_Renderer* renderer, int overdrive) {
-  color(renderer, 17, 26, 34);
-  SDL_RenderClear(renderer);
+  clear_background(renderer);
   label(renderer, 8, 12, "SETTINGS");
   label(renderer, 8, 48, "OVERDRIVE");
   label(renderer, 8, 66, "Simulation speed: " + std::to_string(overdrive) + "x");

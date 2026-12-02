@@ -11,6 +11,7 @@
 #include "fl/grand_central.hpp"
 
 #include "layout.hpp"
+#include "theme.hpp"
 #include "navigation.hpp"
 #include "management_layout.hpp"
 #include "pagination.hpp"
@@ -246,8 +247,8 @@ int run(SDL_Renderer* renderer) {
         if (canvas_ready && !paused && dragging_log && event.tfinger.touchID != SDL_MOUSE_TOUCHID &&
             SDL_ConvertEventToRenderCoordinates(renderer, &event)) {
           drag_remainder += event.tfinger.dy;
-          const int rows = static_cast<int>(drag_remainder / 14.0F);
-          drag_remainder -= static_cast<float>(rows) * 14.0F;
+          const int rows = static_cast<int>(drag_remainder / theme::log_row_height);
+          drag_remainder -= static_cast<float>(rows) * theme::log_row_height;
           scroll_log(rows);
         }
         break;

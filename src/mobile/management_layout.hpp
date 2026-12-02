@@ -1,15 +1,16 @@
 #pragma once
+#include "theme.hpp"
 #include "mobile/generated/combat_layout.hpp"
 namespace fl::mobile {
 template<std::size_t N>
-constexpr auto list_rows(Rect bounds, float gap=4) {
+constexpr auto list_rows(Rect bounds, float gap=theme::component_gap) {
   std::array<Track,N> tracks{};
   for(auto& track:tracks) track.flex=1;
   return arrange(bounds,Axis::Vertical,tracks,gap);
 }
 struct PageRegions { Rect previous{}, label{}, next{}; };
 constexpr PageRegions page_regions(Rect bounds) {
-  const auto parts=arrange(bounds,Axis::Horizontal,std::array{Track{0,1},Track{0,1},Track{0,1}},4);
+  const auto parts=arrange(bounds,Axis::Horizontal,std::array{Track{0,1},Track{0,1},Track{0,1}},theme::component_gap);
   return {parts[0],parts[1],parts[2]};
 }
 struct ManagementLayout {
@@ -24,18 +25,18 @@ struct ManagementLayout {
 };
 constexpr ManagementLayout compose_management(Rect canvas) {
   ManagementLayout out;
-  const auto root=inset(canvas,8);
+  const auto root=inset(canvas,theme::screen_padding);
   const bool wide=canvas.w>canvas.h;
   out.character=wide?generated::character_wide(root):generated::character_portrait(root);
   out.equipment=wide?generated::equipment_wide(root):generated::equipment_portrait(root);
   out.skills=wide?generated::skills_wide(root):generated::skills_portrait(root);
   auto slot_area=out.character.equipment;
   slot_area.y+=18; slot_area.h=std::max(0.0F,slot_area.h-18);
-  out.slots=list_rows<equipment_slots>(slot_area,2);
+  out.slots=list_rows<equipment_slots>(slot_area,theme::compact_gap);
   out.items=list_rows<inventory_page_size>(out.equipment.items);
   out.learned=list_rows<skill_page_size>(out.skills.items);
   out.manage={out.character.skills.x+out.character.skills.w-82,out.character.skills.y,82,22};
-  const auto commands=arrange(out.skills.commands,Axis::Horizontal,std::array{Track{0,1},Track{0,1}},4);
+  const auto commands=arrange(out.skills.commands,Axis::Horizontal,std::array{Track{0,1},Track{0,1}},theme::component_gap);
   out.equip=commands[0];out.unequip=commands[1];
   out.item_pages=page_regions(out.equipment.pages);
   out.skill_pages=page_regions(out.skills.pages);

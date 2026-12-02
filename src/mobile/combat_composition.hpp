@@ -1,4 +1,5 @@
 #pragma once
+#include "theme.hpp"
 #include "component_layout.hpp"
 #include "mobile/generated/combat_layout.hpp"
 
@@ -11,7 +12,7 @@ struct CombatComposition {
 };
 [[nodiscard]] constexpr CombatComposition compose_combat(Rect canvas) noexcept {
   CombatComposition out;
-  const auto root = inset(canvas, 8);
+  const auto root = inset(canvas, theme::screen_padding);
   const bool wide = canvas.w > canvas.h;
   const auto regions = wide ? generated::wide(root) : generated::portrait(root);
   out.title = regions.title;
@@ -23,13 +24,13 @@ struct CombatComposition {
   out.log = regions.log;
   std::array<Track, party_slots> tab_tracks{};
   for (auto& track : tab_tracks) track.flex = 1;
-  out.tabs = arrange(regions.party_tabs, Axis::Horizontal, tab_tracks, 4);
+  out.tabs = arrange(regions.party_tabs, Axis::Horizontal, tab_tracks, theme::component_gap);
   const auto group=[](Rect bounds,Rect& heading,auto& cards) {
-    const auto parts=arrange(bounds,Axis::Vertical,std::array{Track{16,0},Track{0,1}},2);
+    const auto parts=arrange(bounds,Axis::Vertical,std::array{Track{theme::heading_height,0},Track{0,1}},theme::compact_gap;
     heading=parts[0];
     std::array<Track,member_slots> tracks{};
-    for(auto& track:tracks) track={53,1};
-    cards=arrange(parts[1],Axis::Vertical,tracks,4);
+    for(auto& track:tracks) track={theme::combatant_height,1};
+    cards=arrange(parts[1],Axis::Vertical,tracks,theme::component_gap);
   };
   group(regions.heroes,out.heroes_heading,out.heroes);
   group(regions.enemies,out.enemies_heading,out.enemies);

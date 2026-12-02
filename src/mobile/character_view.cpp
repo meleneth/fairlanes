@@ -17,8 +17,7 @@
 namespace fl::mobile {
 void draw_character(SDL_Renderer* renderer, const fl::context::AccountCtx& account,
                     entt::entity entity, const ManagementLayout& c) {
-  SDL_SetRenderDrawColor(renderer, 17, 26, 34, 255);
-  SDL_RenderClear(renderer);
+  clear_background(renderer);
   auto& reg = account.reg();
   const auto summary = c.character.summary;
   label(renderer, summary.x, summary.y, "CHARACTER");
@@ -41,7 +40,7 @@ void draw_character(SDL_Renderer* renderer, const fl::context::AccountCtx& accou
       std::to_string(effective.max_hp) + " ATK " + std::to_string(effective.attack) +
       " ARM " + std::to_string(effective.armor));
   meter(renderer, {summary.x, summary.y + 72, summary.w, 6}, static_cast<float>(stats.hp_) /
-      static_cast<float>(std::max(1, effective.max_hp)), {112, 190, 117});
+      static_cast<float>(std::max(1, effective.max_hp)), theme::health);
   if (const auto* resources = reg.try_get<fl::ecs::components::CombatResources>(entity)) {
     const auto& a = resources->get(fl::resources::CombatResource::Adrenaline);
     const auto& r = resources->get(fl::resources::CombatResource::Reflexes);
@@ -57,7 +56,7 @@ void draw_character(SDL_Renderer* renderer, const fl::context::AccountCtx& accou
     const auto* gear = reg.valid(item) ? reg.try_get<fl::ecs::components::Equipment>(item) : nullptr;
     const auto bounds = c.slots[slot_index++];
     const float y = bounds.y;
-    fill(renderer, bounds, {30, 43, 55});
+    fill(renderer, bounds, theme::card);
     label(renderer, bounds.x + 4, y + 3, fl::ecs::components::to_string(slot));
     label(renderer, bounds.x + 108, y + 3, gear ? std::string(gear->name()).substr(0, 29) : "--");
   }

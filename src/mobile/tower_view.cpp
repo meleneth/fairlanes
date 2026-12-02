@@ -7,8 +7,7 @@
 namespace fl::mobile {
 void draw_towers(SDL_Renderer* renderer, const fl::primitives::PartyData& party,
                  std::size_t selected, int floor, std::string_view feedback) {
-  SDL_SetRenderDrawColor(renderer, 17, 26, 34, 255);
-  SDL_RenderClear(renderer);
+  clear_background(renderer);
   label(renderer, 8, 12, "ORIGIN TOWERS");
   label(renderer, 8, 36, std::string(party.name()).substr(0, 42));
   static_assert(tower_slots == fl::primitives::PartyData::kOriginBiomeIds.size());

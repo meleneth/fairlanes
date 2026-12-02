@@ -8,11 +8,12 @@
 #include "fl/presentation/combat_log.hpp"
 #include "fl/presentation/log_markup.hpp"
 #include "layout.hpp"
+#include "theme.hpp"
 
 namespace fl::mobile {
 using LogRow = std::vector<fl::presentation::LogSpan>;
 inline constexpr std::size_t log_columns = 43;
-inline constexpr float log_glyph_width = 8;
+inline constexpr float log_glyph_width = theme::glyph_width;
 inline std::vector<LogRow> wrap_log(const std::deque<fl::presentation::LogEntry>& entries, std::size_t columns = log_columns) {
   columns = std::max(std::size_t{1}, columns);
   std::vector<LogRow> rows;

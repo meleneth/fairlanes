@@ -5,17 +5,17 @@
 
 namespace fl::mobile {
 inline void draw_settings_gear(SDL_Renderer* renderer, Rect bounds) {
-  fill(renderer, bounds, {40, 70, 85});
+  fill(renderer, bounds, theme::button);
   const float cx = bounds.x + bounds.w / 2;
   const float cy = bounds.y + bounds.h / 2;
   constexpr std::array<std::array<float, 2>, 8> directions{{
       {{1, 0}}, {{0.707F, 0.707F}}, {{0, 1}}, {{-0.707F, 0.707F}},
       {{-1, 0}}, {{-0.707F, -0.707F}}, {{0, -1}}, {{0.707F, -0.707F}}}};
   for (const auto& d : directions) {
-    fill(renderer, {cx + d[0] * 12 - 3, cy + d[1] * 12 - 3, 6, 6}, {220, 230, 235});
+    fill(renderer, {cx + d[0] * 12 - 3, cy + d[1] * 12 - 3, 6, 6}, theme::icon);
   }
-  fill(renderer, {cx - 10, cy - 10, 20, 20}, {220, 230, 235});
-  fill(renderer, {cx - 5, cy - 5, 10, 10}, {40, 70, 85});
+  fill(renderer, {cx - 10, cy - 10, 20, 20}, theme::icon);
+  fill(renderer, {cx - 5, cy - 5, 10, 10}, theme::button);
 }
 
 inline void draw_party_selector(SDL_Renderer* renderer, const std::array<Rect, party_slots>& tabs,
