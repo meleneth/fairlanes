@@ -11,7 +11,7 @@
 #include "fl/ecs/components/track_xp.hpp"
 #include "fl/ecs/components/visual_effects.hpp"
 #include "fl/generated/monster_content.hpp"
-#include "fl/widgets/effects/decal.hpp"
+#include "fl/presentation/decal_metadata.hpp"
 
 namespace fl::monster {
 namespace {

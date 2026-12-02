@@ -8,7 +8,7 @@
 #include <vector>
 
 #include <entt/entity/registry.hpp>
-#include <ftxui/screen/color.hpp>
+#include "fl/presentation/rgb_color.hpp"
 
 #include "fl/presentation/decal_metadata.hpp"
 #include "sr/uWu.hpp"
@@ -16,19 +16,19 @@
 namespace fl::ecs::components {
 
 struct ResolvedColorOverride {
-  ftxui::Color color;
+  fl::presentation::RgbColor color;
 };
 
 struct ResolvedHPBarColorOverride {
-  ftxui::Color color;
+  fl::presentation::RgbColor color;
 };
 
 struct ResolvedBackgroundColorOverride {
-  ftxui::Color color;
+  fl::presentation::RgbColor color;
 };
 
 struct DamageFlash {
-  ftxui::Color color;
+  fl::presentation::RgbColor color;
   seerin::uWu expires_at{};
 };
 
@@ -107,22 +107,22 @@ inline void add_combatant_decal(entt::registry& reg, entt::entity entity, DecalE
 }
 
 struct ActiveGlow {
-  ftxui::Color color;
+  fl::presentation::RgbColor color;
   seerin::uWu expires_at{};
 };
 
 struct StatusTint {
-  std::optional<ftxui::Color> body_color;
-  std::optional<ftxui::Color> hp_bar_color;
-  std::optional<ftxui::Color> background_color;
+  std::optional<fl::presentation::RgbColor> body_color;
+  std::optional<fl::presentation::RgbColor> hp_bar_color;
+  std::optional<fl::presentation::RgbColor> background_color;
 };
 
 struct BaseVisual {
-  std::optional<ftxui::Color> body_color;
+  std::optional<fl::presentation::RgbColor> body_color;
 };
 
 struct DeadVisual {
-  ftxui::Color color;
+  fl::presentation::RgbColor color;
 };
 
 } // namespace fl::ecs::components

@@ -2,7 +2,7 @@
 
 #include "fl/ecs/components/stats.hpp"
 #include "fl/ecs/components/visual_effects.hpp"
-#include "fl/lospec500.hpp"
+#include "fl/presentation/palette.hpp"
 
 #include <algorithm>
 #include <vector>
@@ -128,7 +128,7 @@ void VisualResolver::resolve_entity(entt::registry& reg, entt::entity entity, se
   }
 }
 
-std::optional<ftxui::Color>
+std::optional<fl::presentation::RgbColor>
 VisualResolver::resolve_body_color(entt::registry& reg, entt::entity entity, seerin::uWu now) {
   using namespace fl::ecs::components;
 
@@ -140,7 +140,7 @@ VisualResolver::resolve_body_color(entt::registry& reg, entt::entity entity, see
     if (auto* dead = reg.try_get<DeadVisual>(entity)) {
       return dead->color;
     }
-    return fl::lospec500::color_at(6);
+    return fl::presentation::color_at(6);
   }
 
   if (auto* damage = reg.try_get<DamageFlash>(entity);
@@ -164,7 +164,7 @@ VisualResolver::resolve_body_color(entt::registry& reg, entt::entity entity, see
   return std::nullopt;
 }
 
-std::optional<ftxui::Color> VisualResolver::resolve_hp_bar_color(entt::registry& reg,
+std::optional<fl::presentation::RgbColor> VisualResolver::resolve_hp_bar_color(entt::registry& reg,
                                                                  entt::entity entity, seerin::uWu) {
   using namespace fl::ecs::components;
 
@@ -179,7 +179,7 @@ std::optional<ftxui::Color> VisualResolver::resolve_hp_bar_color(entt::registry&
   return std::nullopt;
 }
 
-std::optional<ftxui::Color>
+std::optional<fl::presentation::RgbColor>
 VisualResolver::resolve_background_color(entt::registry& reg, entt::entity entity, seerin::uWu) {
   using namespace fl::ecs::components;
 

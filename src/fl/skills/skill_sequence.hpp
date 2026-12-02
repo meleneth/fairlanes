@@ -4,7 +4,7 @@
 #include <string_view>
 
 #include <entt/entity/registry.hpp>
-#include <ftxui/screen/color.hpp>
+#include "fl/presentation/rgb_color.hpp"
 
 #include "fl/context.hpp"
 #include "fl/skills/skill.hpp"
@@ -41,7 +41,7 @@ private:
   void schedule_observe(entt::entity attacker);
   void schedule_status_detonation(entt::entity attacker, entt::entity target, SkillKey skill);
   void schedule_reek_fade(entt::entity entity, std::string_view label, int start_beat, int end_beat,
-                          ftxui::Color from, ftxui::Color to);
+                          fl::presentation::RgbColor from, fl::presentation::RgbColor to);
 
   fl::context::EncounterCtx& party_ctx_;
   Scheduler& scheduler_;

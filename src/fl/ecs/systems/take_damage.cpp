@@ -11,7 +11,7 @@
 #include "fl/ecs/systems/effective_combat_stats.hpp"
 #include "fl/events/party_bus.hpp"
 #include "fl/loot/equipment_slot.hpp"
-#include "fl/lospec500.hpp"
+#include "fl/presentation/palette.hpp"
 #include "fl/primitives/damage.hpp"
 #include "fl/primitives/party_data.hpp"
 #include "fl/widgets/fancy_log.hpp"
@@ -22,10 +22,10 @@
 
 namespace fl::ecs::systems {
 int TakeDamage::commit(fl::context::AttackCtx& ctx) {
-  return commit(ctx, fl::lospec500::color_at(4));
+  return commit(ctx, fl::presentation::color_at(4));
 }
 
-int TakeDamage::commit(fl::context::AttackCtx& ctx, ftxui::Color damage_number_color) {
+int TakeDamage::commit(fl::context::AttackCtx& ctx, fl::presentation::RgbColor damage_number_color) {
   using fl::ecs::components::Stats;
   auto& defender_stats = ctx.reg().get<Stats>(ctx.defender());
 

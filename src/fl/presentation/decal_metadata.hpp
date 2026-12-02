@@ -7,7 +7,7 @@
 #include <optional>
 #include <string_view>
 
-#include <ftxui/screen/color.hpp>
+#include "fl/presentation/rgb_color.hpp"
 
 
 namespace fl::widgets::effects {
@@ -37,7 +37,7 @@ struct DecalConfig {
   bool use_background_glow = true;
   bool use_foreground_sparks = true;
   std::uint32_t seed = 0xA17CE5EDu;
-  std::optional<ftxui::Color> color;
+  std::optional<fl::presentation::RgbColor> color;
   std::optional<char> glyph;
   int hitpoints = 0;
 };

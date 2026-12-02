@@ -11,7 +11,7 @@
 #include "fl/ecs/systems/status_effect_application.hpp"
 #include "fl/ecs/systems/status_effect_lifetime.hpp"
 #include "fl/ecs/systems/take_damage.hpp"
-#include "fl/lospec500.hpp"
+#include "fl/presentation/palette.hpp"
 #include "fl/primitives/party_data.hpp"
 #include "fl/primitives/world_clock.hpp"
 #include "fl/widgets/fancy_log.hpp"
@@ -80,7 +80,7 @@ void PoisonSystem::apply(fl::context::EncounterCtx& party_ctx, Scheduler& schedu
   lifetime.on_combat_removed(
       [&party_ctx, target](const auto&) { PoisonSystem::clear(party_ctx, target); });
 
-  fl::ecs::components::safe_add_hp_bar_color(reg, target, fl::lospec500::color_at(kPoisonDimGreen));
+  fl::ecs::components::safe_add_hp_bar_color(reg, target, fl::presentation::color_at(kPoisonDimGreen));
   party_ctx.log().append_markup(
       fmt::format("{} used [ability](Poison) on {}; poison seeps in.",
                   party_ctx.log().name_tag_for(entt::handle{reg, source}),
@@ -127,7 +127,7 @@ void PoisonSystem::schedule_tick(fl::context::EncounterCtx& party_ctx, Scheduler
         "[error]({}) damage.",
         party_ctx.log().name_tag_for(entt::handle{reg, poison->source}),
         party_ctx.log().name_tag_for(entt::handle{reg, target}), poison->damage_per_tick));
-    fl::ecs::systems::TakeDamage::commit(attack_ctx, fl::lospec500::color_at(kPoisonDimGreen));
+    fl::ecs::systems::TakeDamage::commit(attack_ctx, fl::presentation::color_at(kPoisonDimGreen));
 
     if (reg.valid(target)) {
       if (auto* remaining = reg.try_get<fl::ecs::components::Poison>(target)) {
@@ -159,7 +159,7 @@ void PoisonSystem::schedule_visual_pulse(fl::context::EncounterCtx& party_ctx, S
         }
 
         fl::ecs::components::safe_add_hp_bar_color(
-            reg, target, fl::lospec500::color_at(bright ? kPoisonBrightGreen : kPoisonDimGreen));
+            reg, target, fl::presentation::color_at(bright ? kPoisonBrightGreen : kPoisonDimGreen));
         PoisonSystem::schedule_visual_pulse(party_ctx, scheduler, target, !bright);
       });
 }

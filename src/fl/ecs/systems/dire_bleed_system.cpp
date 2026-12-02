@@ -13,7 +13,7 @@
 #include "fl/ecs/systems/status_effect_lifetime.hpp"
 #include "fl/ecs/systems/take_damage.hpp"
 #include "fl/events/party_bus.hpp"
-#include "fl/lospec500.hpp"
+#include "fl/presentation/palette.hpp"
 #include "fl/primitives/party_data.hpp"
 #include "fl/primitives/world_clock.hpp"
 #include "fl/widgets/fancy_log.hpp"
@@ -54,7 +54,7 @@ void DireBleedSystem::apply(fl::context::EncounterCtx& party_ctx, Scheduler& sch
       fmt::format("{} used [ability](Eviscerate) on {}; [error](Dire Bleed) takes hold.",
                   party_ctx.log().name_tag_for(entt::handle{reg, source}),
                   party_ctx.log().name_tag_for(entt::handle{reg, target})));
-  fl::ecs::components::safe_add_hp_bar_color(reg, target, fl::lospec500::color_at(4));
+  fl::ecs::components::safe_add_hp_bar_color(reg, target, fl::presentation::color_at(4));
   party_ctx.encounter().combatant_bus(target).emit(
       fl::events::DireBleedApplied{source, target, damage_per_tick});
   DireBleedSystem::bind_cleanup_and_schedule(party_ctx, scheduler, target);
