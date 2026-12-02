@@ -3,7 +3,7 @@ set -euo pipefail
 
 ./build_emscripten_deploy_dir.sh
 
-rsync -av --delete dist/fairlanes/ whirred.io:dist/fairlanes/
+rsync -av --delete --exclude='/mobile/' dist/fairlanes/ whirred.io:dist/fairlanes/
 
 ssh whirred.io '
   set -euo pipefail
