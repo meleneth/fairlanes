@@ -304,7 +304,10 @@ void PartyData::revitalize_members() {
 }
 
 void PartyData::start_town_penalty() {
-  town_penalty_beats_remaining_ = kTownPenaltyBeats;
+  constexpr int chaos_town_penalty_seconds = 5;
+  town_penalty_beats_remaining_ = encounter_mode_ == EncounterMode::ChaosAttractor
+      ? fl::primitives::WorldClock::beats_from_seconds(chaos_town_penalty_seconds)
+      : kTownPenaltyBeats;
 }
 
 void PartyData::leave_combat() {
