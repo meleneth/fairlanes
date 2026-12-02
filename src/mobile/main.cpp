@@ -12,6 +12,7 @@
 
 #include "layout.hpp"
 #include "theme.hpp"
+#include "pointer_capture.hpp"
 #include "navigation.hpp"
 #include "management_layout.hpp"
 #include "pagination.hpp"
@@ -56,8 +57,13 @@ int run(SDL_Renderer* renderer) {
   LogHistory history;
   StoryState story;
   std::vector<std::string> displayed_recruits;
-  float drag_remainder = 0;
-  bool dragging_log = false;
+  RowDrag log_drag{theme::log_row_height};
+  const auto touch_pointer = [](const SDL_TouchFingerEvent& e) {
+    return PointerId{PointerDevice::Touch, static_cast<std::int64_t>(e.touchID), static_cast<std::int64_t>(e.fingerID)};
+  };
+  const auto mouse_pointer = [](SDL_MouseID id) {
+    return PointerId{PointerDevice::Mouse, static_cast<std::int64_t>(id), 0};
+  };
   const auto scroll_log = [&](int delta) {
     const auto& parties = account.account_data().parties();
     if (navigation.current() == Screen::Log && selected < parties.size())
@@ -204,7 +210,7 @@ int run(SDL_Renderer* renderer) {
       if (navigation.current() == Screen::Combat) {
         character.inspected = entt::null;
         history.live();
-        dragging_log = false;
+        log_drag.cancel();
       }
       character.displayed_items.clear();
       character.displayed_skills.clear();
@@ -226,40 +232,57 @@ int run(SDL_Renderer* renderer) {
       case SDL_EVENT_WINDOW_RESIZED:
       case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
       case SDL_EVENT_WINDOW_SAFE_AREA_CHANGED:
-        canvas_ready = configure(); break;
-      case SDL_EVENT_WILL_ENTER_BACKGROUND: paused = true; pending = 0; break;
+        log_drag.cancel(); canvas_ready = configure(); break;
+      case SDL_EVENT_WILL_ENTER_BACKGROUND: log_drag.cancel(); paused = true; pending = 0; break;
       case SDL_EVENT_DID_ENTER_FOREGROUND: paused = false; previous = Clock::now(); break;
       case SDL_EVENT_MOUSE_BUTTON_DOWN:
         if (canvas_ready && !paused && event.button.button == SDL_BUTTON_LEFT &&
-            event.button.which != SDL_TOUCH_MOUSEID &&
-            SDL_ConvertEventToRenderCoordinates(renderer, &event))
-          activate(event.button.x, event.button.y);
+            event.button.which != SDL_TOUCH_MOUSEID && !log_drag.active() &&
+            SDL_ConvertEventToRenderCoordinates(renderer, &event)) {
+          if (navigation.current() == Screen::Log && log_body.contains(event.button.x, event.button.y))
+            log_drag.begin(mouse_pointer(event.button.which));
+          else activate(event.button.x, event.button.y);
+        }
+        break;
+      case SDL_EVENT_MOUSE_MOTION:
+        if (canvas_ready && !paused && event.motion.which != SDL_TOUCH_MOUSEID &&
+            log_drag.active() && SDL_ConvertEventToRenderCoordinates(renderer, &event))
+          scroll_log(log_drag.move(mouse_pointer(event.motion.which), event.motion.yrel));
+        break;
+      case SDL_EVENT_MOUSE_BUTTON_UP:
+        if (event.button.button == SDL_BUTTON_LEFT && event.button.which != SDL_TOUCH_MOUSEID)
+          log_drag.end(mouse_pointer(event.button.which));
         break;
       case SDL_EVENT_FINGER_DOWN:
         if (canvas_ready && !paused && event.tfinger.touchID != SDL_MOUSE_TOUCHID &&
-            SDL_ConvertEventToRenderCoordinates(renderer, &event)) {
-          dragging_log = navigation.current() == Screen::Log && log_body.contains(event.tfinger.x, event.tfinger.y);
-          drag_remainder = 0;
-          if (!dragging_log) activate(event.tfinger.x, event.tfinger.y);
+            !log_drag.active() && SDL_ConvertEventToRenderCoordinates(renderer, &event)) {
+          if (navigation.current() == Screen::Log && log_body.contains(event.tfinger.x, event.tfinger.y))
+            log_drag.begin(touch_pointer(event.tfinger));
+          else activate(event.tfinger.x, event.tfinger.y);
         }
         break;
       case SDL_EVENT_FINGER_MOTION:
-        if (canvas_ready && !paused && dragging_log && event.tfinger.touchID != SDL_MOUSE_TOUCHID &&
-            SDL_ConvertEventToRenderCoordinates(renderer, &event)) {
-          drag_remainder += event.tfinger.dy;
-          const int rows = static_cast<int>(drag_remainder / theme::log_row_height);
-          drag_remainder -= static_cast<float>(rows) * theme::log_row_height;
-          scroll_log(rows);
-        }
+        if (canvas_ready && !paused && log_drag.active() && event.tfinger.touchID != SDL_MOUSE_TOUCHID &&
+            SDL_ConvertEventToRenderCoordinates(renderer, &event))
+          scroll_log(log_drag.move(touch_pointer(event.tfinger), event.tfinger.dy));
         break;
-      case SDL_EVENT_FINGER_UP: dragging_log = false; break;
+      case SDL_EVENT_FINGER_UP:
+        if (event.tfinger.touchID != SDL_MOUSE_TOUCHID) log_drag.end(touch_pointer(event.tfinger));
+        break;
+      case SDL_EVENT_FINGER_CANCELED:
+        if (event.tfinger.touchID != SDL_MOUSE_TOUCHID) log_drag.end(touch_pointer(event.tfinger));
+        break;
+      case SDL_EVENT_WINDOW_FOCUS_LOST: log_drag.cancel(); break;
       case SDL_EVENT_MOUSE_WHEEL:
         if (!paused && navigation.current() == Screen::Log)
           scroll_log(static_cast<int>(event.wheel.y * 3.0F));
         break;
       default: break;
       }
-      if (previous_screen != navigation.current()) canvas_ready = configure();
+      if (previous_screen != navigation.current()) {
+        log_drag.cancel();
+        canvas_ready = configure();
+      }
     }
     if (!running) break;
     const auto now = Clock::now();
