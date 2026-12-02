@@ -34,6 +34,8 @@ class BattlefieldScene {
   SDL_GPUDevice* device_{};
   SDL_GPUGraphicsPipeline* pipeline_{};
   SDL_GPUBuffer* vertices_{};
+  SDL_GPUTransferBuffer* vertex_upload_{};
+  Uint32 vertex_capacity_{};
   SDL_Texture* image_{};
   SDL_GPUTexture* depth_{};
   int w_{}, h_{};
@@ -291,26 +293,29 @@ class BattlefieldScene {
   bool upload_geometry(const BattlefieldRoster& roster,std::optional<std::size_t> gallery_index,float angle) {
     const auto mesh=geometry(roster,gallery_index,angle);
     const auto bytes=static_cast<Uint32>(mesh.size()*sizeof(Vertex));
-    SDL_GPUBufferCreateInfo bi{}; bi.usage=SDL_GPU_BUFFERUSAGE_VERTEX; bi.size=bytes;
-    if(vertices_) SDL_ReleaseGPUBuffer(device_,vertices_);
-    vertices_=SDL_CreateGPUBuffer(device_,&bi);
-    if (!vertices_) return fail("Vertex buffer");
-    SDL_GPUTransferBufferCreateInfo ti{}; ti.usage=SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD; ti.size=bytes;
-    auto* upload=SDL_CreateGPUTransferBuffer(device_,&ti);
-    if (!upload) return fail("Upload buffer");
-    auto* mapped=SDL_MapGPUTransferBuffer(device_,upload,false);
-    if (!mapped) { SDL_ReleaseGPUTransferBuffer(device_,upload); return fail("Map"); }
+    if(bytes==0) return fail("Empty battlefield geometry");
+    if(bytes>vertex_capacity_ || !vertices_ || !vertex_upload_) {
+      if(vertices_) SDL_ReleaseGPUBuffer(device_,vertices_);
+      if(vertex_upload_) SDL_ReleaseGPUTransferBuffer(device_,vertex_upload_);
+      vertex_capacity_=std::max(bytes,vertex_capacity_+vertex_capacity_/2);
+      SDL_GPUBufferCreateInfo bi{}; bi.usage=SDL_GPU_BUFFERUSAGE_VERTEX; bi.size=vertex_capacity_;
+      vertices_=SDL_CreateGPUBuffer(device_,&bi);
+      SDL_GPUTransferBufferCreateInfo ti{}; ti.usage=SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD; ti.size=vertex_capacity_;
+      vertex_upload_=SDL_CreateGPUTransferBuffer(device_,&ti);
+      if(!vertices_ || !vertex_upload_) return fail("Vertex allocation");
+    }
+    auto* mapped=SDL_MapGPUTransferBuffer(device_,vertex_upload_,true);
+    if (!mapped) return fail("Map");
     std::memcpy(mapped,mesh.data(),bytes);
-    SDL_UnmapGPUTransferBuffer(device_,upload);
+    SDL_UnmapGPUTransferBuffer(device_,vertex_upload_);
     auto* commands=SDL_AcquireGPUCommandBuffer(device_);
-    if (!commands) { SDL_ReleaseGPUTransferBuffer(device_,upload); return fail("Upload command"); }
+    if (!commands) return fail("Upload command");
     auto* copy=SDL_BeginGPUCopyPass(commands);
-    const SDL_GPUTransferBufferLocation from{upload,0};
+    const SDL_GPUTransferBufferLocation from{vertex_upload_,0};
     const SDL_GPUBufferRegion to{vertices_,0,bytes};
-    SDL_UploadToGPUBuffer(copy,&from,&to,false);
+    SDL_UploadToGPUBuffer(copy,&from,&to,true);
     SDL_EndGPUCopyPass(copy);
     const bool submitted=SDL_SubmitGPUCommandBuffer(commands);
-    SDL_ReleaseGPUTransferBuffer(device_,upload);
     return submitted || fail("Upload submit");
   }
   bool resize(SDL_Renderer* renderer,int w,int h) {
@@ -336,6 +341,7 @@ public:
     if (image_) SDL_DestroyTexture(image_);
     if (depth_) SDL_ReleaseGPUTexture(device_,depth_);
     if (vertices_) SDL_ReleaseGPUBuffer(device_,vertices_);
+    if (vertex_upload_) SDL_ReleaseGPUTransferBuffer(device_,vertex_upload_);
     if (pipeline_) SDL_ReleaseGPUGraphicsPipeline(device_,pipeline_);
     if (sampler_) SDL_ReleaseGPUSampler(device_,sampler_);
     for(auto* material:materials_) if (material) SDL_ReleaseGPUTexture(device_,material);
