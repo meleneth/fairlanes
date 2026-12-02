@@ -229,9 +229,35 @@ class BattlefieldScene {
         if(!member.alive && pose.collapse>=1.0F) continue;
         const auto appearance=member.appearance;
         const auto& visual=member.visual;
-        const float phase=angle*3.0F+static_cast<float>(slot)*1.31F;
-        const float idle=0.035F*(1.0F+std::sin(phase));
-        const float recoil=visual.hit ? 0.18F : 0.0F;
+        const float phase=angle*2.1F+static_cast<float>(slot)*2.39996F+(hostile ? 1.17F : 0.0F);
+        const float idle=visual.frozen ? 0.0F : 0.010F*(1.0F+std::sin(phase));
+        const float recoil=visual.hit ? 0.24F : 0.0F;
+        if(member.alive) {
+          const float time=static_cast<float>(roster.beat)*0.19F;
+          for(int i=0;i<8;++i) {
+            const float p=static_cast<float>(i)/8.0F;
+            const float a=p*6.2831853F+time;
+            const float cycle=std::fmod(p+time*0.23F,1.0F);
+            const float x=anchor[0]+0.72F*std::cos(a);
+            const float z=anchor[2]+0.60F*std::sin(a);
+            if(visual.poisoned)
+              oval({x,anchor[1]+0.25F+cycle*2.1F,z},{0.085F,0.11F,0.085F},{0.28F,1.0F,0.12F},Material::Metal);
+            if(visual.bleeding)
+              oval({x,anchor[1]+0.2F+(1.0F-cycle)*1.45F,z},{0.055F,0.13F,0.055F},{0.94F,0.035F,0.09F},Material::Metal);
+            if(visual.frozen) {
+              const float ice_height=0.30F+0.35F*p;
+              const Point base{x,anchor[1]+0.08F,z};
+              const Point tip{x,base[1]+ice_height,z};
+              constexpr Point ice{0.48F,0.85F,1.0F};
+              const Point l{x-0.12F,base[1],z}, rr{x+0.12F,base[1],z};
+              const Point n{x,base[1],z-0.12F}, f{x,base[1],z+0.12F};
+              triangle(l,n,tip,ice,Material::Metal,{0,0},{1,0},{0.5F,1});
+              triangle(n,rr,tip,ice,Material::Metal,{0,0},{1,0},{0.5F,1});
+              triangle(rr,f,tip,ice,Material::Metal,{0,0},{1,0},{0.5F,1});
+              triangle(f,l,tip,ice,Material::Metal,{0,0},{1,0},{0.5F,1});
+            }
+          }
+        }
 
         const auto emit_character_part=[&](battlefield_content::Part part) {
           const float facing=hostile ? -1.0F : 1.0F;
