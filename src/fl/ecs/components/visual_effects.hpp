@@ -41,6 +41,16 @@ inline seerin::uWu decal_time(const entt::registry& reg) {
   return clock ? clock->now : seerin::uWu{};
 }
 
+// Latest authoritative level-up; sampled against the world presentation clock.
+struct LevelUpSparkle {
+  seerin::uWu started{};
+  static constexpr int duration_seconds = 3;
+  [[nodiscard]] float progress(seerin::uWu now) const noexcept {
+    constexpr auto ticks = duration_seconds * seerin::UWU_PER_BEAT.v * seerin::BEATS_PER_SEC;
+    return std::clamp(static_cast<float>(now.v-started.v)/static_cast<float>(ticks),0.0F,1.0F);
+  }
+};
+
 struct DecalEffect {
   seerin::uWu expires_at{};
   std::chrono::milliseconds duration{1000};
