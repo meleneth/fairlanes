@@ -3,6 +3,7 @@
 #include "fl/presentation/combat_animation_timeline.hpp"
 #include "grand_central.hpp"
 
+#include <array>
 #include <deque>
 #include <exception>
 #include <memory>
@@ -15,6 +16,7 @@
 
 // #include "fl/assert.hpp"
 #include "fl/context.hpp"
+#include "fl/ecs/components/combat_affinity.hpp"
 #include "fl/ecs/components/is_account.hpp"
 #include "fl/ecs/components/is_party.hpp"
 #include "fl/ecs/components/party_member.hpp"
@@ -79,7 +81,16 @@ void GrandCentral::_create_initial_accounts() {
           ")");
 
       for (std::size_t m = 0; m < num_members_per_party_; ++m) {
-        party_data.recruit_member(hero_names[player_index]);
+        const auto member = party_data.recruit_member(hero_names[player_index]);
+        if (!story_mode_ && !record_progress_ && member != entt::null) {
+          using fl::primitives::CombatAffinity;
+          constexpr std::array affinities{CombatAffinity::Cloth, CombatAffinity::Leather,
+                                          CombatAffinity::Plate};
+          auto stream = rng_.stream("chaos.initial_armor_affinity");
+          const auto index = static_cast<std::size_t>(
+              stream.random_index(static_cast<int>(affinities.size())));
+          reg_.get<fl::ecs::components::ActiveCombatAffinity>(member).value = affinities[index];
+        }
         ++player_index;
       }
 
