@@ -9,7 +9,7 @@
 #include <string>
 
 #include "fl/context.hpp"
-#include "fl/grand_central.hpp"
+#include "fl/presentation/session_context.hpp"
 
 #include "layout.hpp"
 #include "theme.hpp"
@@ -36,9 +36,11 @@
 
 namespace {
 using namespace fl::mobile;
-int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe) {
-  fl::GrandCentral journey_game{1, 1, 0, true, true, std::nullopt, true, true};
-  journey_game.innervate_event_system();
+int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe,
+        fl::presentation::SessionContext initial,
+        fl::presentation::SessionSelectionBus& selection_bus) {
+  using namespace fl::presentation;
+  std::optional<SessionContext> active{std::move(initial)};
   using Clock = std::chrono::steady_clock;
   auto previous = Clock::now();
   bool running = true;
@@ -47,12 +49,10 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe) {
   Navigation navigation;
   BattlefieldScene battlefield;
   BestiaryView bestiary;
-  constexpr std::uint64_t chaos_seed=0xFA17ULL;
-  constexpr std::uint8_t chaos_parties=5;
-  std::unique_ptr<fl::GrandCentral> chaos_game;
+  bool chaos_game=false;
   std::size_t journey_selected=0;
-  const auto active_game = [&]() -> fl::GrandCentral& { return chaos_game ? *chaos_game : journey_game; };
-  const auto active_account = [&]() { return active_game().account_context(0); };
+  const auto active_game = [&]() -> SessionContext& { return *active; };
+  const auto active_account = [&]() { return active->account; };
   const auto zoo_button=[](Rect title) { return Rect{title.x,title.y,title.w/2-2,title.h}; };
   const auto chaos_button=[](Rect title) { return Rect{title.x+title.w/2+2,title.y,title.w/2-2,title.h}; };
   Rect logical_canvas{0, 0, static_cast<float>(width), static_cast<float>(height)};
@@ -86,13 +86,18 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe) {
   const auto mouse_pointer = [](SDL_MouseID id) {
     return PointerId{PointerDevice::Mouse, static_cast<std::int64_t>(id), 0};
   };
-  const auto start_journey = [&] {
+  auto session_changed = selection_bus.subscribe<SessionChanged>([&](const auto& event) {
+    if (event.chaos) journey_selected=selected;
+    active.emplace(event.context);
+    chaos_game=event.chaos;
+    selected=event.chaos ? 0 : journey_selected;
     log.cancel(); log.live();
     character.inspected=entt::null;
     character.clear_lists(); story.clear_lists();
-    chaos_game.reset(); selected=journey_selected;
-    active_game().session_bus().emit(fl::events::SessionEvent{fl::events::SimulationClockReset{}});
     previous=Clock::now();
+  });
+  const auto start_journey = [&] {
+    selection_bus.emit(SessionSelectionEvent{JourneyRequested{}});
   };
   const auto request_back = [&] {
     const auto result = navigation.request_back(log.active(), [&] { log.cancel(); });
@@ -115,14 +120,7 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe) {
         navigation.open<Screen::Bestiary>(); return;
       }
       if (chaos_button(combat_layout.title).contains(x,y)) {
-        if (!chaos_game) {
-          journey_selected=selected;
-          chaos_game=std::make_unique<fl::GrandCentral>(1,chaos_parties,5,false,false,chaos_seed,false,false);
-          chaos_game->innervate_event_system(false);
-          selected=0;
-          previous=Clock::now();
-          log.live(); character.inspected=entt::null; character.clear_lists();
-        }
+        selection_bus.emit(SessionSelectionEvent{ChaosRequested{}});
         return;
       }
     }
@@ -139,7 +137,7 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe) {
     }
     if (StoryManagement::paginated(navigation.current())) {
       pagination = &story.story_pages; size = story_page_size;
-      count = story.count(navigation.current(), game.objectives());
+      count = story.count(navigation.current(), game.story);
     }
     pagination->refresh(count, size);
     const auto first = pagination->first();
@@ -157,7 +155,7 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe) {
     if (chaos_game && action->kind == ActionKind::OpenTowers) return;
     if (character.handle(*action, account, selected, navigation, first)) return;
     if (towers.handle(*action, account, selected, navigation)) return;
-    if (story.handle(*action, game.objectives(), navigation, first)) return;
+    if (story.handle(*action, game.story, navigation, first)) return;
     if (log.handle(*action, account, selected, navigation)) return;
     if (settings.handle(*action, navigation, [](const char* url) { return SDL_OpenURL(url); })) return;
     switch (action->kind) {
@@ -191,7 +189,7 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe) {
     case ActionKind::OpenSettings:
     case ActionKind::UpdateApk: break;
     case ActionKind::SetOverdrive:
-      game.session_bus().emit(fl::events::SessionEvent{
+      game.events.emit(fl::events::SessionEvent{
           fl::events::SimulationRateRequested{static_cast<int>(action->party)}});
       previous = Clock::now();
       break;
@@ -203,7 +201,7 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe) {
       break;
     case ActionKind::Back: request_back(); break;
     case ActionKind::ToggleAutoplay:
-      game.session_bus().emit(fl::events::SessionEvent{fl::events::SimulationAutoplayToggleRequested{}});
+      game.events.emit(fl::events::SessionEvent{fl::events::SimulationAutoplayToggleRequested{}});
       previous=Clock::now();
       break;
     }
@@ -224,9 +222,9 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe) {
       case SDL_EVENT_WINDOW_SAFE_AREA_CHANGED:
         log.cancel(); canvas_ready = configure(); break;
       case SDL_EVENT_WILL_ENTER_BACKGROUND: log.cancel(); paused = true;
-        active_game().session_bus().emit(fl::events::SessionEvent{fl::events::SimulationSuspended{}}); break;
+        active_game().events.emit(fl::events::SessionEvent{fl::events::SimulationSuspended{}}); break;
       case SDL_EVENT_DID_ENTER_FOREGROUND: paused = false; previous = Clock::now();
-        active_game().session_bus().emit(fl::events::SessionEvent{fl::events::SimulationResumed{}}); break;
+        active_game().events.emit(fl::events::SessionEvent{fl::events::SimulationResumed{}}); break;
       case SDL_EVENT_MOUSE_BUTTON_DOWN:
         if (canvas_ready && !paused && event.button.button == SDL_BUTTON_LEFT &&
             event.button.which != SDL_TOUCH_MOUSEID && !log.active() &&
@@ -270,7 +268,7 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe) {
       default: break;
       }
       if (previous_screen != navigation.current()) {
-        active_game().session_bus().emit(fl::events::SessionEvent{
+        active_game().events.emit(fl::events::SessionEvent{
             fl::events::SimulationViewPaused{navigation.current() == Screen::Bestiary}});
         log.cancel();
         canvas_ready = configure();
@@ -283,8 +281,8 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe) {
       auto& game=active_game();
       const auto account=active_account();
       if (navigation.current() == Screen::Bestiary) bestiary.advance(frame_seconds);
-      game.session_bus().emit(fl::events::SessionEvent{fl::events::WallTimeElapsed{frame_seconds}});
-      game.session_bus().emit(fl::events::SessionEvent{fl::events::RenderPreparationRequested{}});
+      game.events.emit(fl::events::SessionEvent{fl::events::WallTimeElapsed{frame_seconds}});
+      game.events.emit(fl::events::SessionEvent{fl::events::RenderPreparationRequested{}});
       if (canvas_ready) {
         const auto before_validation = navigation.current();
         const auto& parties = account.account_data().parties();
@@ -305,11 +303,11 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe) {
         } else if (navigation.current() == Screen::Skills) {
           character.refresh_skills(account);
           draw_skills(renderer, account, character.inspected, character.displayed_skills, character.skill_pages.page(), character.chosen_skill.value(), character.feedback, management_layout);
-        } else if (story.draw(renderer, navigation.current(), game.objectives(), story_layout)) {
+        } else if (story.draw(renderer, navigation.current(), game.story, story_layout)) {
         } else if (log.draw(renderer, account, selected, navigation.current())) {
         } else if (navigation.current() == Screen::Towers) {
           draw_towers(renderer, parties[selected], towers.tower, towers.floor, towers.feedback, tower_layout);
-        } else if (settings.draw(renderer, navigation.current(), game.world_clock().beat_rate_multiplier(), settings_layout)) {
+        } else if (settings.draw(renderer, navigation.current(), game.clock.beat_rate_multiplier(), settings_layout)) {
         } else if (navigation.current() == Screen::Equipment) {
           character.displayed_items = matching_equipment(account, parties[selected], character.slot);
           character.item_pages.refresh(character.displayed_items.size(), inventory_page_size);
@@ -317,9 +315,9 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe) {
         } else if (navigation.current() == Screen::Character)
           draw_character(renderer, account, character.inspected, management_layout, character.feedback);
         else
-          draw_combat(renderer, account, selected, game.world_clock().elapsed_beats(),
-                      game.simulation_autoplay(),
-                      game.world_clock().beat_rate_multiplier(), combat_layout);
+          draw_combat(renderer, account, selected, game.clock.elapsed_beats(),
+                      game.autoplay(),
+                      game.clock.beat_rate_multiplier(), combat_layout);
         if (navigation.current() == Screen::Combat && chaos_game) {
           button(renderer,combat_layout.village,"Start",true);
           button(renderer,combat_layout.towers,"Towers",false,false);
@@ -340,9 +338,14 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe) {
   }
   return 0;
 }
-} // namespace
+ } // namespace
 
-int main(int, char**) {
+namespace fl::mobile {
+int run_platform(fl::presentation::SessionContext, fl::presentation::SessionSelectionBus&);
+}
+
+int fl::mobile::run_platform(fl::presentation::SessionContext initial,
+                             fl::presentation::SessionSelectionBus& selection_bus) {
   if (!SDL_Init(SDL_INIT_VIDEO)) {
     SDL_Log("SDL_Init: %s", SDL_GetError());
     return 1;
@@ -371,7 +374,7 @@ int main(int, char**) {
     return 1;
   }
   int status = 1;
-  try { UiTypography typography(renderer); status = run(renderer, gpu_probe); }
+  try { UiTypography typography(renderer); status = run(renderer, gpu_probe, std::move(initial), selection_bus); }
   catch (const std::exception& error) { SDL_Log("Fairlanes: %s", error.what()); }
   catch (...) { SDL_Log("Fairlanes: unknown exception"); }
   SDL_DestroyRenderer(renderer);
@@ -380,3 +383,6 @@ int main(int, char**) {
   SDL_Quit();
   return status;
 }
+
+int fairlanes_mobile_entry();
+int main(int, char**) { return fairlanes_mobile_entry(); }

@@ -16,7 +16,7 @@ endif()
 set(allowed
   "src/fairlanes.cpp"
   "src/fairlanes_regression.cpp"
-  "src/mobile/main.cpp"
+  "src/fairlanes_mobile.cpp"
   "src/fl/grand_central.cpp"
   "src/fl/grand_central.hpp")
 foreach(source IN LISTS sources)
