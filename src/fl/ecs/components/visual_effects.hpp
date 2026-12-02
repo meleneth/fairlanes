@@ -45,7 +45,7 @@ struct DecalEffect {
   using Clock = std::chrono::steady_clock;
 
   seerin::uWu expires_at{};
-  Clock::time_point started_at = Clock::now();
+  Clock::time_point started_at{};
   std::chrono::milliseconds duration{1000};
   fl::presentation::DecalAnimationKind animation_kind{
       fl::presentation::DecalAnimationKind::FlameWave};
@@ -62,6 +62,15 @@ struct DecalEffect {
               fl::presentation::DecalConfig effect_config = {}, int overscan_lines = 0)
       : expires_at(expires), started_at(started), duration(effect_duration), animation_kind(kind),
         config(std::move(effect_config)), extra_height(overscan_lines) {}
+
+  DecalEffect(seerin::uWu expires, seerin::uWu started,
+              std::chrono::milliseconds effect_duration,
+              fl::presentation::DecalAnimationKind kind =
+                  fl::presentation::DecalAnimationKind::FlameWave,
+              fl::presentation::DecalConfig effect_config = {}, int overscan_lines = 0)
+      : expires_at(expires), duration(effect_duration), animation_kind(kind),
+        config(std::move(effect_config)), extra_height(overscan_lines),
+        simulation_start(started) {}
 
   [[nodiscard]] bool simulation_finished(seerin::uWu now) const noexcept {
     const auto ticks=duration.count()*seerin::UWU_PER_BEAT.v*seerin::BEATS_PER_SEC/1000;
