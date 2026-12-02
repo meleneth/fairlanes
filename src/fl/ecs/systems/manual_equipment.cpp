@@ -18,7 +18,8 @@ ManualEquipmentSystem::bind_listener(fl::context::PartyCtx& party_ctx) {
   return fl::events::ScopedPartyListener{
       party_ctx.bus(), std::in_place_type<fl::events::EquipmentEquipRequested>,
       [&party_ctx](const fl::events::EquipmentEquipRequested& request) {
-        (void)ManualEquipmentSystem::commit(party_ctx, request);
+        const bool accepted = ManualEquipmentSystem::commit(party_ctx, request);
+        party_ctx.bus().emit(fl::events::PartyEvent{fl::events::EquipmentEquipResolved{request.member, accepted}});
       }};
 }
 

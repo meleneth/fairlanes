@@ -436,6 +436,8 @@ private:
   fl::events::ScopedPartyListener town_revitalize_sub_{};
   fl::events::ScopedPartyListener loot_drop_sub_{};
   fl::events::ScopedPartyListener manual_equipment_sub_{};
+  fl::events::ScopedPartyListener skill_equip_sub_{};
+  fl::events::ScopedPartyListener affinity_sub_{};
   fl::events::ScopedPartyListener tower_progress_sub_{};
   int town_penalty_beats_remaining_{0};
 

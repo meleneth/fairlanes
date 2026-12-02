@@ -26,6 +26,11 @@ foreach(source IN LISTS sources)
     message(FATAL_ERROR "Composition root dependency forbidden in ${relative}")
   endif()
 
+  # Frontends may publish requests, but must never invoke a domain commit directly.
+  if(relative MATCHES "^src/mobile/" AND contents MATCHES "::commit[ \t\r\n]*\\(")
+    message(FATAL_ERROR "Direct domain commit forbidden in mobile frontend: ${relative}")
+  endif()
+
   if(source IN_LIST generated_sources OR relative MATCHES "^src/(fl|sr)/")
     if(NOT source IN_LIST generated_sources AND relative MATCHES
        "^src/fl/(widgets/|generated/ftxer_|(desktop_session|chaos_attract_session|web_screen_bridge|lospec500)[.])")

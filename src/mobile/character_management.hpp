@@ -1,7 +1,8 @@
 #pragma once
 #include "fl/context.hpp"
-#include "fl/ecs/systems/manual_equipment.hpp"
-#include "fl/ecs/systems/change_combat_affinity.hpp"
+#include "fl/events/party_bus.hpp"
+#include "fl/primitives/account_data.hpp"
+#include <array>
 #include "equipment_view.hpp"
 #include "progression_view.hpp"
 #include "pagination.hpp"
@@ -50,24 +51,31 @@ public:
       return true;
     case ActionKind::EquipSkill:
     case ActionKind::UnequipSkill:
-      if (chosen_skill.value() && selected < parties.size() && parties[selected].members().contains(inspected))
-        feedback = change_skill(account, inspected, *chosen_skill.value(), action.kind == ActionKind::EquipSkill)
-            ? "Skills updated." : "Skill change rejected.";
+      if (chosen_skill.value() && selected < parties.size()) {
+        auto& bus = account.account_data().party(selected).party_bus();
+        auto response = bus.subscribe<fl::events::SkillEquipResolved>([&](const auto& event) {
+          if (event.member == inspected) feedback = event.accepted ? "Skills updated." : "Skill change rejected.";
+        });
+        bus.emit(fl::events::PartyEvent{fl::events::SkillEquipRequested{
+            inspected, *chosen_skill.value(), action.kind == ActionKind::EquipSkill}});
+      }
       return true;
     case ActionKind::SetAffinity: {
       using Affinity=fl::primitives::CombatAffinity;
-      using Result=fl::ecs::systems::AffinityChangeResult;
+      using Result=fl::events::CombatAffinityOutcome;
       constexpr std::array choices{Affinity::Cloth,Affinity::Leather,Affinity::Plate};
       if(selected>=parties.size() || action.party>=choices.size()) return true;
-      auto& party=account.account_data().party(selected);
-      const auto result=fl::ecs::systems::ChangeCombatAffinity::commit(
-          party.party_ctx(),inspected,choices[action.party]);
-      switch(result) {
+      auto& bus=account.account_data().party(selected).party_bus();
+      auto response=bus.subscribe<fl::events::CombatAffinityResolved>([&](const auto& event) {
+      if (event.member != inspected) return;
+      switch(event.outcome) {
       case Result::Changed: feedback="Affinity updated."; break;
       case Result::Unchanged: feedback="Already active."; break;
       case Result::NotInTown: feedback="Affinity: town only."; break;
       case Result::NotAMember: feedback="Character unavailable."; break;
       }
+      });
+      bus.emit(fl::events::PartyEvent{fl::events::CombatAffinityRequested{inspected,choices[action.party]}});
       return true;
     }
     case ActionKind::InspectCharacter:
@@ -86,9 +94,11 @@ public:
       if (selected < parties.size() && first + action.party < displayed_items.size()) {
         auto& party = account.account_data().party(selected);
         const auto item = displayed_items[first + action.party];
-        const bool equipped = fl::ecs::systems::ManualEquipmentSystem::commit(
-            party.party_ctx(), fl::events::EquipmentEquipRequested{inspected, slot, item});
-        feedback = equipped ? "Equipment updated." : "Equip rejected.";
+        auto& bus=party.party_bus();
+        auto response=bus.subscribe<fl::events::EquipmentEquipResolved>([&](const auto& event) {
+          if(event.member==inspected) feedback=event.accepted ? "Equipment updated." : "Equip rejected.";
+        });
+        bus.emit(fl::events::PartyEvent{fl::events::EquipmentEquipRequested{inspected,slot,item}});
         displayed_items.clear();
       }
       return true;

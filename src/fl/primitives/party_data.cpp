@@ -19,6 +19,7 @@
 #include "fl/ecs/systems/grant_xp_to_party.hpp"
 #include "fl/ecs/systems/loot_drop.hpp"
 #include "fl/ecs/systems/manual_equipment.hpp"
+#include "fl/ecs/systems/change_combat_affinity.hpp"
 #include "fl/events/party_bus.hpp"
 #include "fl/fsm/party_loop_machine.hpp"
 #include "fl/generated/floor_content.hpp"
@@ -70,6 +71,36 @@ PartyData::PartyData(entt::entity party_id, fl::context::AccountCtx& account_ctx
       [this](const fl::events::PartyRevitalizeRequested&) { revitalize_members(); }};
   loot_drop_sub_ = fl::ecs::systems::LootDropSystem::bind_listener(party_ctx_);
   manual_equipment_sub_ = fl::ecs::systems::ManualEquipmentSystem::bind_listener(party_ctx_);
+  skill_equip_sub_ = fl::events::ScopedPartyListener{
+      party_bus_, std::in_place_type<fl::events::SkillEquipRequested>,
+      [this](const fl::events::SkillEquipRequested& request) {
+        bool accepted = false;
+        if (members().contains(request.member) && party_ctx_.reg().valid(request.member)) {
+          auto* member = party_ctx_.reg().try_get<fl::ecs::components::PartyMember>(request.member);
+          if (member && member->can_equip_skill(request.skill)) {
+            if (request.equip) accepted = member->equip_known_skill(request.skill);
+            else if (request.skill.base != fl::skills::SkillId::Observe)
+              accepted = member->closet().unequip_skill(request.skill);
+          }
+        }
+        party_bus_.emit(fl::events::PartyEvent{fl::events::SkillEquipResolved{request.member, accepted}});
+      }};
+  affinity_sub_ = fl::events::ScopedPartyListener{
+      party_bus_, std::in_place_type<fl::events::CombatAffinityRequested>,
+      [this](const fl::events::CombatAffinityRequested& request) {
+        using Result = fl::ecs::systems::AffinityChangeResult;
+        using Outcome = fl::events::CombatAffinityOutcome;
+        const auto result = fl::ecs::systems::ChangeCombatAffinity::commit(
+            party_ctx_, request.member, request.affinity);
+        auto outcome = Outcome::NotAMember;
+        switch (result) {
+        case Result::Changed: outcome = Outcome::Changed; break;
+        case Result::Unchanged: outcome = Outcome::Unchanged; break;
+        case Result::NotAMember: outcome = Outcome::NotAMember; break;
+        case Result::NotInTown: outcome = Outcome::NotInTown; break;
+        }
+        party_bus_.emit(fl::events::PartyEvent{fl::events::CombatAffinityResolved{request.member, outcome}});
+      }};
   tower_progress_sub_ = fl::events::ScopedPartyListener{
       party_bus_, std::in_place_type<fl::events::PartyVictory>,
       [this](const fl::events::PartyVictory&) { commit_tower_victory(); }};

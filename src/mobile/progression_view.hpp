@@ -17,7 +17,6 @@ struct StoryState {
   std::size_t page{};
 };
 std::vector<fl::skills::SkillKey> known_skills(const fl::context::AccountCtx&, entt::entity);
-bool change_skill(const fl::context::AccountCtx&, entt::entity, fl::skills::SkillKey, bool equip);
 void draw_skills(SDL_Renderer*, const fl::context::AccountCtx&, entt::entity,
                  const std::vector<fl::skills::SkillKey>&, std::size_t,
                  std::optional<fl::skills::SkillKey>, std::string_view, const ManagementLayout&);

@@ -27,7 +27,6 @@
 #include "log_management.hpp"
 #include "story_management.hpp"
 #include "fl/primitives/objective_system.hpp"
-#include "fl/ecs/systems/manual_equipment.hpp"
 #include "viewport.hpp"
 #include "viewport_debug.hpp"
 #include "gpu_probe.hpp"

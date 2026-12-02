@@ -12,6 +12,7 @@
 #include "fl/loot/equipment_slot.hpp"
 #include "fl/monsters/monster_kind.hpp"
 #include "fl/primitives/cycle.hpp"
+#include "fl/primitives/combat_affinity.hpp"
 #include "fl/resources/combat_resource.hpp"
 #include "fl/skills/skill.hpp"
 #include "fl/consumables/consumable_kind.hpp"
@@ -125,6 +126,28 @@ struct EquipmentEquipRequested {
   fl::loot::EquipmentSlot slot{fl::loot::EquipmentSlot::chest};
   entt::entity item{entt::null};
 };
+struct EquipmentEquipResolved {
+  entt::entity member{entt::null};
+  bool accepted{};
+};
+struct SkillEquipRequested {
+  entt::entity member{entt::null};
+  fl::skills::SkillKey skill{fl::skills::SkillId::Observe};
+  bool equip{};
+};
+struct SkillEquipResolved {
+  entt::entity member{entt::null};
+  bool accepted{};
+};
+struct CombatAffinityRequested {
+  entt::entity member{entt::null};
+  fl::primitives::CombatAffinity affinity{fl::primitives::CombatAffinity::Neutral};
+};
+enum class CombatAffinityOutcome { Changed, Unchanged, NotAMember, NotInTown };
+struct CombatAffinityResolved {
+  entt::entity member{entt::null};
+  CombatAffinityOutcome outcome{};
+};
 struct EquipmentEquipped {
   entt::entity member{entt::null};
   fl::loot::EquipmentSlot slot{fl::loot::EquipmentSlot::chest};
@@ -170,7 +193,8 @@ using PartyEvent = std::variant<
     BiomeUnlocked, CycleUnlocked, PartyCombatStarted, PartyLeftCombat, PartyReturnToTownRequested,
     PartyReturnedToTown, PartySummonedToRaid, PartyRaidResolved, PartyGainedXP, PartyGainedLevel,
     PartyHealed, PartyRevitalizeRequested, LootDropRequested, PartyTick, MonsterEncountered,
-    SkillWitnessed, EquipmentEquipRequested, EquipmentEquipped, PartyActivityChanged,
+    SkillWitnessed, EquipmentEquipRequested, EquipmentEquipped, EquipmentEquipResolved,
+    SkillEquipRequested, SkillEquipResolved, CombatAffinityRequested, CombatAffinityResolved, PartyActivityChanged,
     MaterialGathered, MaterialsConsumed, ProductCrafted, ProfessionExperienceGained,
     SkillStudyCompleted, ProductionBlocked>;
 

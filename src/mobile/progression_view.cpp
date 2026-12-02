@@ -34,16 +34,6 @@ std::vector<fl::skills::SkillKey> known_skills(const fl::context::AccountCtx& ac
   const auto skills = m->member_data().grimoire().known_skills();
   return {skills.begin(), skills.end()};
 }
-bool change_skill(const fl::context::AccountCtx& account, entt::entity entity,
-                  fl::skills::SkillKey skill, bool equip) {
-  if (!account.reg().valid(entity)) return false;
-  auto* m = account.reg().try_get<PartyMember>(entity);
-  if (!m || !m->can_equip_skill(skill)) return false;
-  if (equip) return m->equip_known_skill(skill);
-  // Observe owns the reserved slot; ordinary unequip retains learned history.
-  if (skill.base == fl::skills::SkillId::Observe) return false;
-  return m->closet().unequip_skill(skill);
-}
 void draw_skills(SDL_Renderer* renderer, const fl::context::AccountCtx& account,
                  entt::entity entity, const std::vector<fl::skills::SkillKey>& skills,
                  std::size_t page, std::optional<fl::skills::SkillKey> selection,
