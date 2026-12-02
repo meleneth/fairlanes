@@ -22,6 +22,7 @@
 #include "fl/primitives/random_hub.hpp"
 #include "fl/primitives/tower_balance.hpp"
 #include "fl/primitives/world_clock.hpp"
+#include "fl/primitives/beat_scheduler.hpp"
 #include "sr/beat_bus.hpp"
 
 namespace fl {
@@ -104,6 +105,8 @@ public:
     return gc_beat_bus_;
   }
 
+  fl::events::SessionBus& session_bus() noexcept { return session_bus_; }
+
   // ---- behavior ----
   fl::context::AccountCtx account_context(std::size_t idx);
   fl::context::AccountCtx account_context(fl::primitives::AccountData& account);
@@ -141,6 +144,13 @@ private:
 
   std::unique_ptr<fl::presentation::CombatLog> game_log_;
   std::unique_ptr<fl::primitives::FancyLogSink> fancy_log_sink_;
+
+  fl::events::SessionBus session_bus_;
+  fl::primitives::BeatScheduler beat_scheduler_{world_clock_, [this] { advance_beat(); }};
+  fl::primitives::BeatSchedulerWiring beat_wiring_{session_bus_, beat_scheduler_, world_clock_};
+  fl::events::SessionBus::Subscription<fl::events::RenderPreparationRequested> render_sub_{
+      session_bus_.subscribe<fl::events::RenderPreparationRequested>(
+          [this](const auto&) { resolve_visuals_for_render(); })};
 
   // ---- internal helpers ----
   void _create_initial_accounts();

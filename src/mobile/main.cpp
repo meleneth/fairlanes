@@ -41,7 +41,6 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe) {
   journey_game.innervate_event_system();
   using Clock = std::chrono::steady_clock;
   auto previous = Clock::now();
-  double pending = 0;
   bool running = true;
   bool paused = false;
   std::size_t selected = 0;
@@ -93,7 +92,8 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe) {
     character.inspected=entt::null;
     character.clear_lists(); story.clear_lists();
     chaos_game.reset(); selected=journey_selected;
-    pending=0; previous=Clock::now();
+    active_game().session_bus().emit(fl::events::SessionEvent{fl::events::SimulationClockReset{}});
+    previous=Clock::now();
   };
   const auto request_back = [&] {
     const auto result = navigation.request_back(log.active(), [&] { log.cancel(); });
@@ -121,7 +121,7 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe) {
           chaos_game=std::make_unique<fl::GrandCentral>(1,chaos_parties,5,false,false,chaos_seed,false,false);
           chaos_game->innervate_event_system(false);
           chaos_autoplay=true; selected=0;
-          pending=0; previous=Clock::now();
+          previous=Clock::now();
           log.live(); character.inspected=entt::null; character.clear_lists();
         }
         return;
@@ -192,9 +192,8 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe) {
     case ActionKind::OpenSettings:
     case ActionKind::UpdateApk: break;
     case ActionKind::SetOverdrive:
-      game.world_clock().set_beat_rate_multiplier(static_cast<int>(action->party));
-      // Do not reinterpret time accumulated at the previous speed.
-      pending = 0;
+      game.session_bus().emit(fl::events::SessionEvent{
+          fl::events::SimulationRateRequested{static_cast<int>(action->party)}});
       previous = Clock::now();
       break;
     case ActionKind::SelectParty: selected = action->party; break;
@@ -205,7 +204,11 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe) {
       break;
     case ActionKind::Back: request_back(); break;
     case ActionKind::ToggleAutoplay:
-      if (chaos_game) { chaos_autoplay=!chaos_autoplay; pending=0; previous=Clock::now(); }
+      if (chaos_game) {
+        chaos_autoplay=!chaos_autoplay;
+        game.session_bus().emit(fl::events::SessionEvent{fl::events::SimulationClockReset{}});
+        previous=Clock::now();
+      }
       else if (auto* objectives = game.objectives())
         objectives->bus().emit(fl::events::StoryEvent{fl::events::AutoplayRequested{!objectives->autoplay_enabled()}});
       break;
@@ -226,8 +229,10 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe) {
       case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
       case SDL_EVENT_WINDOW_SAFE_AREA_CHANGED:
         log.cancel(); canvas_ready = configure(); break;
-      case SDL_EVENT_WILL_ENTER_BACKGROUND: log.cancel(); paused = true; pending = 0; break;
-      case SDL_EVENT_DID_ENTER_FOREGROUND: paused = false; previous = Clock::now(); break;
+      case SDL_EVENT_WILL_ENTER_BACKGROUND: log.cancel(); paused = true;
+        active_game().session_bus().emit(fl::events::SessionEvent{fl::events::SimulationSuspended{}}); break;
+      case SDL_EVENT_DID_ENTER_FOREGROUND: paused = false; previous = Clock::now();
+        active_game().session_bus().emit(fl::events::SessionEvent{fl::events::SimulationResumed{}}); break;
       case SDL_EVENT_MOUSE_BUTTON_DOWN:
         if (canvas_ready && !paused && event.button.button == SDL_BUTTON_LEFT &&
             event.button.which != SDL_TOUCH_MOUSEID && !log.active() &&
@@ -283,14 +288,9 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe) {
       const auto account=active_account();
       const bool advance_world=navigation.current()!=Screen::Bestiary && (!chaos_game || chaos_autoplay);
       if (navigation.current() == Screen::Bestiary) bestiary.advance(frame_seconds);
-      if (advance_world) pending += frame_seconds;
-      const double interval = 1.0 / game.world_clock().effective_beats_per_wall_second();
-      // Bound work per frame, retaining unprocessed simulation time.
-      for (int i = 0; advance_world && i < 32 && pending >= interval; ++i) {
-        game.advance_beat();
-        pending -= interval;
-      }
-      game.resolve_visuals_for_render();
+      if (advance_world)
+        game.session_bus().emit(fl::events::SessionEvent{fl::events::WallTimeElapsed{frame_seconds}});
+      game.session_bus().emit(fl::events::SessionEvent{fl::events::RenderPreparationRequested{}});
       for (const auto& party : account.account_data().parties())
         if (party.log().max_entries() != log_capacity) party.log().set_max_entries(log_capacity);
       if (canvas_ready) {

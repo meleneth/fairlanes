@@ -39,6 +39,10 @@ foreach(source IN LISTS sources)
     message(FATAL_ERROR "Direct domain mutation forbidden in mobile frontend: ${relative}")
   endif()
 
+  if(relative MATCHES "^src/mobile/" AND contents MATCHES "(advance_beat|set_beat_rate_multiplier|resolve_visuals_for_render)[ \t\r\n]*\\(")
+    message(FATAL_ERROR "Direct simulation control forbidden in mobile frontend: ${relative}")
+  endif()
+
   if(source IN_LIST generated_sources OR relative MATCHES "^src/(fl|sr)/")
     if(NOT source IN_LIST generated_sources AND relative MATCHES
        "^src/fl/(widgets/|generated/ftxer_|(desktop_session|chaos_attract_session|web_screen_bridge|lospec500)[.])")
