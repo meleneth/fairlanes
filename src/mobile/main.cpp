@@ -380,7 +380,7 @@ int main(int, char**) {
     return 1;
   }
   int status = 1;
-  try { status = run(renderer, gpu_probe); }
+  try { UiTypography typography(renderer); status = run(renderer, gpu_probe); }
   catch (const std::exception& error) { SDL_Log("Fairlanes: %s", error.what()); }
   catch (...) { SDL_Log("Fairlanes: unknown exception"); }
   SDL_DestroyRenderer(renderer);
