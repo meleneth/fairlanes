@@ -7,6 +7,7 @@
 
 #include "fl/context.hpp"
 #include "fl/ecs/components/equipment.hpp"
+#include "fl/ecs/components/combat_affinity.hpp"
 #include "fl/ecs/components/party_member.hpp"
 #include "fl/ecs/components/stats.hpp"
 #include "fl/ecs/components/track_xp.hpp"
@@ -17,7 +18,7 @@
 
 namespace fl::mobile {
 void draw_character(SDL_Renderer* renderer, const fl::context::AccountCtx& account,
-                    entt::entity entity, const ManagementLayout& c) {
+                    entt::entity entity, const ManagementLayout& c, std::string_view feedback) {
   clear_background(renderer);
   auto& reg = account.reg();
   const auto summary = c.character.summary;
@@ -49,7 +50,14 @@ void draw_character(SDL_Renderer* renderer, const fl::context::AccountCtx& accou
         std::to_string(a.maximum) + " REF " + std::to_string(r.current) + "/" +
         std::to_string(r.maximum));
   }
-  label(renderer, c.character.equipment.x, c.character.equipment.y, "EQUIPMENT (tap slot)");
+  using Affinity=fl::primitives::CombatAffinity;
+  constexpr std::array choices{Affinity::Cloth,Affinity::Leather,Affinity::Plate};
+  const auto* active=reg.try_get<fl::ecs::components::ActiveCombatAffinity>(entity);
+  label(renderer,c.character.equipment.x,c.character.equipment.y,
+    feedback.empty() ? std::string_view{"ARMOR AFFINITY (town)"} : feedback);
+  for(std::size_t i=0;i<choices.size();++i)
+    button(renderer,c.affinities[i],fl::primitives::to_string(choices[i]),
+      active && active->value==choices[i]);
   std::size_t slot_index = 0;
   static_assert(equipment_slots == fl::loot::kEquipmentSlots.size());
   for (const auto slot : fl::loot::kEquipmentSlots) {

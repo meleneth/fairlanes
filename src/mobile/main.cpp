@@ -167,6 +167,7 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe) {
     case ActionKind::ChooseSkill:
     case ActionKind::EquipSkill:
     case ActionKind::UnequipSkill:
+    case ActionKind::SetAffinity:
     case ActionKind::InspectCharacter:
     case ActionKind::SelectSlot:
     case ActionKind::EquipItem: break;
@@ -323,7 +324,7 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe) {
           character.item_pages.refresh(character.displayed_items.size(), inventory_page_size);
           draw_equipment(renderer, account, character.inspected, character.slot, character.displayed_items, character.item_pages.page(), character.feedback, management_layout);
         } else if (navigation.current() == Screen::Character)
-          draw_character(renderer, account, character.inspected, management_layout);
+          draw_character(renderer, account, character.inspected, management_layout, character.feedback);
         else
           draw_combat(renderer, account, selected, game.world_clock().elapsed_beats(),
                       chaos_game ? chaos_autoplay : game.objectives() && game.objectives()->autoplay_enabled(),

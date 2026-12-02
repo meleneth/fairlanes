@@ -21,6 +21,7 @@ struct ManagementLayout {
   std::array<Rect,inventory_page_size> items{};
   std::array<Rect,skill_page_size> learned{};
   Rect manage{}, equip{}, unequip{};
+  std::array<Rect,3> affinities{};
   PageRegions item_pages{}, skill_pages{};
 };
 constexpr ManagementLayout compose_management(Rect canvas) {
@@ -32,6 +33,11 @@ constexpr ManagementLayout compose_management(Rect canvas) {
   out.skills=wide?generated::skills_wide(root):generated::skills_portrait(root);
   auto slot_area=out.character.equipment;
   slot_area.y+=18; slot_area.h=std::max(0.0F,slot_area.h-18);
+  const float affinity_height=std::min(26.0F,slot_area.h*0.15F);
+  out.affinities=arrange({slot_area.x,slot_area.y,slot_area.w,affinity_height},
+    Axis::Horizontal,std::array{Track{0,1},Track{0,1},Track{0,1}},theme::compact_gap);
+  slot_area.y+=affinity_height+theme::compact_gap;
+  slot_area.h=std::max(0.0F,slot_area.h-affinity_height-theme::compact_gap);
   out.slots=list_rows<equipment_slots>(slot_area,theme::compact_gap);
   out.items=list_rows<inventory_page_size>(out.equipment.items);
   out.learned=list_rows<skill_page_size>(out.skills.items);
@@ -50,6 +56,7 @@ constexpr std::optional<Action> management_hit(const ManagementLayout& c,Screen 
   if(!management_screen(screen))return std::nullopt;
   if(screen==Screen::Character) {
     if(c.character.back.contains(x,y))return Action{ActionKind::Back};
+    for(std::size_t i=0;i<c.affinities.size();++i)if(c.affinities[i].contains(x,y))return Action{ActionKind::SetAffinity,i};
     if(c.manage.contains(x,y))return Action{ActionKind::OpenSkills};
     for(std::size_t i=0;i<c.slots.size();++i)if(c.slots[i].contains(x,y))return Action{ActionKind::SelectSlot,i};
     return std::nullopt;

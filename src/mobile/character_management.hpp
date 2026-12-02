@@ -1,6 +1,7 @@
 #pragma once
 #include "fl/context.hpp"
 #include "fl/ecs/systems/manual_equipment.hpp"
+#include "fl/ecs/systems/change_combat_affinity.hpp"
 #include "equipment_view.hpp"
 #include "progression_view.hpp"
 #include "pagination.hpp"
@@ -53,7 +54,24 @@ public:
         feedback = change_skill(account, inspected, *chosen_skill.value(), action.kind == ActionKind::EquipSkill)
             ? "Skills updated." : "Skill change rejected.";
       return true;
+    case ActionKind::SetAffinity: {
+      using Affinity=fl::primitives::CombatAffinity;
+      using Result=fl::ecs::systems::AffinityChangeResult;
+      constexpr std::array choices{Affinity::Cloth,Affinity::Leather,Affinity::Plate};
+      if(selected>=parties.size() || action.party>=choices.size()) return true;
+      auto& party=account.account_data().party(selected);
+      const auto result=fl::ecs::systems::ChangeCombatAffinity::commit(
+          party.party_ctx(),inspected,choices[action.party]);
+      switch(result) {
+      case Result::Changed: feedback="Affinity updated."; break;
+      case Result::Unchanged: feedback="Already active."; break;
+      case Result::NotInTown: feedback="Affinity: town only."; break;
+      case Result::NotAMember: feedback="Character unavailable."; break;
+      }
+      return true;
+    }
     case ActionKind::InspectCharacter:
+      feedback.clear();
       inspected = parties[selected].members()[action.party].member_id();
       navigation.open<Screen::Character>();
       return true;
