@@ -10,6 +10,9 @@
 #include "battlefield_content.hpp"
 #include "battlefield_roster.hpp"
 #include "battlefield_decal_geometry.hpp"
+#include "battlefield_animation.hpp"
+#include <map>
+#include <memory>
 #include <optional>
 #include "ground_png.hpp"
 #include "cloth_png.hpp"
@@ -42,6 +45,9 @@ class BattlefieldScene {
   std::string error_;
   struct FloatingNumber { Point position; int amount; Color color; };
   std::vector<FloatingNumber> floating_numbers_;
+  std::map<entt::entity,std::unique_ptr<CombatAnimation>> animations_;
+  Uint64 last_frame_ticks_{};
+  float frame_seconds_{};
   std::optional<BattlefieldRoster> roster_;
   std::optional<std::size_t> gallery_index_;
   float gallery_radius_{1.0F}, gallery_center_y_{}, gallery_angle_{};
@@ -50,6 +56,13 @@ class BattlefieldScene {
   std::vector<Vertex> geometry(const BattlefieldRoster& roster,std::optional<std::size_t> gallery_index,float angle) {
     std::array<std::vector<Vertex>,material_count> groups;
     floating_numbers_.clear();
+    if(!gallery_index) {
+      const auto present=[&](entt::entity id) {
+        const auto has=[&](const auto& side) { return std::any_of(side.begin(),side.end(),[&](const auto& m){return m.entity==id;}); };
+        return has(roster.heroes)||has(roster.enemies);
+      };
+      std::erase_if(animations_,[&](const auto& entry){return !present(entry.first);});
+    }
     const auto triangle = [&](Point a,Point b,Point c,Point tint,Material material,
                               std::array<float,2> uv_a,std::array<float,2> uv_b,std::array<float,2> uv_c) {
       const Point ab{b[0]-a[0],b[1]-a[1],b[2]-a[2]}, ac{c[0]-a[0],c[1]-a[1],c[2]-a[2]};
@@ -147,26 +160,30 @@ class BattlefieldScene {
             });
           }
         }
-        if(!member.alive) continue;
+        auto& animation=animations_[member.entity];
+        if(!animation) animation=std::make_unique<CombatAnimation>();
+        animation->advance(member.visual,member.alive,frame_seconds_);
+        const auto pose=animation->sample();
+        if(!member.alive && pose.collapse>=1.0F) continue;
         const auto appearance=member.appearance;
         const auto& visual=member.visual;
         const float phase=angle*3.0F+static_cast<float>(slot)*1.31F;
         const float idle=0.035F*(1.0F+std::sin(phase));
         const float recoil=visual.hit ? 0.18F : 0.0F;
-        const float windup=visual.casting ? 0.12F*(1.0F+std::sin(phase*2.0F)) : 0.0F;
+
         const auto emit_character_part=[&](battlefield_content::Part part) {
           const float facing=hostile ? -1.0F : 1.0F;
           part.at[0]=anchor.at[0]+part.at[0]*facing;
           part.at[1]+=anchor.at[1]+anchor.size[1];
           part.at[2]=anchor.at[2]+part.at[2]*facing;
-          part.at[1]+=idle;
-          part.at[2]-=(recoil+windup)*facing;
+          part.at[1]+=idle+pose.lift;
+          part.at[2]+=(pose.forward-recoil)*facing;
           if(part.id.find("wing")!=std::string_view::npos)
             part.at[1]+=0.12F*std::sin(phase*3.0F);
-          if(visual.casting && (part.id.find("arm")!=std::string_view::npos ||
-              part.id=="sword" || part.id=="sword_guard" || part.id=="staff" || part.id=="axe" || part.id=="bow")) {
-            part.at[1]+=0.12F+windup;
-            part.at[2]+=windup*facing;
+          if(part.id.find("arm")!=std::string_view::npos || part.id=="sword" ||
+              part.id=="sword_guard" || part.id=="staff" || part.id=="axe" || part.id=="bow") {
+            part.at[1]+=0.20F*std::abs(pose.swing);
+            part.at[2]+=0.22F*pose.swing*facing;
           }
           if(visual.tint) {
             const auto tint=*visual.tint;
@@ -174,7 +191,21 @@ class BattlefieldScene {
             const float strength=visual.hit ? 0.75F : 0.30F;
             for(std::size_t i=0;i<3;++i) part.tint[i]=part.tint[i]*(1-strength)+color[i]*strength;
           }
+          auto& group=groups[static_cast<std::size_t>(part.material)];
+          const auto first=group.size();
           emit_part(part,facing);
+          if(pose.collapse>0) {
+            const float a=pose.collapse*1.5707963F;
+            const float c=std::cos(a), t=std::sin(a);
+            for(std::size_t i=first;i<group.size();++i) {
+              auto& v=group[i];
+              const float y=v.y-effect_anchor[1],z=v.z-effect_anchor[2];
+              v.y=effect_anchor[1]+y*c-z*t*facing;
+              v.z=effect_anchor[2]+y*t*facing+z*c;
+              const float ny=v.ny,nz=v.nz;
+              v.ny=ny*c-nz*t*facing; v.nz=ny*t*facing+nz*c;
+            }
+          }
         };
         if(hostile) {
           const auto parts=member.monster ? battlefield_content::monster_parts(*member.monster) :
@@ -351,7 +382,10 @@ public:
     if (!error_.empty()) return false;
     if (!device_ && !initialize(renderer)) return false;
     if (bounds.w<1 || bounds.h<1) return false;
-    if(!gallery_index) angle=static_cast<float>(SDL_GetTicks()%600000ULL)*0.001F;
+    const auto ticks=SDL_GetTicks();
+    frame_seconds_=last_frame_ticks_==0 ? 0.0F : std::min(0.1F,static_cast<float>(ticks-last_frame_ticks_)*0.001F);
+    last_frame_ticks_=ticks;
+    if(!gallery_index) angle=static_cast<float>(ticks%600000ULL)*0.001F;
     if (!roster_ || *roster_!=roster || gallery_index_!=gallery_index || (!gallery_index && angle!=gallery_angle_)) {
       if (!upload_geometry(roster,gallery_index,angle)) return false;
       roster_=roster;
