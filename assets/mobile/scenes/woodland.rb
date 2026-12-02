@@ -530,11 +530,11 @@ end
 scene :woodland_clearing do
   formation
   part :terrain, shape: :plane, at: [0,0,0], size: [14,1,14], material: :ground, repeat: 7
-  [-5.5,5.5].each_with_index do |x, side|
-    [-4,0,4].each_with_index do |z, row|
-      instance :"tree_#{side}_#{row}", of: :oak, at: [x,0,z]
-      instance :"rock_#{side}_#{row}", of: :rock, at: [x-0.65,0,z+0.65]
-    end
+  [[-6.1,-4.5],[-5.8,2.0],[-7.1,7.8],[-4.7,12.0],
+   [6.0,-1.0],[7.2,4.8],[5.4,10.5],[9.0,15.0]].each_with_index do |(x,z),i|
+    facing = x.positive? ? -1 : 1
+    instance :"tree_#{i}", of: :oak, at: [x,0,z], facing: facing
+    instance :"rock_#{i}", of: :rock, at: [x-0.65*facing,0,z+0.65], facing: facing if i % 3 != 1
   end
 end
 
@@ -558,10 +558,22 @@ end
   scene name do
     formation width: width, depth: depth
     part :terrain, shape: :plane, at: [0,0,0], size: [14,1,14], material: :ground, repeat: 7, tint: tint
-    [-5.5,5.5].each_with_index do |x,side|
-      rows.each_with_index do |z,row|
-        instance :"landmark_#{side}_#{row}", of: landmark, at: [x,0,z]
-        instance :"detail_#{side}_#{row}", of: detail, at: [x*0.82,0,z+0.6]
+    # Content-only seeded variation: independent sides, gaps, staggered depth,
+    # and a rotated landmark/detail cluster on the right. Never use combat RNG.
+    random = Random.new(name.to_s.each_byte.reduce(0) { |hash,byte| (hash*31+byte) & 0xffffffff })
+    [-1,1].each_with_index do |side,side_index|
+      facing = -side
+      slots = rows + [8,12,17]
+      gap = random.rand(rows.length)
+      slots.each_with_index do |z,row|
+        next if row == gap || (row >= rows.length && random.rand < 0.22)
+        x = side*(5.8 + random.rand*1.8 + [z-6,0].max*0.22)
+        depth_z = z + random.rand(-0.85..0.85)
+        instance :"landmark_#{side_index}_#{row}", of: landmark, at: [x,0,depth_z], facing: facing
+        if (landmark == :cactus && detail == :rock) || random.rand < 0.70
+          instance :"detail_#{side_index}_#{row}", of: detail,
+            at: [x+0.95*facing,0,depth_z+0.6*facing], facing: facing
+        end
       end
     end
   end
