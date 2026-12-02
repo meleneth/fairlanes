@@ -7,7 +7,7 @@ namespace fl::mobile {
 struct BattlefieldCamera {
   using Point = std::array<float,3>;
   using Uniform = std::array<float,16>;
-  static constexpr float battlefield_pitch = 0.6108652382F;
+  static constexpr float battlefield_pitch = 0.3490658504F;
   static constexpr float gallery_pitch = 0.607450F;
   static constexpr float padding = 0.96F;
   static constexpr float depth_scale = 0.035F;
