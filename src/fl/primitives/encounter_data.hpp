@@ -167,6 +167,7 @@ private:
       fl::events::ScopedCombatantListener freeze_ended_;
       fl::events::ScopedCombatantListener cast_started_;
       fl::events::ScopedCombatantListener cast_finished_;
+      fl::events::ScopedCombatantListener visual_started_, visual_finished_, visual_selected_, visual_hit_, visual_death_;
     };
 
     fl::events::ScopedPartyListener party_beat_;
