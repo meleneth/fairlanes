@@ -8,6 +8,8 @@
 #include "fl/ecs/components/stats.hpp"
 #include "combat_roster.hpp"
 #include "battlefield_visuals.hpp"
+#include "fl/presentation/palette.hpp"
+#include "fl/loot/equipment_slot.hpp"
 #include "fl/presentation/combat_animation_timeline.hpp"
 #include "fl/ecs/components/monster_identity.hpp"
 #include <optional>
@@ -23,6 +25,12 @@ struct EquipmentAppearance {
   ArmorVisual head{}, chest{}, boots{}, sleeves{};
   HandVisual mainhand{}, offhand{};
   bool cape{};
+  std::array<std::optional<fl::presentation::RgbColor>,fl::loot::kEquipmentSlots.size()> colors{};
+  [[nodiscard]] std::optional<fl::presentation::RgbColor> color(fl::loot::EquipmentSlot slot) const {
+    for(std::size_t i=0;i<fl::loot::kEquipmentSlots.size();++i)
+      if(fl::loot::kEquipmentSlots[i]==slot) return colors[i];
+    return std::nullopt;
+  }
   bool operator==(const EquipmentAppearance&) const = default;
 };
 inline ArmorVisual armor_visual(const fl::ecs::components::Equipment* item) {
@@ -59,10 +67,15 @@ inline EquipmentAppearance equipment_appearance(const entt::registry& registry,e
     const auto id=member->closet().equipped_item(slot);
     return registry.valid(id) ? registry.try_get<fl::ecs::components::Equipment>(id) : nullptr;
   };
-  return {armor_visual(item(Slot::helm)),armor_visual(item(Slot::chest)),
+  EquipmentAppearance result{armor_visual(item(Slot::helm)),armor_visual(item(Slot::chest)),
     armor_visual(item(Slot::boots)),armor_visual(item(Slot::sleeves)),
     hand_visual(item(Slot::mainhand),false),hand_visual(item(Slot::offhand),true),
-    item(Slot::cape)!=nullptr};
+    item(Slot::cape)!=nullptr,{}};
+  for(std::size_t i=0;i<fl::loot::kEquipmentSlots.size();++i) {
+    if(const auto* gear=item(fl::loot::kEquipmentSlots[i]))
+      result.colors[i]=fl::presentation::color_at(gear->palette_index());
+  }
+  return result;
 }
 struct BattlefieldOccupant {
   entt::entity entity{entt::null};
