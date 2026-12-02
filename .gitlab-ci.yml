@@ -3,6 +3,7 @@ default:
     - docker
 
 stages:
+  - toolchain
   - build
   - test
 
@@ -46,3 +47,51 @@ test:
       artifacts: true
   script:
     - ./build/fairlanes_tests
+
+# Android toolchain is built and stored in the GitLab container registry.
+android:toolchain:
+  stage: toolchain
+  image: docker:27.5.1-cli
+  services:
+    - name: docker:27.5.1-dind
+      alias: docker
+  variables:
+    DOCKER_HOST: tcp://docker:2376
+    DOCKER_TLS_CERTDIR: /certs
+    DOCKER_TLS_VERIFY: "1"
+    DOCKER_CERT_PATH: /certs/client
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "mobile"'
+  script:
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+    - export IMAGE="$CI_REGISTRY_IMAGE/android-toolchain:$(sha256sum android/Dockerfile | cut -d ' ' -f 1)"
+    - |
+      if ! docker manifest inspect "$IMAGE" >/dev/null 2>&1; then
+        docker build --platform linux/amd64 -f android/Dockerfile -t "$IMAGE" android
+        docker push "$IMAGE"
+      fi
+    - docker tag "$IMAGE" "$CI_REGISTRY_IMAGE/android-toolchain:$CI_COMMIT_SHA" || docker pull "$IMAGE"
+    - docker tag "$IMAGE" "$CI_REGISTRY_IMAGE/android-toolchain:$CI_COMMIT_SHA"
+    - docker push "$CI_REGISTRY_IMAGE/android-toolchain:$CI_COMMIT_SHA"
+
+android:apk:
+  stage: build
+  image: "$CI_REGISTRY_IMAGE/android-toolchain:$CI_COMMIT_SHA"
+  needs:
+    - job: android:toolchain
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "mobile"'
+  variables:
+    GRADLE_USER_HOME: "$CI_PROJECT_DIR/.gradle-cache"
+    CMAKE_BUILD_PARALLEL_LEVEL: "2"
+  cache:
+    key: android-gradle
+    paths:
+      - .gradle-cache/
+  script:
+    - bash android/build-apk.sh
+  artifacts:
+    name: "fairlanes-android-$CI_COMMIT_SHORT_SHA"
+    paths:
+      - android/app/build/outputs/apk/debug/app-debug.apk
+    expire_in: 1 week
