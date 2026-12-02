@@ -1,4 +1,3 @@
-// grand_central.hpp
 #pragma once
 
 #include <string>
