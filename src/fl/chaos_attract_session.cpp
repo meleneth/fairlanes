@@ -1,4 +1,4 @@
-#include "chaos_attract_grand_central.hpp"
+#include "chaos_attract_session.hpp"
 
 #include <atomic>
 #include <chrono>
@@ -8,27 +8,24 @@
 #include <ftxui/component/component.hpp>
 #include <ftxui/component/screen_interactive.hpp>
 
-#include "fl/grand_central.hpp"
+#include "fl/primitives/world_clock.hpp"
 #include "fl/tracy_shim.hpp"
 #include "fl/web_screen_bridge.hpp"
-#include "fl/widgets/all_account_battle_screen.hpp"
 #include "fl/widgets/chaos_attract_root.hpp"
 #include "fl/widgets/root_chrome.hpp"
 
 namespace fl {
 
-ChaosAttractGrandCentral::ChaosAttractGrandCentral()
-    : attract_game_(std::make_unique<GrandCentral>(8, 5, 5, false, false)) {
-  attract_game_->innervate_event_system(false);
-  auto battle_surface = ftxui::Make<fl::widgets::AllAccountBattleScreen>(attract_game_->reg(),
-                                                                         attract_game_->accounts());
-  root_component_ = ftxui::Make<fl::widgets::ChaosAttractRoot>(std::move(battle_surface));
-}
+ChaosAttractSession::ChaosAttractSession(primitives::WorldClock& clock, std::mutex& frame_mutex,
+                                         std::function<void()> advance,
+                                         std::function<void()> resolve_visuals,
+                                         ftxui::Component battle_surface)
+    : clock_(clock), frame_mutex_(frame_mutex), advance_(std::move(advance)),
+      resolve_visuals_(std::move(resolve_visuals)),
+      root_component_(ftxui::Make<fl::widgets::ChaosAttractRoot>(std::move(battle_surface))) {}
 
-ChaosAttractGrandCentral::~ChaosAttractGrandCentral() = default;
-
-ChaosAttractExit ChaosAttractGrandCentral::main_loop(ChaosAttractRunOptions opts) {
-  ZoneScopedN("ChaosAttractGrandCentral::main_loop");
+ChaosAttractExit ChaosAttractSession::main_loop(ChaosAttractRunOptions opts) {
+  ZoneScopedN("ChaosAttractSession::main_loop");
 
   using namespace ftxui;
 
@@ -57,9 +54,9 @@ ChaosAttractExit ChaosAttractGrandCentral::main_loop(ChaosAttractRunOptions opts
       screen.Exit();
     }
 
-    std::scoped_lock lock(attract_game_->frame_mutex());
-    attract_game_->resolve_visuals_for_render();
-    return fl::widgets::render_root_chrome(attract_game_->world_clock(), root_component_->Render());
+    std::scoped_lock lock(frame_mutex_);
+    resolve_visuals_();
+    return fl::widgets::render_root_chrome(clock_, root_component_->Render());
   });
 
   ui = CatchEvent(ui, [&](Event event) {
@@ -103,9 +100,9 @@ ChaosAttractExit ChaosAttractGrandCentral::main_loop(ChaosAttractRunOptions opts
 
       const auto frame_dt =
           std::chrono::duration_cast<clock::duration>(std::chrono::duration<double>(
-              1.0 / attract_game_->world_clock().effective_beats_per_wall_second()));
+              1.0 / clock_.effective_beats_per_wall_second()));
 
-      attract_game_->advance_beat();
+      advance_();
 
       next_tick += frame_dt;
       std::this_thread::sleep_until(next_tick);

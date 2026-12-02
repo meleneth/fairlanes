@@ -8,7 +8,8 @@
 #include <stdexcept>
 #include <string>
 
-#include "fl/chaos_attract_grand_central.hpp"
+#include "fl/chaos_attract_session.hpp"
+#include "fl/widgets/all_account_battle_screen.hpp"
 #include "fl/grand_central.hpp"
 #include "fl/desktop_session.hpp"
 #include "fl/primitives/world_clock.hpp"
@@ -122,7 +123,13 @@ int main(int argc, char** argv) {
     }
 
     if (!opts.no_ui && !skip_chaos_attract) {
-      fl::ChaosAttractGrandCentral attract;
+      GrandCentral attract_game{8, 5, 5, false, false};
+      attract_game.innervate_event_system(false);
+      fl::ChaosAttractSession attract{
+          attract_game.world_clock(), attract_game.frame_mutex(),
+          [&attract_game] { attract_game.advance_beat(); },
+          [&attract_game] { attract_game.resolve_visuals_for_render(); },
+          ftxui::Make<fl::widgets::AllAccountBattleScreen>(attract_game.reg(), attract_game.accounts())};
       const auto attract_exit =
           attract.main_loop(fl::ChaosAttractRunOptions{.cutoff_seconds = opts.cutoff_seconds});
       if (attract_exit != fl::ChaosAttractExit::Begin) {
