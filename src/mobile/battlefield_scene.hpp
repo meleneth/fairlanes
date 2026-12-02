@@ -8,6 +8,7 @@
 #include <cmath>
 #include "png_material.hpp"
 #include "battlefield_content.hpp"
+#include "battlefield_camera.hpp"
 #include "battlefield_roster.hpp"
 #include "battlefield_decal_geometry.hpp"
 #include <optional>
@@ -45,6 +46,7 @@ class BattlefieldScene {
   std::optional<BattlefieldRoster> roster_;
   std::optional<std::size_t> gallery_index_;
   float gallery_radius_{1.0F}, gallery_center_y_{}, gallery_angle_{};
+  Point battlefield_low_{-7,0,-7}, battlefield_high_{7,4,7};
   static constexpr auto color_format = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM;
   static constexpr auto depth_format = SDL_GPU_TEXTUREFORMAT_D16_UNORM;
   std::vector<Vertex> geometry(const BattlefieldRoster& roster,std::optional<std::size_t> gallery_index,float angle) {
@@ -126,6 +128,16 @@ class BattlefieldScene {
       for(const auto& part:parts) emit_part(part);
     } else {
     for(const auto& part:battlefield_content::woodland_clearing) emit_part(part);
+    // Frame static scenery, not animated combatants, to prevent camera pumping.
+    bool first_vertex=true;
+    for(const auto& group:groups) for(const auto& vertex:group) {
+      const Point p{vertex.x,vertex.y,vertex.z};
+      if(first_vertex) { battlefield_low_=p; battlefield_high_=p; first_vertex=false; }
+      for(std::size_t axis=0;axis<3;++axis) {
+        battlefield_low_[axis]=std::min(battlefield_low_[axis],p[axis]);
+        battlefield_high_[axis]=std::max(battlefield_high_[axis],p[axis]);
+      }
+    }
     const auto place=[&](const auto& side,bool hostile) {
       std::size_t slot=0;
       const std::string_view prefix=hostile ? "slot_enemy_" : "slot_hero_";
@@ -392,10 +404,9 @@ public:
     dt.load_op=SDL_GPU_LOADOP_CLEAR; dt.store_op=SDL_GPU_STOREOP_DONT_CARE;
     dt.stencil_load_op=SDL_GPU_LOADOP_DONT_CARE; dt.stencil_store_op=SDL_GPU_STOREOP_DONT_CARE;
     const float aspect=static_cast<float>(w)/static_cast<float>(h);
-    const float scale=gallery_index ? 0.82F/gallery_radius_ : 0.125F;
-    const std::array<float,4> camera{scale/std::max(1.0F,aspect),scale*std::min(1.0F,aspect),gallery_index ? angle : 0.0F,
-      gallery_index ? 0.7F/0.82F-gallery_center_y_ : 0.0F};
-    SDL_PushGPUVertexUniformData(commands,0,camera.data(),sizeof(camera));
+    const auto camera=gallery_index ? BattlefieldCamera::gallery(aspect,angle,gallery_radius_,gallery_center_y_)
+      : BattlefieldCamera::battlefield(aspect,battlefield_low_,battlefield_high_);
+    SDL_PushGPUVertexUniformData(commands,0,camera.rows.data(),sizeof(camera.rows));
     auto* pass=SDL_BeginGPURenderPass(commands,&ct,1,&dt);
     SDL_BindGPUGraphicsPipeline(pass,pipeline_);
     const SDL_GPUBufferBinding binding{vertices_,0};
@@ -410,9 +421,9 @@ public:
     const SDL_FRect dest{bounds.x,bounds.y,bounds.w,bounds.h};
     if(!SDL_RenderTexture(renderer,image_,nullptr,&dest)) return fail("Composite");
     for(const auto& number:floating_numbers_) {
-      const auto& p=number.position;
-      const float x=bounds.x+bounds.w*(0.5F+0.5F*p[0]*camera[0]);
-      const float y=bounds.y+bounds.h*(0.5F-0.5F*(p[1]*0.82F+p[2]*0.57F-0.7F)*camera[1]);
+      const auto p=camera.project(number.position);
+      const float x=bounds.x+bounds.w*(0.5F+0.5F*p[0]);
+      const float y=bounds.y+bounds.h*(0.5F-0.5F*p[1]);
       const auto value=std::to_string(number.amount);
       const float left=x-static_cast<float>(value.size())*theme::glyph_width*0.5F;
       if(bounds.contains(left,y) && bounds.contains(left+static_cast<float>(value.size())*theme::glyph_width,y+8)) {

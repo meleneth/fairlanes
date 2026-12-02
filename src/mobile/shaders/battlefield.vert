@@ -6,15 +6,15 @@ layout(location=3) in vec3 normal;
 layout(location=0) out vec3 tint;
 layout(location=1) out vec2 texcoord;
 layout(location=2) out vec3 world_normal;
-layout(set=1,binding=0,std140) uniform Camera { vec4 scale; } camera;
-// Optional draw-local transform uses the spare camera lanes: yaw and vertical offset.
+layout(set=1,binding=0,std140) uniform Camera { vec4 rows[4]; } camera;
 void main() {
-  float c = cos(camera.scale.z), s = sin(camera.scale.z);
-  vec3 p = vec3(position.x*c+position.z*s, position.y+camera.scale.w, -position.x*s+position.z*c);
-  float view_y = p.y * 0.82 + p.z * 0.57;
-  float depth = p.z * 0.82 - p.y * 0.57;
-  gl_Position = vec4(p.x * camera.scale.x, (view_y - 0.7) * camera.scale.y, 0.5 + depth * 0.035, 1.0);
+  vec4 p = vec4(position, 1.0);
+  gl_Position = vec4(dot(camera.rows[0],p), dot(camera.rows[1],p),
+                     dot(camera.rows[2],p), dot(camera.rows[3],p));
   tint = color;
   texcoord = uv;
-  world_normal = vec3(normal.x*c+normal.z*s, normal.y, -normal.x*s+normal.z*c);
+  // The gallery rotates the object relative to the world lighting, as before.
+  vec2 yaw = normalize(camera.rows[0].xz);
+  world_normal = vec3(normal.x*yaw.x+normal.z*yaw.y, normal.y,
+                      -normal.x*yaw.y+normal.z*yaw.x);
 }
