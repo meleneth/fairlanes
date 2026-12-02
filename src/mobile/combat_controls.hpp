@@ -36,6 +36,7 @@ inline void draw_tower_status(SDL_Renderer* renderer, Rect bounds, const TowerSt
         std::string(model.in_combat ? "In combat" : "Between encounters").substr(0, columns));
 }
 inline void draw_autoplay(SDL_Renderer* renderer, Rect bounds, bool enabled) {
-  button(renderer, bounds, enabled ? "Autoplay ON" : "Autoplay OFF", enabled);
+  fill(renderer, bounds, enabled ? theme::selected : theme::button);
+  label(renderer, bounds.x + 3, bounds.y + 3, enabled ? "Auto ON" : "Auto OFF");
 }
 } // namespace fl::mobile
