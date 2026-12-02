@@ -42,9 +42,9 @@ int run(SDL_Renderer* renderer) {
   auto combat_layout = compose_combat(logical_canvas);
   auto management_layout = compose_management(logical_canvas);
   const auto configure = [&] {
-    const bool ready = configure_canvas(renderer, navigation.current() == Screen::Combat || navigation.current() == Screen::Character || navigation.current() == Screen::Equipment, &logical_canvas);
+    const bool ready = configure_canvas(renderer, navigation.current() == Screen::Combat || management_screen(navigation.current()), &logical_canvas);
     if (ready && navigation.current() == Screen::Combat) combat_layout = compose_combat(logical_canvas);
-    if (ready && (navigation.current() == Screen::Character || navigation.current() == Screen::Equipment)) management_layout = compose_management(logical_canvas);
+    if (ready && management_screen(navigation.current())) management_layout = compose_management(logical_canvas);
     return ready;
   };
   entt::entity inspected = entt::null;
@@ -88,7 +88,7 @@ int run(SDL_Renderer* renderer) {
     const auto first = pagination->first();
     const auto action = navigation.current() == Screen::Combat ?
         combat_hit(combat_layout, x, y, parties.size(), members) :
-        (navigation.current() == Screen::Character || navigation.current() == Screen::Equipment) ? management_hit(management_layout, navigation.current(), x, y,
+        management_screen(navigation.current()) ? management_hit(management_layout, navigation.current(), x, y,
                  pagination->visible(), pagination->has_previous(), pagination->has_next()) :
         hit_test(x, y, parties.size(), members, navigation.current(),
                  pagination->visible(), pagination->has_previous(), pagination->has_next());
@@ -329,7 +329,7 @@ int run(SDL_Renderer* renderer) {
           chosen_skill.validate([&](const auto& skill) {
             return std::find(displayed_skills.begin(), displayed_skills.end(), skill) != displayed_skills.end();
           });
-          draw_skills(renderer, account, inspected, displayed_skills, skill_pages.page(), chosen_skill.value(), feedback);
+          draw_skills(renderer, account, inspected, displayed_skills, skill_pages.page(), chosen_skill.value(), feedback, management_layout);
         } else if (navigation.current() == Screen::Village && game.objectives()) {
           draw_village(renderer, *game.objectives());
         } else if (navigation.current() == Screen::Dialogue) {

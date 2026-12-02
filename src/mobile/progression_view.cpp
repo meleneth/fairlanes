@@ -1,5 +1,6 @@
 #include "progression_view.hpp"
 #include "widgets.hpp"
+#include "paged_controls.hpp"
 #include "fl/context.hpp"
 #include "fl/ecs/components/party_member.hpp"
 #include "fl/primitives/member_data.hpp"
@@ -66,35 +67,39 @@ bool change_skill(const fl::context::AccountCtx& account, entt::entity entity,
 void draw_skills(SDL_Renderer* renderer, const fl::context::AccountCtx& account,
                  entt::entity entity, const std::vector<fl::skills::SkillKey>& skills,
                  std::size_t page, std::optional<fl::skills::SkillKey> selection,
-                 std::string_view feedback) {
-  clear(renderer, "GRIMOIRE");
-  button(renderer, back_button, "Back to character");
+                 std::string_view feedback, const ManagementLayout& c) {
+  const auto summary=c.skills.summary;
+  SDL_SetRenderDrawColor(renderer,17,26,34,255);
+  SDL_RenderClear(renderer);
+  label(renderer,summary.x,summary.y,"GRIMOIRE");
+  button(renderer, c.skills.back, "Back to character");
   const auto* m = member(account, entity);
   if (!m) {  return; }
-  label(renderer, 8, 36, m->member_data().name().substr(0, 42));
+  label(renderer, summary.x, summary.y+24, m->member_data().name().substr(0, 42));
   const auto& closet = m->closet();
   const auto equipped = std::count_if(closet.skill_slots.begin(), closet.skill_slots.end(),
                                       [](const auto& slot) { return slot.has_value(); });
-  label(renderer, 8, 52, "Equipped " + std::to_string(equipped) + "/" +
+  label(renderer, summary.x, summary.y+40, "Equipped " + std::to_string(equipped) + "/" +
       std::to_string(closet.skill_slots.size()) + " | Learned " + std::to_string(skills.size()));
   for (std::size_t i = 0; i < skill_page_size && page * skill_page_size + i < skills.size(); ++i) {
     const auto skill = skills[page * skill_page_size + i];
-    const auto bounds = skill_row(i);
+    const auto bounds = c.learned[i];
     button(renderer, bounds, fl::skills::display_name(skill).substr(0, 40), selection == skill);
-    label(renderer, 14, bounds.y + 23, closet.has_equipped_skill(skill) ? "Equipped" : "Learned");
+    label(renderer, bounds.x+6, bounds.y + 23, closet.has_equipped_skill(skill) ? "Equipped" : "Learned");
   }
   if (selection && m->can_equip_skill(*selection)) {
     const auto& def = fl::skills::definition(*selection);
-    paragraph(renderer, 316, def.description, 7);
-    paragraph(renderer, 412, fl::skills::describe_resource_policy(def.resources), 2);
+    auto details=c.skills.details;
+    details.h=std::max(0.0F,details.h-14);
+    bounded_paragraph(renderer, details, std::string(def.description) + " " + fl::skills::describe_resource_policy(def.resources));
     const bool worn = closet.has_equipped_skill(*selection);
-    button(renderer, skill_equip, "Equip", false, !worn &&
+    button(renderer, c.equip, "Equip", false, !worn &&
         (selection->base == fl::skills::SkillId::Observe || closet.has_open_skill_slot()));
-    button(renderer, skill_unequip, "Unequip", false, worn &&
+    button(renderer, c.unequip, "Unequip", false, worn &&
         selection->base != fl::skills::SkillId::Observe);
   }
-  label(renderer, 8, 508, feedback.substr(0, 43));
-  pages(renderer, page, skill_page_size, skills.size());
+  if (!feedback.empty()) bounded_paragraph(renderer, {c.skills.details.x,c.skills.details.y+c.skills.details.h-14,c.skills.details.w,14}, feedback);
+  draw_paged_controls(renderer,c.skill_pages,page,skill_page_size,skills.size());
   
 }
 bool open_dialogue(StoryState& state, const ObjectiveSystem& objectives, std::string_view id) {

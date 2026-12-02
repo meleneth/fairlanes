@@ -1,4 +1,5 @@
 #pragma once
+#include "management_layout.hpp"
 #include <optional>
 #include <vector>
 #include <string>
@@ -18,7 +19,7 @@ std::vector<fl::skills::SkillKey> known_skills(const fl::context::AccountCtx&, e
 bool change_skill(const fl::context::AccountCtx&, entt::entity, fl::skills::SkillKey, bool equip);
 void draw_skills(SDL_Renderer*, const fl::context::AccountCtx&, entt::entity,
                  const std::vector<fl::skills::SkillKey>&, std::size_t,
-                 std::optional<fl::skills::SkillKey>, std::string_view);
+                 std::optional<fl::skills::SkillKey>, std::string_view, const ManagementLayout&);
 bool open_dialogue(StoryState&, const fl::primitives::ObjectiveSystem&, std::string_view);
 std::size_t dialogue_count(const StoryState&);
 bool choose_dialogue(StoryState&, fl::primitives::ObjectiveSystem&, std::size_t);
