@@ -777,15 +777,17 @@ configure_file(
   "${CMAKE_BINARY_DIR}/generated/fl/build_identity.hpp" @ONLY)
 
 set(FAIRLANES_STATIC_LINK_LIBRARIES fl fl_monsters fl_skills fl_core sr)
-if(CMAKE_CXX_LINK_GROUP_USING_RESCAN_SUPPORTED)
+if(CMAKE_CXX_LINK_GROUP_USING_RESCAN_SUPPORTED OR CMAKE_LINK_GROUP_USING_RESCAN_SUPPORTED)
   list(JOIN FAIRLANES_STATIC_LINK_LIBRARIES "," FAIRLANES_STATIC_LINK_GROUP_MEMBERS)
   set(FAIRLANES_STATIC_LINK_LIBRARIES
     "$<LINK_GROUP:RESCAN,${FAIRLANES_STATIC_LINK_GROUP_MEMBERS}>"
   )
 else()
-  list(APPEND FAIRLANES_STATIC_LINK_LIBRARIES
-    fl fl_monsters fl_skills fl_core sr
-  )
+  # CMake repeats the static strongly connected component on linkers where
+  # RESCAN groups are unavailable. Repeated interface items can be deduplicated.
+  target_link_libraries(fl_core PRIVATE fl_skills fl_monsters)
+  target_link_libraries(fl_skills PRIVATE fl_core)
+  target_link_libraries(fl_monsters PRIVATE fl_core)
 endif()
 
 add_library(fairlanes_engine INTERFACE)

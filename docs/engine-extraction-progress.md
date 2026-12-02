@@ -16,7 +16,10 @@ and configuration of `/tmp/fairlanes-headless` in Debug with
 `FAIRLANES_BUILD_TUI=OFF` and an invalid FTXUI source override. Initial
 configuration failed on CPM DNS. The successful retry used the desktop
 CPM cache and locally cached EnTT, SML, and Tracy sources. The desktop build
-started before test separation.
+compiled all desktop units without warnings before test separation, but link
+failed because CMake deduplicated the repeated archive list. The linker fix
+uses the generic RESCAN capability where available and models the static
+cycle explicitly as a fallback.
 
 Next, build and test both configurations, fix any missing direct includes,
 verify the engine with PCH off, and compare production regression recordings.
