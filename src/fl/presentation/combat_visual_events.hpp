@@ -13,9 +13,16 @@ struct SkillExecutionReached {
   entt::entity target{entt::null};
   fl::skills::SkillKey skill{fl::skills::SkillId::Observe};
 };
+struct CombatantDied {
+  entt::entity entity{entt::null};
+};
+struct CombatantRevived {
+  entt::entity entity{entt::null};
+};
 using CombatVisualEvent=std::variant<fl::events::SkillCastStarted,
     fl::events::SkillCastFinished,fl::events::SkillActionSelected,
-    fl::events::SkillHitLanded,fl::events::PlayerDied,SkillExecutionReached>;
+    fl::events::SkillHitLanded,fl::events::PlayerDied,SkillExecutionReached,
+    CombatantDied,CombatantRevived>;
 struct StampedCombatVisualEvent {
   std::uint64_t beat{};
   std::uint64_t sequence{};
