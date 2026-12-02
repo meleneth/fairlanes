@@ -15,13 +15,34 @@
 #include "fl/regression/session.hpp"
 #include "fl/widgets/fancy_log.hpp"
 #include "fl/widgets/story_start_picker.hpp"
+#include "fl/generated/ftxer_composition_root.hpp"
+#include "fl/widgets/ftxer_ui_adapter.hpp"
+#include "fl/widgets/root_component.hpp"
+#include <memory>
+#include <utility>
+
+namespace {
+fl::DesktopSession make_desktop(fl::GrandCentral& game) {
+  return {game.world_clock(), game.frame_mutex(),
+          [&game](const std::function<bool()>& after) { return game.advance_beat(after); },
+          [&game] { game.resolve_visuals_for_render(); },
+          [&game] {
+            auto& account = game.accounts().front();
+            auto root = std::make_unique<fl::widgets::RootComponent>(
+                game.account_context(account), game.accounts(), game.game_log(), game.world_clock(),
+                &account.discoveries(), &game.raid_milestones().bus(), game.objectives());
+            auto adapter = std::make_unique<fl::widgets::FtxerUiAdapter>(std::move(root));
+            return ftxui::Make<fl::generated::ftxer::CompositionRoot>(std::move(adapter));
+          }};
+}
+} // namespace
 
 int main(int argc, char** argv) {
   using fl::GrandCentral;
 
   CLI::App app{"fairlanes"};
 
-  fl::GrandCentralRunOptions opts;
+  fl::DesktopRunOptions opts;
   bool skip_chaos_attract = false;
   bool story_autoplay = false;
   std::string replay_path;
@@ -85,7 +106,7 @@ int main(int argc, char** argv) {
         }
       } else {
         opts.after_beat = after_beat;
-        fl::DesktopSession{replay.game()}.main_loop(opts);
+        make_desktop(replay.game()).main_loop(opts);
       }
       if (divergence) {
         std::cerr << "replay divergence: " << *divergence << '\n';
@@ -114,12 +135,12 @@ int main(int argc, char** argv) {
 
     GrandCentral gc{1, 1, 0, true, true, std::nullopt, true, story_autoplay, tower_balance};
     gc.innervate_event_system();
-    fl::DesktopSession desktop{gc};
+    auto desktop = make_desktop(gc);
     desktop.main_loop(opts);
     if (desktop.sandbox_requested()) {
       GrandCentral sandbox{8, 5, 5, true, true, std::nullopt, false, false, tower_balance};
       sandbox.innervate_event_system();
-      fl::DesktopSession{sandbox}.main_loop(opts);
+      make_desktop(sandbox).main_loop(opts);
     }
   } catch (const std::exception& ex) {
     std::cerr << "fairlanes: " << ex.what() << '\n';

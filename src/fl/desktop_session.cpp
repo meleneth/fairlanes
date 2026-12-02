@@ -8,17 +8,15 @@
 #include <thread>
 #include <utility>
 #include <ftxui/component/screen_interactive.hpp>
-#include "fl/grand_central.hpp"
+#include "fl/primitives/world_clock.hpp"
 #include "fl/generated/ftxer_composition_root.hpp"
 #include "fl/tracy_shim.hpp"
 #include "fl/web_screen_bridge.hpp"
-#include "fl/widgets/ftxer_ui_adapter.hpp"
-#include "fl/widgets/root_component.hpp"
 
 namespace fl {
-void DesktopSession::main_loop(GrandCentralRunOptions opts) {
+void DesktopSession::main_loop(DesktopRunOptions opts) {
   ZoneScopedN("DesktopSession::main_loop");
-  game_.world_clock().set_beat_rate_multiplier(opts.overdrive);
+  clock_.set_beat_rate_multiplier(opts.overdrive);
 
   std::uint64_t elapsed_beats = 0;
 
@@ -28,7 +26,7 @@ void DesktopSession::main_loop(GrandCentralRunOptions opts) {
     }
 
     const double elapsed_seconds =
-        static_cast<double>(elapsed_beats) / game_.world_clock().effective_beats_per_wall_second();
+        static_cast<double>(elapsed_beats) / clock_.effective_beats_per_wall_second();
 
     return elapsed_seconds >= *opts.cutoff_seconds;
   };
@@ -51,14 +49,14 @@ void DesktopSession::main_loop(GrandCentralRunOptions opts) {
           }
 
           const auto frame_dt = std::chrono::duration_cast<clock::duration>(
-              std::chrono::duration<double>(1.0 / game_.world_clock().effective_beats_per_wall_second()));
+              std::chrono::duration<double>(1.0 / clock_.effective_beats_per_wall_second()));
 
           TracyPlot("GC.EffectiveBeatRate",
-                    static_cast<int64_t>(game_.world_clock().effective_beats_per_wall_second()));
+                    static_cast<int64_t>(clock_.effective_beats_per_wall_second()));
 
           {
             ZoneScopedN("HeadlessBeatDispatch");
-            game_.advance_beat();
+            advance_({});
             ++elapsed_beats;
           }
 
@@ -79,7 +77,7 @@ void DesktopSession::main_loop(GrandCentralRunOptions opts) {
     return;
   }
 
-  build_ui();
+  root_component_ = make_root_();
 
   using namespace ftxui;
 
@@ -94,15 +92,15 @@ void DesktopSession::main_loop(GrandCentralRunOptions opts) {
     last = now;
 
     ZoneScopedN("Render");
-    std::scoped_lock lock(game_.frame_mutex());
-    game_.resolve_visuals_for_render();
+    std::scoped_lock lock(frame_mutex_);
+    resolve_visuals_();
 
     return root_component_->Render();
   });
 
   auto* root = dynamic_cast<fl::generated::ftxer::CompositionRoot*>(root_component_.get());
   ui = CatchEvent(ui, [&](Event e) {
-    std::scoped_lock lock(game_.frame_mutex());
+    std::scoped_lock lock(frame_mutex_);
     root->OnEvent(e);
     if (root->quit_requested()) {
       screen.Exit();
@@ -144,14 +142,14 @@ void DesktopSession::main_loop(GrandCentralRunOptions opts) {
       }
 
       const auto frame_dt = std::chrono::duration_cast<clock::duration>(
-          std::chrono::duration<double>(1.0 / game_.world_clock().effective_beats_per_wall_second()));
+          std::chrono::duration<double>(1.0 / clock_.effective_beats_per_wall_second()));
 
       TracyPlot("GC.EffectiveBeatRate",
-                static_cast<int64_t>(game_.world_clock().effective_beats_per_wall_second()));
+                static_cast<int64_t>(clock_.effective_beats_per_wall_second()));
 
       {
         ZoneScopedN("BeatDispatch");
-        const bool continue_beats = game_.advance_beat(opts.after_beat);
+        const bool continue_beats = advance_(opts.after_beat);
         ++elapsed_beats;
         if (!continue_beats) {
           beats_enabled.store(false, std::memory_order_relaxed);
@@ -166,16 +164,6 @@ void DesktopSession::main_loop(GrandCentralRunOptions opts) {
 
   screen.Loop(ui);
   running.store(false, std::memory_order_relaxed);
-}
-
-void DesktopSession::build_ui() {
-  auto& account = game_.accounts().front();
-
-  auto existing_ui = std::make_unique<fl::widgets::RootComponent>(
-      game_.account_context(account), game_.accounts(), game_.game_log(), game_.world_clock(),
-      &account.discoveries(), &game_.raid_milestones().bus(), game_.objectives());
-  auto adapter = std::make_unique<fl::widgets::FtxerUiAdapter>(std::move(existing_ui));
-  root_component_ = ftxui::Make<fl::generated::ftxer::CompositionRoot>(std::move(adapter));
 }
 
 bool DesktopSession::sandbox_requested() const {
