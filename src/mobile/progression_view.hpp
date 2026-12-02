@@ -1,5 +1,6 @@
 #pragma once
 #include "management_layout.hpp"
+#include "story_layout.hpp"
 #include <optional>
 #include <vector>
 #include <string>
@@ -26,9 +27,9 @@ bool choose_dialogue(StoryState&, fl::primitives::ObjectiveSystem&, std::size_t)
 std::vector<std::string> recruitment_ids(const fl::primitives::ObjectiveSystem&);
 std::size_t objective_count(const fl::primitives::ObjectiveSystem&);
 void claim_recruitment(fl::primitives::ObjectiveSystem&, std::string_view);
-void draw_village(SDL_Renderer*, const fl::primitives::ObjectiveSystem&);
-void draw_dialogue(SDL_Renderer*, const StoryState&);
+void draw_village(SDL_Renderer*, const fl::primitives::ObjectiveSystem&, const StoryLayout&);
+void draw_dialogue(SDL_Renderer*, const StoryState&, const StoryLayout&);
 void draw_recruitment(SDL_Renderer*, const fl::primitives::ObjectiveSystem&,
-                      const std::vector<std::string>&, std::size_t);
-void draw_objectives(SDL_Renderer*, const fl::primitives::ObjectiveSystem&, std::size_t);
+                      const std::vector<std::string>&, std::size_t, const StoryLayout&);
+void draw_objectives(SDL_Renderer*, const fl::primitives::ObjectiveSystem&, std::size_t, const StoryLayout&);
 }
