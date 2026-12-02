@@ -1,3 +1,4 @@
+#include "fl/presentation/combat_visual_events.hpp"
 #include <fmt/format.h>
 
 #include <algorithm>
@@ -293,6 +294,9 @@ void PartyData::revitalize_members() {
       const auto old_hp = stats->hp_;
       stats->hp_ =
           fl::ecs::systems::effective_combat_stats(party_ctx_.reg(), member.member_id()).max_hp;
+      if (old_hp <= 0 && stats->is_alive())
+        fl::presentation::record_combat_visual_event(party_ctx_.reg(),
+            fl::presentation::CombatantRevived{member.member_id()});
       party_bus_.emit(
           fl::events::PartyEvent{fl::events::PartyHealed{member.member_id(), stats->hp_ - old_hp}});
     }
