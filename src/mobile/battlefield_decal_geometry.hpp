@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstdint>
 #include <numbers>
 
 namespace fl::mobile {
@@ -86,6 +87,44 @@ void sample_battlefield_decal(const BattlefieldDecal& decal,EffectPoint anchor,E
         const float ember=std::sin(phase+p*13);
         particle(x+0.27F*ember,effect_height+0.55F*age,0.65F,
           {0.07F*cooling+0.025F,0.12F*cooling+0.03F,0.06F},heat_color(age));
+      }
+    }
+    return;
+  }
+  case K::Starfire: {
+    // Port the terminal's rotating seeded star cloud and heat diffusion.
+    constexpr int stars=96;
+    constexpr int trails=3;
+    const float envelope=decal.looping ? 1.0F : std::min(1.0F,fade*5.0F);
+    const auto unit=[](std::uint32_t value) {
+      value ^= value >> 16U;
+      value *= 0x7feb352dU;
+      value ^= value >> 15U;
+      value *= 0x846ca68bU;
+      value ^= value >> 16U;
+      return static_cast<float>(value & 0xffffU)/65535.0F;
+    };
+    for(int i=0;i<stars;++i) {
+      const auto seed=decal.seed+static_cast<std::uint32_t>(i)*4U;
+      const float x=2.0F*unit(seed)-1.0F;
+      const float y=2.0F*unit(seed+1U)-1.0F;
+      const float z=2.0F*unit(seed+2U)-1.0F;
+      const float heat=std::lerp(118.0F,218.0F,unit(seed+3U));
+      for(int trail=trails-1;trail>=0;--trail) {
+        const float lag=static_cast<float>(trail)*0.025F;
+        if(!decal.looping && p<lag) continue;
+        const float a=2*pi*(p-lag);
+        const float cs=std::cos(a), sn=std::sin(a);
+        const float ry=y*cs-z*sn, rz=y*sn+z*cs;
+        const float rx=x*cs-rz*sn, depth=x*sn+rz*cs;
+        const float px=rx*cs-ry*sn, py=rx*sn+ry*cs;
+        const float cooling=1.0F-0.27F*static_cast<float>(trail);
+        const float h=heat*cooling;
+        const float blue=std::fmod(h+79.0F*unit(seed+3U),255.0F)/255.0F;
+        const float size=(0.075F+0.085F*heat/255.0F)*cooling*envelope;
+        const float radius=decal.looping ? 0.95F : 1.18F;
+        particle(px*radius,1.55F+py*radius,depth*radius,
+          {size,size*1.3F,size},{h/255.0F,1.0F-h/255.0F,blue});
       }
     }
     return;
