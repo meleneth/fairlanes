@@ -118,7 +118,10 @@ public:
   void visit(Visitor&& visitor) const {
     machine_.visit_current_states([&](auto state) {
       using RouteType = typename decltype(state)::type;
-      visitor(std::integral_constant<Screen, navigation::RouteTraits<RouteType>::screen>{});
+      // SML also instantiates the visitor for its internal pseudo-state.
+      if constexpr (requires { navigation::RouteTraits<RouteType>::screen; }) {
+        visitor(std::integral_constant<Screen, navigation::RouteTraits<RouteType>::screen>{});
+      }
     });
   }
   [[nodiscard]] Screen current() const {
