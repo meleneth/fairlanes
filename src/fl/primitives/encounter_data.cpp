@@ -30,6 +30,7 @@
 #include "fl/skills/skill_sequence.hpp"
 #include "fl/tracy_shim.hpp"
 #include "fl/presentation/combat_log.hpp"
+#include "fl/presentation/combat_visual_events.hpp"
 #include "sr/atb_events.hpp"
 
 namespace fl::primitives {
@@ -352,6 +353,15 @@ void EncounterData::bind_combatant_bus(entt::entity combatant,
       fl::ecs::systems::CastingSkillSystem::bind_started_listener(context_.reg(), combatant_bus);
   wiring.cast_finished_ =
       fl::ecs::systems::CastingSkillSystem::bind_finished_listener(context_.reg(), combatant_bus);
+
+  const auto record=[this](const auto& event) {
+    fl::presentation::record_combat_visual_event(context_.reg(),event);
+  };
+  wiring.visual_started_={combatant_bus,std::in_place_type<fl::events::SkillCastStarted>,record};
+  wiring.visual_finished_={combatant_bus,std::in_place_type<fl::events::SkillCastFinished>,record};
+  wiring.visual_selected_={combatant_bus,std::in_place_type<fl::events::SkillActionSelected>,record};
+  wiring.visual_hit_={combatant_bus,std::in_place_type<fl::events::SkillHitLanded>,record};
+  wiring.visual_death_={combatant_bus,std::in_place_type<fl::events::PlayerDied>,record};
 
   wiring.freeze_started_ = fl::events::ScopedCombatantListener{
       combatant_bus, std::in_place_type<fl::events::FreezeStarted>,
