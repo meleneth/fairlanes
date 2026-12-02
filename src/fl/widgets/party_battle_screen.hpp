@@ -39,12 +39,6 @@ private:
   }
   std::unordered_map<fl::presentation::CombatLog*, std::unique_ptr<FancyLog>> log_views_;
 
-  FancyLog& log_view(fl::presentation::CombatLog& model) {
-    auto& view = log_views_[&model];
-    if (!view) view = std::make_unique<FancyLog>(model);
-    return *view;
-  }
-  std::unordered_map<fl::presentation::CombatLog*, std::unique_ptr<FancyLog>> log_views_;
   ftxui::Element render_combatant_cell(entt::entity entity, int width, int height);
   ftxui::Element render_combatant_grid(const std::vector<entt::entity>& entities, int cell_width,
                                        int cell_height, int grid_width, int grid_height);
