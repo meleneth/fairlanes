@@ -59,8 +59,6 @@ void draw_combat(SDL_Renderer* renderer, const fl::context::AccountCtx& account,
   if (const auto route = party.tower_route())
     status.route = std::string(fl::widgets::tower_biome_label(route->biome_id)) + " / " + std::to_string(route->floor);
   draw_tower_status(renderer, c.status, status);
-  label(renderer, c.heroes_heading.x, c.heroes_heading.y, "HEROES (tap)");
-  label(renderer, c.enemies_heading.x, c.enemies_heading.y, "ENEMIES");
   std::size_t index = 0;
   for (const auto& member : party.members()) {
     if (index >= c.heroes.size()) break;
@@ -73,7 +71,7 @@ void draw_combat(SDL_Renderer* renderer, const fl::context::AccountCtx& account,
       combatant(renderer, account.reg(), entity, c.enemies[index++], true);
     }
   }
-  draw_log_panel(renderer, c.log, party.log());
+  button(renderer, c.log, "Combat log");
   draw_autoplay(renderer, c.autoplay, autoplay);
   label(renderer, c.footer.x, c.footer.y,
         "World beat: " + std::to_string(elapsed_beats) + " / " + std::to_string(overdrive) + "x");
