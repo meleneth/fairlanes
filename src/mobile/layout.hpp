@@ -40,15 +40,35 @@ inline constexpr Rect back_button{8, 574, 344, 40};
 [[nodiscard]] constexpr Rect hero_card(std::size_t index) noexcept {
   return {8, 178 + static_cast<float>(index) * 59, 164, 53};
 }
-enum class Screen { Combat, Character };
-enum class ActionKind { SelectParty, ToggleAutoplay, InspectCharacter, Back };
+inline constexpr std::size_t equipment_slots = 14;
+inline constexpr std::size_t inventory_page_size = 7;
+inline constexpr Rect previous_page_button{8, 520, 108, 40};
+inline constexpr Rect next_page_button{244, 520, 108, 40};
+[[nodiscard]] constexpr Rect equipment_row(std::size_t index) noexcept {
+  return {8, 138 + static_cast<float>(index) * 21, 344, 19};
+}
+[[nodiscard]] constexpr Rect inventory_row(std::size_t index) noexcept {
+  return {8, 126 + static_cast<float>(index) * 54, 344, 50};
+}
+enum class Screen { Combat, Character, Equipment };
+enum class ActionKind { SelectParty, ToggleAutoplay, InspectCharacter, Back, SelectSlot, EquipItem, PreviousPage, NextPage };
 
 struct Action { ActionKind kind; std::size_t party{}; };
 
 [[nodiscard]] constexpr std::optional<Action> hit_test(float x, float y,
-                                                        std::size_t available, std::size_t members = 0, Screen screen = Screen::Combat) noexcept {
+                                                        std::size_t available, std::size_t members = 0, Screen screen = Screen::Combat, std::size_t visible_items = 0, bool has_previous = false, bool has_next = false) noexcept {
+  if (screen == Screen::Equipment) {
+    if (back_button.contains(x, y)) return Action{ActionKind::Back};
+    if (has_previous && previous_page_button.contains(x, y)) return Action{ActionKind::PreviousPage};
+    if (has_next && next_page_button.contains(x, y)) return Action{ActionKind::NextPage};
+    for (std::size_t i = 0; i < inventory_page_size && i < visible_items; ++i)
+      if (inventory_row(i).contains(x, y)) return Action{ActionKind::EquipItem, i};
+    return std::nullopt;
+  }
   if (screen == Screen::Character) {
     if (back_button.contains(x, y)) return Action{ActionKind::Back};
+    for (std::size_t i = 0; i < equipment_slots; ++i)
+      if (equipment_row(i).contains(x, y)) return Action{ActionKind::SelectSlot, i};
     return std::nullopt;
   }
   for (std::size_t i = 0; i < party_slots && i < available; ++i)

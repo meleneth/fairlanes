@@ -48,18 +48,20 @@ void draw_character(SDL_Renderer* renderer, const fl::context::AccountCtx& accou
         std::to_string(a.maximum) + " REF " + std::to_string(r.current) + "/" +
         std::to_string(r.maximum));
   }
-  label(renderer, 8, 122, "EQUIPMENT");
-  float y = 138;
+  label(renderer, 8, 122, "EQUIPMENT (tap slot)");
+  std::size_t slot_index = 0;
+  static_assert(equipment_slots == fl::loot::kEquipmentSlots.size());
   for (const auto slot : fl::loot::kEquipmentSlots) {
     const auto item = closet.equipped_item(slot);
     const auto* gear = reg.valid(item) ? reg.try_get<fl::ecs::components::Equipment>(item) : nullptr;
-    fill(renderer, {8, y, 344, 19}, {30, 43, 55});
+    const auto bounds = equipment_row(slot_index++);
+    const float y = bounds.y;
+    fill(renderer, bounds, {30, 43, 55});
     label(renderer, 12, y + 5, fl::ecs::components::to_string(slot));
     label(renderer, 116, y + 5, gear ? std::string(gear->name()).substr(0, 29) : "--");
-    y += 21;
   }
   label(renderer, 8, 444, "EQUIPPED SKILLS");
-  y = 460;
+  float y = 460;
   for (const auto& skill : closet.skill_slots) {
     label(renderer, 8, y, skill ? std::string(fl::skills::display_name(*skill)).substr(0, 42) : "--");
     y += 19;

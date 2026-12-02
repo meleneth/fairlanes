@@ -43,3 +43,15 @@ TEST_CASE("Mobile character navigation uses visible hero cards and isolates scre
   REQUIRE(hit_test(10, 580, 1, 5, Screen::Character)->kind == ActionKind::Back);
   REQUIRE_FALSE(hit_test(3, 34, 1, 5, Screen::Character));
 }
+
+TEST_CASE("Mobile equipment controls respect screen and page bounds") {
+  REQUIRE(hit_test(9, 139, 1, 1, Screen::Character)->kind == ActionKind::SelectSlot);
+  REQUIRE(hit_test(9, 412, 1, 1, Screen::Character)->party == 13);
+  REQUIRE_FALSE(hit_test(9, 157, 1, 1, Screen::Character));
+  REQUIRE(hit_test(9, 127, 1, 1, Screen::Equipment, 1)->kind == ActionKind::EquipItem);
+  REQUIRE_FALSE(hit_test(9, 181, 1, 1, Screen::Equipment, 1));
+  REQUIRE_FALSE(hit_test(9, 521, 1, 1, Screen::Equipment, 1));
+  REQUIRE(hit_test(9, 521, 1, 1, Screen::Equipment, 1, true)->kind == ActionKind::PreviousPage);
+  REQUIRE(hit_test(245, 521, 1, 1, Screen::Equipment, 7, false, true)->kind == ActionKind::NextPage);
+  REQUIRE(hit_test(9, 580, 1, 1, Screen::Equipment)->kind == ActionKind::Back);
+}

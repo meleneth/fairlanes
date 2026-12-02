@@ -13,6 +13,8 @@
 #include "layout.hpp"
 #include "combat_view.hpp"
 #include "character_view.hpp"
+#include "equipment_view.hpp"
+#include "fl/ecs/systems/manual_equipment.hpp"
 #include "viewport.hpp"
 
 namespace {
@@ -29,10 +31,18 @@ int run(SDL_Renderer* renderer) {
   std::size_t selected = 0;
   Screen screen = Screen::Combat;
   entt::entity inspected = entt::null;
+  auto slot = fl::loot::EquipmentSlot::mainhand;
+  std::size_t page = 0;
+  std::vector<entt::entity> displayed_items;
+  std::string feedback;
   const auto activate = [&](float x, float y) {
     const auto& parties = account.account_data().parties();
     const auto members = selected < parties.size() ? parties[selected].members().size() : 0;
-    const auto action = hit_test(x, y, parties.size(), members, screen);
+    const auto start = page * inventory_page_size;
+    const auto visible = start < displayed_items.size() ?
+        std::min(inventory_page_size, displayed_items.size() - start) : 0;
+    const auto action = hit_test(x, y, parties.size(), members, screen, visible,
+        page > 0, start + inventory_page_size < displayed_items.size());
     if (!action) return;
     switch (action->kind) {
     case ActionKind::SelectParty: selected = action->party; break;
@@ -40,7 +50,31 @@ int run(SDL_Renderer* renderer) {
       inspected = parties[selected].members()[action->party].member_id();
       screen = Screen::Character;
       break;
+    case ActionKind::SelectSlot:
+      slot = fl::loot::kEquipmentSlots[action->party];
+      page = 0;
+      feedback.clear();
+      displayed_items.clear();
+      screen = Screen::Equipment;
+      break;
+    case ActionKind::PreviousPage: --page; displayed_items.clear(); break;
+    case ActionKind::NextPage: ++page; displayed_items.clear(); break;
+    case ActionKind::EquipItem:
+      if (selected < parties.size() && start + action->party < displayed_items.size()) {
+        auto& party = account.account_data().party(selected);
+        const auto item = displayed_items[start + action->party];
+        const bool equipped = fl::ecs::systems::ManualEquipmentSystem::commit(
+            party.party_ctx(), fl::events::EquipmentEquipRequested{inspected, slot, item});
+        feedback = equipped ? "Equipment updated." : "Equip rejected.";
+        displayed_items.clear();
+      }
+      break;
     case ActionKind::Back:
+      if (screen == Screen::Equipment) {
+        screen = Screen::Character;
+        displayed_items.clear();
+        break;
+      }
       screen = Screen::Combat;
       inspected = entt::null;
       break;
@@ -89,13 +123,18 @@ int run(SDL_Renderer* renderer) {
       game.resolve_visuals_for_render();
       if (canvas_ready) {
         const auto& parties = account.account_data().parties();
-        if (screen == Screen::Character &&
+        if (screen != Screen::Combat &&
             (selected >= parties.size() || !account.reg().valid(inspected) ||
              !parties[selected].members().contains(inspected))) {
           screen = Screen::Combat;
           inspected = entt::null;
         }
-        if (screen == Screen::Character)
+        if (screen == Screen::Equipment) {
+          displayed_items = matching_equipment(account, parties[selected], slot);
+          page = std::min(page, displayed_items.empty() ? std::size_t{0} :
+              (displayed_items.size() - 1) / inventory_page_size);
+          draw_equipment(renderer, account, inspected, slot, displayed_items, page, feedback);
+        } else if (screen == Screen::Character)
           draw_character(renderer, account, inspected);
         else
           draw_combat(renderer, account, selected, game.world_clock().elapsed_beats(),
