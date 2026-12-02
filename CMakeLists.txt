@@ -956,17 +956,25 @@ endif()
 
 add_custom_target(fairlanes_architecture_check ALL
   COMMAND "${CMAKE_COMMAND}" "-DSOURCE_ROOT=${CMAKE_SOURCE_DIR}"
+          "-DCONTENT_ROOT=${FAIRLANES_CONTENT_GENERATED_DIR}/fl/generated"
           -P "${CMAKE_SOURCE_DIR}/cmake/check_composition_root.cmake"
   VERBATIM)
-add_dependencies(fl_core fairlanes_architecture_check)
+add_dependencies(fairlanes_architecture_check fairlanes_content_check)
+foreach(engine_target IN ITEMS fl_core fl_monsters fl_skills fl fl_regression sr)
+  add_dependencies(${engine_target} fairlanes_architecture_check)
+endforeach()
 
 if(FL_BUILD_TESTS)
   add_test(NAME fairlanes_composition_root_boundary
     COMMAND "${CMAKE_COMMAND}" "-DSOURCE_ROOT=${CMAKE_SOURCE_DIR}"
+            "-DCONTENT_ROOT=${FAIRLANES_CONTENT_GENERATED_DIR}/fl/generated"
             -P "${CMAKE_SOURCE_DIR}/cmake/check_composition_root.cmake")
   file(GLOB_RECURSE TEST_SOURCES CONFIGURE_DEPENDS
     ${CMAKE_SOURCE_DIR}/tests/*.cpp
   )
+  if(NOT FAIRLANES_BUILD_TUI)
+    list(FILTER TEST_SOURCES EXCLUDE REGEX "/tests/widgets/")
+  endif()
   list(APPEND TEST_SOURCES "${FAIRLANES_CONTENT_GENERATED_TEST}")
 
   add_executable(fairlanes_tests ${TEST_SOURCES})

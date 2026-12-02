@@ -10,30 +10,28 @@
 #include "fl/grand_central.hpp"
 #include "fl/primitives/world_clock.hpp"
 #include "fl/regression/session.hpp"
-#include "fl/widgets/party_battle_screen.hpp"
+#include "regression_recording.hpp"
 
-namespace {
-
-nlohmann::json completed_recording(int overdrive, bool render_view = false) {
+nlohmann::json completed_recording(int overdrive,
+                                   const std::function<std::function<void()>(fl::context::AccountCtx)>& make_renderer) {
   fl::regression::Options session_options{"woodland_mouse_duel", 42, 1200};
   fl::GrandCentral session_world{1, 1, fl::regression::party_size_for(session_options.fixture), false, false, session_options.seed, false, false, session_options.tower_balance};
   fl::regression::Session session{session_options, {session_world.account_context(0), session_world.world_clock(), [&session_world] { session_world.advance_beat(); }, [&session_world] { session_world.innervate_event_system(false); }}};
   session_world.world_clock().set_beat_rate_multiplier(overdrive);
-  fl::widgets::PartyBattleScreen view{session_world.account_context(0), 0};
+  auto render_view = make_renderer ? make_renderer(session_world.account_context(0))
+                                   : std::function<void()>{};
   while (!session.finished()) {
     session.advance_beat();
     if (session.beats() == 80) {
       session_world.world_clock().set_beat_rate_multiplier(8);
     }
     if (render_view && session.beats() % 12 == 0) {
-      (void)view.Render();
+      render_view();
     }
   }
   REQUIRE(session.outcome() == "hero_victory");
   return session.recording();
 }
-
-} // namespace
 
 TEST_CASE("Seeded regression fights repeat their ordered events", "[regression][determinism]") {
   fl::regression::Options compact_options{"woodland_mouse_duel", 42, 1200};
@@ -103,11 +101,6 @@ TEST_CASE("Paired resource and consumable fixtures expose causal telemetry",
   REQUIRE(healing.at("telemetry").at("actors").at(0).at("healing_received") > 0);
   REQUIRE(flask.at("telemetry").at("actors").at(0).at("flask_applications") == 1);
   REQUIRE(flask.at("telemetry").at("consumable_inventory").empty());
-}
-
-TEST_CASE("Rendering the combat view does not consume gameplay randomness",
-          "[regression][presentation]") {
-  REQUIRE(completed_recording(1).at("events") == completed_recording(1, true).at("events"));
 }
 
 TEST_CASE("Beat cap is recorded separately from a loss and divergence is located",

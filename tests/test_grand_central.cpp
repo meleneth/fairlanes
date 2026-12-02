@@ -11,7 +11,6 @@
 #include "fl/ecs/components/party_member.hpp"
 #include "fl/ecs/systems/special_festival_event.hpp"
 #include "fl/grand_central.hpp"
-#include "fl/desktop_session.hpp"
 #include "fl/loot/equipment_builder.hpp"
 #include "fl/primitives/party_data.hpp"
 
@@ -77,19 +76,6 @@ TEST_CASE("GrandCentral context helpers work", "[grand_central][context][smoke]"
   // compiles and runs Log: append something trivial (assuming FancyLog has an
   // Append-like API or operator()) If your API is different, adjust this block
   // accordingly. For now we just ensure the log reference is obtainable.
-}
-
-TEST_CASE("GrandCentral headless main loop honors cutoff", "[grand_central][headless][smoke]") {
-  fl::GrandCentral gc{8, 5, 5};
-  gc.innervate_event_system();
-
-  fl::DesktopSession{gc.world_clock(), gc.frame_mutex(),
-      [&gc](const std::function<bool()>& after) { return gc.advance_beat(after); },
-      [] {}, [] { return ftxui::Component{}; }}.main_loop(fl::DesktopRunOptions{
-      .no_ui = true,
-      .overdrive = 8,
-      .cutoff_seconds = 3.0,
-  });
 }
 
 TEST_CASE("GrandCentral creates each player with a gear closet", "[grand_central][closet]") {

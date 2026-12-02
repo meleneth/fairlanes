@@ -16,7 +16,6 @@
 #include "fl/monsters/monster_kind.hpp"
 #include "fl/primitives/encounter_builder.hpp"
 #include "fl/primitives/tower_balance.hpp"
-#include "fl/widgets/ui_command_controller.hpp"
 
 namespace {
 
@@ -36,15 +35,14 @@ void clear_selected_tower_floor(fl::context::PartyCtx ctx) {
 
 } // namespace
 
-TEST_CASE("Tower command selects an unlocked floor and rejects a locked floor",
-          "[tower][command]") {
+TEST_CASE("Tower selection accepts an unlocked floor and rejects a locked floor",
+          "[tower][route]") {
   fl::GrandCentral game{1, 1, 1};
   auto ctx = game.account_context(0).party_context(0);
   auto& party = ctx.party_data();
-  fl::widgets::UiCommandController commands{game.accounts(), game.game_log(), game.world_clock()};
-  commands.handle("tower woodland 2");
+  REQUIRE_FALSE(party.select_tower("origin_woodland_tower", 2));
   REQUIRE_FALSE(party.tower_route().has_value());
-  commands.handle("tower woodland 1");
+  REQUIRE(party.select_tower("origin_woodland_tower", 1));
   REQUIRE(party.tower_route()->floor == 1);
   REQUIRE(party.highest_tower_floor_cleared("origin_woodland_tower") == 0);
   party.begin_tower_encounter();
@@ -56,11 +54,11 @@ TEST_CASE("Tower command selects an unlocked floor and rejects a locked floor",
     ctx.reg().get<fl::ecs::components::Stats>(enemy).hp_ = 0;
   party.leave_combat();
   REQUIRE(party.highest_tower_floor_cleared("origin_woodland_tower") == 1);
-  commands.handle("tower woodland 1");
+  REQUIRE(party.select_tower("origin_woodland_tower", 1));
   REQUIRE(party.tower_route()->floor == 1);
-  commands.handle("tower woodland 3");
+  REQUIRE_FALSE(party.select_tower("origin_woodland_tower", 3));
   REQUIRE(party.tower_route()->floor == 1);
-  commands.handle("tower woodland 2");
+  REQUIRE(party.select_tower("origin_woodland_tower", 2));
   REQUIRE(party.tower_route()->floor == 2);
 }
 

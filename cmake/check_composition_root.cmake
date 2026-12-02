@@ -5,6 +5,14 @@ file(GLOB_RECURSE sources
   "${SOURCE_ROOT}/src/*.cpp" "${SOURCE_ROOT}/src/*.hpp"
   "${SOURCE_ROOT}/src/*.cc" "${SOURCE_ROOT}/src/*.h"
   "${SOURCE_ROOT}/src/*.cxx" "${SOURCE_ROOT}/src/*.hh")
+if(DEFINED CONTENT_ROOT)
+  file(GLOB_RECURSE generated_sources
+    "${CONTENT_ROOT}/*.cpp" "${CONTENT_ROOT}/*.hpp"
+    "${CONTENT_ROOT}/*.cc" "${CONTENT_ROOT}/*.h"
+    "${CONTENT_ROOT}/*.cxx" "${CONTENT_ROOT}/*.hh")
+  list(APPEND sources ${generated_sources})
+endif()
+
 set(allowed
   "src/fairlanes.cpp"
   "src/fairlanes_regression.cpp"
@@ -12,11 +20,20 @@ set(allowed
   "src/fl/grand_central.hpp")
 foreach(source IN LISTS sources)
   file(RELATIVE_PATH relative "${SOURCE_ROOT}" "${source}")
-  if(relative IN_LIST allowed)
-    continue()
-  endif()
   file(READ "${source}" contents)
-  if(contents MATCHES "GrandCentral|grand_central")
+  if(NOT relative IN_LIST allowed AND contents MATCHES "GrandCentral|grand_central")
     message(FATAL_ERROR "Composition root dependency forbidden in ${relative}")
+  endif()
+
+  if(source IN_LIST generated_sources OR relative MATCHES "^src/(fl|sr)/")
+    if(NOT source IN_LIST generated_sources AND relative MATCHES
+       "^src/fl/(widgets/|generated/ftxer_|(desktop_session|chaos_attract_session|web_screen_bridge|lospec500)[.])")
+      continue()
+    endif()
+    if(contents MATCHES
+       [=[#[ 	]*include[ 	]*[<"]([^"<>
+]*/)?(ftxui/|widgets/|ftxer_|desktop_session[.]|chaos_attract_session[.]|web_screen_bridge[.]|lospec500[.])|ftxui::|std::(jthread|stop_token)]=])
+      message(FATAL_ERROR "Terminal dependency forbidden in ${relative}")
+    endif()
   endif()
 endforeach()
