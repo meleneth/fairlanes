@@ -8,6 +8,7 @@ struct BattlefieldCamera {
   using Point = std::array<float,3>;
   using Uniform = std::array<float,16>;
   static constexpr float battlefield_pitch = 0.3490658504F;
+  static constexpr float battlefield_vertical_fov = 0.3839724354F;
   static constexpr float gallery_pitch = 0.607450F;
   static constexpr float padding = 0.96F;
   static constexpr float depth_scale = 0.035F;
@@ -31,12 +32,33 @@ struct BattlefieldCamera {
   }
   static BattlefieldCamera battlefield(float aspect,Point low,Point high) {
     const float up=std::cos(battlefield_pitch), forward=std::sin(battlefield_pitch);
-    const float width=std::max(0.1F,high[0]-low[0]);
-    const float height=std::max(0.1F,(high[1]-low[1])*up+(high[2]-low[2])*forward);
-    const float scale=2*padding*std::min(std::max(1.0F,aspect)/width,
-      1.0F/(height*std::min(1.0F,aspect)));
-    return make(aspect,battlefield_pitch,0,scale,
-      {(low[0]+high[0])*0.5F,(low[1]+high[1])*0.5F,(low[2]+high[2])*0.5F});
+    const float sy=1.0F/std::tan(battlefield_vertical_fov*0.5F);
+    const float sx=sy/std::max(0.01F,aspect);
+    const Point center{(low[0]+high[0])*0.5F,(low[1]+high[1])*0.5F,(low[2]+high[2])*0.5F};
+    constexpr float near_plane=0.1F;
+    float distance=near_plane;
+    float max_depth=0;
+    // Fit each corner at its actual perspective depth rather than fitting
+    // the entire box at the depth of its nearest corner.
+    for(float x : {low[0],high[0]})
+      for(float y : {low[1],high[1]})
+        for(float z : {low[2],high[2]}) {
+          const float dx=x-center[0], dy=y-center[1], dz=z-center[2];
+          const float vertical=up*dy+forward*dz;
+          const float depth=-forward*dy+up*dz;
+          distance=std::max(distance,std::max({near_plane,std::abs(dx)*sx/padding,
+            std::abs(vertical)*sy/padding})-depth);
+          max_depth=std::max(max_depth,depth);
+        }
+    const float far_plane=distance+max_depth+64.0F;
+    const float a=far_plane/(far_plane-near_plane);
+    const float b=-near_plane*a;
+    BattlefieldCamera result;
+    result.rows={sx,0,0,-sx*center[0],
+      0,up*sy,forward*sy,-sy*(up*center[1]+forward*center[2]),
+      0,-forward*a,up*a,a*(distance+forward*center[1]-up*center[2])+b,
+      0,-forward,up,distance+forward*center[1]-up*center[2]};
+    return result;
   }
   static BattlefieldCamera gallery(float aspect,float yaw,float radius,float center_y) {
     return make(aspect,gallery_pitch,yaw,0.82F/std::max(0.1F,radius),{0,center_y,0});
@@ -48,6 +70,9 @@ struct BattlefieldCamera {
       for(std::size_t axis=0;axis<3;++axis)
         result[row]+=rows[row*4+axis]*point[axis];
     }
+    float w=rows[15];
+    for(std::size_t axis=0;axis<3;++axis) w+=rows[12+axis]*point[axis];
+    if(std::abs(w)>0.00001F) for(auto& component:result) component/=w;
     return result;
   }
 };
