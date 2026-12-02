@@ -63,7 +63,7 @@ int TakeDamage::commit(fl::context::AttackCtx& ctx, fl::presentation::RgbColor d
         ctx.reg(), ctx.defender(),
         fl::ecs::components::DecalEffect{
             seerin::uWu{std::numeric_limits<int64_t>::max()},
-            fl::ecs::components::DecalEffect::Clock::now(), std::chrono::seconds{1},
+            fl::ecs::components::decal_time(ctx.reg()), std::chrono::seconds{1},
             fl::presentation::DecalAnimationKind::HitpointNumber, config, 2});
   }
   if (!defender_stats.is_alive() && was_alive) {
