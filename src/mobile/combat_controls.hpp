@@ -20,8 +20,10 @@ inline void draw_settings_gear(SDL_Renderer* renderer, Rect bounds) {
 
 inline void draw_party_selector(SDL_Renderer* renderer, const std::array<Rect, party_slots>& tabs,
                                 std::size_t selected, std::size_t available) {
-  for (std::size_t i = 0; i < tabs.size(); ++i)
-    button(renderer, tabs[i], "Party " + std::to_string(i + 1), i == selected, i < available);
+  for (std::size_t i = 0; i < tabs.size() && i < available; ++i) {
+    if (i == selected) fill(renderer, tabs[i], theme::selected);
+    label(renderer, tabs[i].x + 2, tabs[i].y, "P" + std::to_string(i + 1));
+  }
 }
 struct TowerStatusModel {
   std::string party;
@@ -31,9 +33,8 @@ struct TowerStatusModel {
 inline void draw_tower_status(SDL_Renderer* renderer, Rect bounds, const TowerStatusModel& model) {
   const auto columns = static_cast<std::size_t>(std::max(0.0F, bounds.w) / 8);
   label(renderer, bounds.x, bounds.y, model.party.substr(0, columns));
-  label(renderer, bounds.x, bounds.y + 14, model.route.substr(0, columns));
-  label(renderer, bounds.x, bounds.y + 28,
-        std::string(model.in_combat ? "In combat" : "Between encounters").substr(0, columns));
+  label(renderer, bounds.x, bounds.y + 14,
+        (model.route + (model.in_combat ? " / Combat" : " / Rest")).substr(0, columns));
 }
 inline void draw_autoplay(SDL_Renderer* renderer, Rect bounds, bool enabled) {
   fill(renderer, bounds, enabled ? theme::selected : theme::button);
