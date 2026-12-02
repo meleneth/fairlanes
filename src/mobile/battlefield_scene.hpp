@@ -7,6 +7,7 @@
 #include <cstring>
 #include <cmath>
 #include "png_material.hpp"
+#include "battlefield_content.hpp"
 #include "ground_png.hpp"
 #include "cloth_png.hpp"
 #include "metal_png.hpp"
@@ -20,8 +21,8 @@ namespace fl::mobile {
 // Temporary world geometry, independent of gameplay and simulation RNG.
 class BattlefieldScene {
   struct Vertex { float x,y,z,r,g,b,u,v,nx,ny,nz; };
-  enum class Material : std::size_t { Ground, Cloth, Metal, Count };
-  static constexpr auto material_count=static_cast<std::size_t>(Material::Count);
+  using Material = battlefield_content::Material;
+  static constexpr std::size_t material_count=3;
   struct Batch { Uint32 first{}, count{}; };
   std::array<Batch,material_count> batches_{};
   std::array<SDL_GPUTexture*,material_count> materials_{};
@@ -80,39 +81,20 @@ class BattlefieldScene {
         triangle(a,c,d,tint,m,{u,v},{un,vn},{u,vn});
       }
     };
-    quad({-7,0,7},{7,0,7},{7,0,-7},{-7,0,-7},{1,1,1},Material::Ground,7);
-    for(int i=-1;i<=1;++i) {
-      const float x=static_cast<float>(i)*2.1F;
-      for(float z:{-4.5F,-2.4F,2.4F,4.5F}) {
-        const Point tint=z<0?Point{0.40F,0.64F,0.95F}:Point{0.95F,0.43F,0.29F};
-        box(x,0.015F,z,1.65F,0.05F,1.65F,tint,Material::Metal);
+    for(const auto& part:battlefield_content::woodland_clearing) {
+      const auto m=part.material;
+      const auto& p=part.at;
+      const auto& s=part.size;
+      switch(part.shape) {
+      case battlefield_content::Shape::Box:
+        box(p[0],p[1],p[2],s[0],s[1],s[2],part.tint,m); break;
+      case battlefield_content::Shape::Oval:
+        oval(p,s,part.tint,m); break;
+      case battlefield_content::Shape::Plane: {
+        const float l=p[0]-s[0]/2,r=p[0]+s[0]/2,n=p[2]-s[2]/2,f=p[2]+s[2]/2;
+        quad({l,p[1],f},{r,p[1],f},{r,p[1],n},{l,p[1],n},part.tint,m,part.repeat); break;
       }
-    }
-    for(float side:{-1.0F,1.0F}) {
-      const Point armor=side<0?Point{0.40F,0.63F,0.95F}:Point{0.86F,0.38F,0.25F};
-      const Point skin=side<0?Point{1,0.86F,0.72F}:Point{0.62F,0.88F,0.53F};
-      const float z=side*2.4F;
-      for(float x:{-0.26F,0.26F}) oval({x,0.23F,z},{0.23F,0.25F,0.31F},{0.43F,0.32F,0.25F},Material::Cloth);
-      oval({0,0.75F,z},{0.53F,0.61F,0.38F},armor,Material::Cloth);
-      oval({0,1.55F,z},{0.63F,0.61F,0.54F},skin,Material::Cloth);
-      oval({0,1.90F,z},{0.66F,0.35F,0.57F},armor,Material::Metal);
-      for(float x:{-0.58F,0.58F}) {
-        oval({x,0.91F,z},{0.25F,0.24F,0.26F},armor,Material::Metal);
-        oval({x,0.62F,z},{0.18F,0.34F,0.18F},skin,Material::Cloth);
       }
-      // Facing inward. Enemy faces the camera; hero shows its back.
-      for(float x:{-0.22F,0.22F})
-        oval({x,1.58F,z-side*0.50F},{0.078F,0.10F,0.045F},{0.11F,0.12F,0.10F},Material::Cloth);
-      oval({0,1.02F,z},{0.48F,0.13F,0.41F},{0.8F,0.24F,0.18F},Material::Cloth);
-      oval({-0.76F,0.69F,z-side*0.22F},{0.36F,0.49F,0.12F},armor,Material::Metal);
-      box(0.80F,0.32F,z,0.14F,1.42F,0.13F,{0.95F,0.97F,1},Material::Metal);
-      box(0.80F,0.64F,z,0.44F,0.12F,0.19F,{0.92F,0.66F,0.29F},Material::Metal);
-    }
-    for(float x:{-5.5F,5.5F}) for(float z:{-4.0F,0.0F,4.0F}) {
-      box(x,0,z,0.46F,2.3F,0.46F,{0.50F,0.32F,0.19F},Material::Cloth);
-      oval({x,2.65F,z},{1.25F,1.4F,1.15F},{0.65F,0.90F,0.48F},Material::Ground);
-      oval({x+0.55F,2.35F,z+0.3F},{0.77F,0.82F,0.75F},{0.75F,0.95F,0.58F},Material::Ground);
-      oval({x-0.65F,0.22F,z+0.65F},{0.65F,0.38F,0.47F},{0.62F,0.65F,0.60F},Material::Metal);
     }
     std::vector<Vertex> result;
     for(std::size_t i=0;i<groups.size();++i) {
