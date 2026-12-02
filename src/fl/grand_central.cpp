@@ -1,4 +1,5 @@
 #include "fl/presentation/combat_visual_events.hpp"
+#include "fl/ecs/components/visual_effects.hpp"
 #include "fl/presentation/combat_animation_timeline.hpp"
 #include "grand_central.hpp"
 
@@ -169,12 +170,18 @@ void GrandCentral::advance_beat() {
 bool GrandCentral::advance_beat(const std::function<bool()>& after_beat) {
   std::scoped_lock lock(frame_mutex_);
   world_clock_.advance_beat();
+  auto& decal_clock=reg_.ctx().contains<fl::ecs::components::DecalClock>()
+      ? reg_.ctx().get<fl::ecs::components::DecalClock>()
+      : reg_.ctx().emplace<fl::ecs::components::DecalClock>();
+  decal_clock.now=seerin::uWu{
+      static_cast<int64_t>(world_clock_.elapsed_beats())*seerin::UWU_PER_BEAT.v};
   if(auto* journal=reg_.ctx().find<fl::presentation::CombatVisualEvents>())
     journal->begin_beat(world_clock_.elapsed_beats());
   fl::ecs::systems::ConsumableSystem::expire_timed_buffs(reg_, world_clock_.elapsed_beats());
   gc_beat_bus_.emit(seerin::Beat{});
   if(auto* timeline=reg_.ctx().find<fl::presentation::CombatAnimationTimeline>())
     timeline->drain(reg_,world_clock_.elapsed_beats());
+  resolve_visuals_for_render();
   return !after_beat || after_beat();
 }
 
@@ -186,6 +193,8 @@ void GrandCentral::bootstrap_logs() {
 }
 
 void GrandCentral::innervate_event_system(bool enable_visitors) {
+  if(!reg_.ctx().contains<fl::ecs::components::DecalClock>())
+    reg_.ctx().emplace<fl::ecs::components::DecalClock>();
   if(!reg_.ctx().contains<fl::presentation::CombatVisualEvents>())
     reg_.ctx().emplace<fl::presentation::CombatVisualEvents>();
   if(!reg_.ctx().contains<fl::presentation::CombatAnimationTimeline>())
