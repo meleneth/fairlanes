@@ -41,10 +41,10 @@ void draw_log(SDL_Renderer* renderer, const fl::presentation::CombatLog& log,
   SDL_SetRenderDrawColor(renderer, 17, 26, 34, 255);
   SDL_RenderClear(renderer);
   label(renderer, 8, 12, "COMBAT LOG");
-  label(renderer, 8, 28, history.following ? "Live / swipe down for history" : "History / tap Live to resume");
-  const auto live_rows = history.following ? wrap_log(log.entries()) : std::vector<LogRow>{};
-  const auto& rows = history.following ? live_rows : history.snapshot;
-  const auto end = rows.size() - std::min(rows.size(), history.offset);
+  label(renderer, 8, 28, history.following() ? "Live / swipe down for history" : "History / tap Live to resume");
+  const auto live_rows = history.following() ? wrap_log(log.entries()) : std::vector<LogRow>{};
+  const auto& rows = history.following() ? live_rows : history.snapshot();
+  const auto end = rows.size() - std::min(rows.size(), history.offset());
   const auto first = end > log_visible_rows ? end - log_visible_rows : 0;
   float y = log_body.y;
   for (std::size_t i = first; i < end; ++i) {
@@ -52,8 +52,8 @@ void draw_log(SDL_Renderer* renderer, const fl::presentation::CombatLog& log,
     y += 14;
   }
   button(renderer, log_older, "Older");
-  button(renderer, log_live, "Live", history.following);
-  button(renderer, log_newer, "Newer", false, !history.following);
+  button(renderer, log_live, "Live", history.following());
+  button(renderer, log_newer, "Newer", false, !history.following());
   button(renderer, back_button, "Back to combat");
   label(renderer, 8, 622, std::to_string(log.size()) + " / " + std::to_string(log.max_entries()) + " entries");
   SDL_RenderPresent(renderer);

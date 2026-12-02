@@ -4,6 +4,7 @@
 #include <deque>
 #include <string>
 #include <vector>
+#include <boost/sml.hpp>
 #include "fl/presentation/combat_log.hpp"
 #include "fl/presentation/log_markup.hpp"
 #include "layout.hpp"
@@ -36,22 +37,58 @@ inline std::vector<LogRow> wrap_log(const std::deque<fl::presentation::LogEntry>
   }
   return rows;
 }
-struct LogHistory {
-  bool following{true};
+namespace log_interaction {
+namespace sml = boost::sml;
+struct Following {};
+struct Browsing {};
+struct Scroll { const std::deque<fl::presentation::LogEntry>& entries; int delta; };
+struct Live {};
+struct Data {
   std::size_t offset{};
   std::vector<LogRow> snapshot;
-  void live() { following = true; offset = 0; snapshot.clear(); }
-  void scroll(const std::deque<fl::presentation::LogEntry>& entries, int delta) {
-    if (delta == 0) return;
-    if (following) {
-      if (delta < 0) return;
-      snapshot = wrap_log(entries);
-      following = false;
-    }
-    const auto limit = snapshot.size() > log_visible_rows ? snapshot.size() - log_visible_rows : 0;
-    if (delta > 0) offset = std::min(limit, offset + static_cast<std::size_t>(delta));
-    else offset -= std::min(offset, static_cast<std::size_t>(-static_cast<long long>(delta)));
-    if (offset == 0) live();
+};
+struct Table {
+  auto operator()() const {
+    using namespace sml;
+    const auto can_browse = [](const Scroll& e) {
+      return e.delta > 0 && wrap_log(e.entries).size() > log_visible_rows;
+    };
+    const auto begin = [](const Scroll& e, Data& d) {
+      d.snapshot = wrap_log(e.entries);
+      d.offset = std::min(d.snapshot.size()-log_visible_rows, static_cast<std::size_t>(e.delta));
+    };
+    const auto reaches_live = [](const Scroll& e, const Data& d) {
+      return e.delta < 0 && static_cast<std::size_t>(-static_cast<long long>(e.delta)) >= d.offset;
+    };
+    const auto move = [](const Scroll& e, Data& d) {
+      if (e.delta > 0) d.offset += std::min(d.snapshot.size()-log_visible_rows-d.offset,
+                                           static_cast<std::size_t>(e.delta));
+      else if (e.delta < 0) d.offset -= static_cast<std::size_t>(-static_cast<long long>(e.delta));
+    };
+    const auto clear = [](Data& d) { d.offset=0; d.snapshot.clear(); };
+    return make_transition_table(
+      *state<Following> + event<Scroll>[can_browse] / begin = state<Browsing>,
+      state<Browsing> + event<Scroll>[reaches_live] / clear = state<Following>,
+      state<Browsing> + event<Scroll>[!reaches_live] / move,
+      state<Browsing> + event<Live> / clear = state<Following>
+    );
   }
+};
+}
+class LogHistory {
+public:
+  LogHistory() : machine_{data_} {}
+  LogHistory(const LogHistory&) = delete;
+  LogHistory& operator=(const LogHistory&) = delete;
+  [[nodiscard]] bool following() const { return machine_.is(boost::sml::state<log_interaction::Following>); }
+  [[nodiscard]] std::size_t offset() const noexcept { return data_.offset; }
+  [[nodiscard]] const std::vector<LogRow>& snapshot() const noexcept { return data_.snapshot; }
+  void live() { machine_.process_event(log_interaction::Live{}); }
+  void scroll(const std::deque<fl::presentation::LogEntry>& entries, int delta) {
+    machine_.process_event(log_interaction::Scroll{entries,delta});
+  }
+private:
+  log_interaction::Data data_;
+  boost::sml::sm<log_interaction::Table> machine_;
 };
 } // namespace fl::mobile

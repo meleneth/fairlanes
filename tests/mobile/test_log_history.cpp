@@ -23,12 +23,23 @@ TEST_CASE("Log history freezes while browsing and live resumes newest entries") 
   REQUIRE(log.size() == log_capacity);
   LogHistory history;
   history.scroll(log.entries(), 50);
-  REQUIRE_FALSE(history.following);
-  REQUIRE(history.offset == 50);
-  const auto old = history.snapshot.back().front().text;
+  REQUIRE_FALSE(history.following());
+  REQUIRE(history.offset() == 50);
+  const auto old = history.snapshot().back().front().text;
   log.append_plain("new entry");
-  REQUIRE(history.snapshot.back().front().text == old);
+  REQUIRE(history.snapshot().back().front().text == old);
   history.scroll(log.entries(), -50);
-  REQUIRE(history.following);
-  REQUIRE(history.snapshot.empty());
+  REQUIRE(history.following());
+  REQUIRE(history.snapshot().empty());
+}
+
+TEST_CASE("Log state machine rejects browsing when all rows fit") {
+  using namespace fl::mobile;
+  fl::presentation::CombatLog log{log_capacity};
+  log.append_plain("short log");
+  LogHistory history;
+  history.scroll(log.entries(), 100);
+  REQUIRE(history.following());
+  REQUIRE(history.offset()==0);
+  REQUIRE(history.snapshot().empty());
 }
