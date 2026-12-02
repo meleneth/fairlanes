@@ -2,6 +2,7 @@
 #include <optional>
 #include <string>
 #include <utility>
+#include <vector>
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -240,4 +241,65 @@ TEST_CASE("Max HP gear permits survival of a heavy direct hit", "[party][equipme
   };
   REQUIRE(hp_after(false) == 0);
   REQUIRE(hp_after(true) == 3);
+}
+
+TEST_CASE("Equipment requests resolve exactly once including rejected requests", "[party][equipment][events][architecture]") {
+  fl::GrandCentral game{1, 2, 1};
+  auto ctx = game.account_context(0).party_context(0);
+  auto other = game.account_context(0).party_context(1);
+  auto& party = ctx.party_data();
+  const auto hero = party.members().front().member_id();
+  const auto outsider = other.party_data().members().front().member_id();
+  auto& closet = ctx.reg().get<fl::ecs::components::PartyMember>(hero).closet();
+  const auto item = make_item(ctx.reg(), fl::loot::EquipmentSlot::chest, "Event Chest");
+  party.add_item(item);
+  std::vector<fl::events::EquipmentEquipResolved> outcomes;
+  auto listener = ctx.bus().subscribe<fl::events::EquipmentEquipResolved>(
+      [&](const auto& event) { outcomes.push_back(event); });
+  const auto request = [&](entt::entity member, fl::loot::EquipmentSlot slot) {
+    ctx.bus().emit(fl::events::PartyEvent{fl::events::EquipmentEquipRequested{member, slot, item}});
+  };
+  request(outsider, fl::loot::EquipmentSlot::chest);
+  request(hero, fl::loot::EquipmentSlot::helm);
+  REQUIRE(outcomes.size() == 2);
+  CHECK_FALSE(outcomes[0].accepted);
+  CHECK_FALSE(outcomes[1].accepted);
+  CHECK(inventory_contains(party, item));
+  request(hero, fl::loot::EquipmentSlot::chest);
+  REQUIRE(outcomes.size() == 3);
+  CHECK(outcomes.back().accepted);
+  CHECK(closet.chest == item);
+  request(hero, fl::loot::EquipmentSlot::chest);
+  REQUIRE(outcomes.size() == 4);
+  CHECK_FALSE(outcomes.back().accepted);
+  CHECK(closet.chest == item);
+}
+
+TEST_CASE("Skill requests preserve learned history and reject foreign members", "[party][skills][events][architecture]") {
+  fl::GrandCentral game{1, 2, 1};
+  auto ctx = game.account_context(0).party_context(0);
+  auto other = game.account_context(0).party_context(1);
+  auto& member = ctx.party_data().members().front();
+  const auto hero = member.member_id();
+  const auto outsider = other.party_data().members().front().member_id();
+  auto& closet = ctx.reg().get<fl::ecs::components::PartyMember>(hero).closet();
+  const fl::skills::SkillKey skill{fl::skills::SkillId::Thump};
+  const fl::skills::SkillKey observe{fl::skills::SkillId::Observe};
+  member.grimoire().learn(skill);
+  closet.unequip_skill(skill);
+  std::vector<bool> outcomes;
+  auto listener = ctx.bus().subscribe<fl::events::SkillEquipResolved>(
+      [&](const auto& event) { outcomes.push_back(event.accepted); });
+  const auto request = [&](entt::entity target, fl::skills::SkillKey key, bool equip) {
+    ctx.bus().emit(fl::events::PartyEvent{fl::events::SkillEquipRequested{target, key, equip}});
+  };
+  request(outsider, skill, true);
+  CHECK_FALSE(closet.has_equipped_skill(skill));
+  request(hero, skill, true);
+  CHECK(closet.has_equipped_skill(skill));
+  request(hero, skill, false);
+  CHECK_FALSE(closet.has_equipped_skill(skill));
+  CHECK(member.grimoire().knows(skill));
+  request(hero, observe, false);
+  CHECK(outcomes == std::vector<bool>{false, true, true, false});
 }

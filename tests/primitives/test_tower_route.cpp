@@ -432,3 +432,31 @@ TEST_CASE("Tower and biome progression remain independent when veterans change p
   REQUIRE(second.highest_tower_floor_cleared("origin_woodland_tower") == 0);
   REQUIRE_FALSE(second.plains_unlocked());
 }
+
+TEST_CASE("Tower selection intent validates and resolves once", "[tower][events][architecture]") {
+  fl::GrandCentral game{1, 1, 1};
+  auto ctx = game.account_context(0).party_context(0);
+  auto& party = ctx.party_data();
+  std::vector<fl::events::TowerSelectionResolved> outcomes;
+  auto listener = ctx.bus().subscribe<fl::events::TowerSelectionResolved>(
+      [&](const auto& event) { outcomes.push_back(event); });
+  const auto request = [&](int floor) {
+    ctx.bus().emit(fl::events::PartyEvent{fl::events::TowerSelectionRequested{"origin_woodland_tower", floor}});
+  };
+  request(2);
+  REQUIRE(outcomes.size() == 1);
+  CHECK_FALSE(outcomes.back().accepted);
+  CHECK_FALSE(party.tower_route().has_value());
+  request(1);
+  REQUIRE(outcomes.size() == 2);
+  CHECK(outcomes.back().accepted);
+  CHECK_FALSE(outcomes.back().queued);
+  REQUIRE(party.tower_route().has_value());
+  CHECK(party.tower_route()->floor == 1);
+  party.advance_beat();
+  REQUIRE(party.has_encounter());
+  request(1);
+  REQUIRE(outcomes.size() == 3);
+  CHECK(outcomes.back().accepted);
+  CHECK(outcomes.back().queued);
+}

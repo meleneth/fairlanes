@@ -156,3 +156,34 @@ TEST_CASE("The story party clears the physical slice and can return to Woodland 
   REQUIRE(party.tower_route()->biome_id == "origin_woodland_tower");
   REQUIRE(party.tower_route()->floor == 10);
 }
+
+TEST_CASE("Dialogue intents cannot inject story facts before eligibility or from stale nodes", "[story][events][architecture]") {
+  fl::GrandCentral game{1, 1, 0, true, true, 42, true};
+  auto* story = game.objectives();
+  REQUIRE(story != nullptr);
+  auto& bus = story->bus();
+  std::vector<fl::events::DialogueResolved> outcomes;
+  auto listener = bus.subscribe<fl::events::DialogueResolved>(
+      [&](const auto& event) { outcomes.push_back(event); });
+  bus.emit(fl::events::StoryEvent{fl::events::DialogueOpenRequested{"angry_fellow"}});
+  REQUIRE(outcomes.size() == 1);
+  CHECK_FALSE(outcomes.back().open);
+  bus.emit(fl::events::StoryEvent{fl::events::DialogueChoiceRequested{"angry_fellow", "invalid", 0}});
+  REQUIRE(outcomes.size() == 2);
+  CHECK_FALSE(outcomes.back().open);
+  CHECK(game.accounts().front().parties().front().members().empty());
+  game.innervate_event_system();
+  game.advance_beat();
+  REQUIRE(story->can_talk("angry_fellow"));
+  bus.emit(fl::events::StoryEvent{fl::events::DialogueOpenRequested{"angry_fellow"}});
+  REQUIRE(outcomes.size() == 3);
+  REQUIRE(outcomes.back().open);
+  const auto node = outcomes.back().node;
+  const auto* dialogue = fl::story::generated_content::find_dialogue("angry_fellow");
+  REQUIRE(dialogue != nullptr);
+  CHECK(node == dialogue->start_node);
+  bus.emit(fl::events::StoryEvent{fl::events::DialogueChoiceRequested{"angry_fellow", "invalid", 0}});
+  REQUIRE(outcomes.size() == 4);
+  CHECK_FALSE(outcomes.back().open);
+  CHECK(game.accounts().front().parties().front().members().empty());
+}

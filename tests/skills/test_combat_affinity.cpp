@@ -1,4 +1,5 @@
 #include <catch2/catch_test_macros.hpp>
+#include <vector>
 
 #include "fl/ecs/components/combat_affinity.hpp"
 #include "fl/ecs/components/stats.hpp"
@@ -83,4 +84,31 @@ TEST_CASE("Tower progression stays near floors while preserving identity HP", "[
   REQUIRE(durable.level != fragile.level);
   REQUIRE(durable.max_hp > fragile.max_hp);
   REQUIRE(durable.attack >= fragile.attack);
+}
+
+TEST_CASE("Affinity intent emits accepted and rejected outcomes without frontend intervention", "[affinity][events][architecture]") {
+  using Affinity = fl::primitives::CombatAffinity;
+  using Outcome = fl::events::CombatAffinityOutcome;
+  fl::GrandCentral game{1, 1, 1};
+  auto ctx = game.account_context(0).party_context(0);
+  const auto hero = ctx.party_data().members().front().member_id();
+  std::vector<Outcome> outcomes;
+  auto listener = ctx.bus().subscribe<fl::events::CombatAffinityResolved>(
+      [&](const auto& event) { outcomes.push_back(event.outcome); });
+  const auto request = [&](entt::entity member, Affinity affinity) {
+    ctx.bus().emit(fl::events::PartyEvent{fl::events::CombatAffinityRequested{member, affinity}});
+  };
+  request(hero, Affinity::Leather);
+  request(hero, Affinity::Leather);
+  request(entt::null, Affinity::Plate);
+  REQUIRE(outcomes == std::vector<Outcome>{Outcome::Changed, Outcome::Unchanged, Outcome::NotAMember});
+  CHECK(ctx.reg().get<fl::ecs::components::ActiveCombatAffinity>(hero).value == Affinity::Leather);
+  ctx.party_data().select_tower("origin_woodland_tower");
+  ctx.party_data().begin_tower_encounter();
+  fl::primitives::EncounterBuilder{ctx, fl::primitives::EncounterMode::ChaosAttractor,
+      fl::primitives::EncounterBuilder::TowerFloor{"origin_woodland_tower", 1}}.thump_it_out();
+  request(hero, Affinity::Plate);
+  REQUIRE(outcomes.size() == 4);
+  CHECK(outcomes.back() == Outcome::NotInTown);
+  CHECK(ctx.reg().get<fl::ecs::components::ActiveCombatAffinity>(hero).value == Affinity::Leather);
 }
