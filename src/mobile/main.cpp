@@ -23,7 +23,7 @@
 #include "equipment_view.hpp"
 #include "tower_view.hpp"
 #include "tower_management.hpp"
-#include "log_view.hpp"
+#include "log_management.hpp"
 #include "story_management.hpp"
 #include "fl/primitives/objective_system.hpp"
 #include "fl/ecs/systems/manual_equipment.hpp"
@@ -55,25 +55,19 @@ int run(SDL_Renderer* renderer) {
   CharacterManagement character;
   std::string update_feedback;
   TowerManagement towers;
-  LogHistory history;
-  RowDrag log_drag{theme::log_row_height};
+  LogManagement log;
   const auto touch_pointer = [](const SDL_TouchFingerEvent& e) {
     return PointerId{PointerDevice::Touch, static_cast<std::int64_t>(e.touchID), static_cast<std::int64_t>(e.fingerID)};
   };
   const auto mouse_pointer = [](SDL_MouseID id) {
     return PointerId{PointerDevice::Mouse, static_cast<std::int64_t>(id), 0};
   };
-  const auto scroll_log = [&](int delta) {
-    const auto& parties = account.account_data().parties();
-    if (navigation.current() == Screen::Log && selected < parties.size())
-      history.scroll(parties[selected].log().entries(), delta);
-  };
   const auto request_back = [&] {
-    const auto result = navigation.request_back(log_drag.active(), [&] { log_drag.cancel(); });
+    const auto result = navigation.request_back(log.active(), [&] { log.cancel(); });
     if (result != BackResult::Navigated) return;
     if (navigation.current() == Screen::Combat) {
       character.inspected = entt::null;
-      history.live();
+      log.live();
     }
     character.clear_lists();
     story.clear_lists();
@@ -103,6 +97,7 @@ int run(SDL_Renderer* renderer) {
     if (character.handle(*action, account, selected, navigation, first)) return;
     if (towers.handle(*action, account, selected, navigation)) return;
     if (story.handle(*action, game.objectives(), navigation, first)) return;
+    if (log.handle(*action, account, selected, navigation)) return;
     switch (action->kind) {
     case ActionKind::OpenSkills:
     case ActionKind::ChooseSkill:
@@ -120,12 +115,9 @@ int run(SDL_Renderer* renderer) {
     case ActionKind::StoryChoice:
     case ActionKind::ClaimRecruit: break;
     case ActionKind::OpenLog:
-      history.live();
-      navigation.open<Screen::Log>();
-      break;
-    case ActionKind::LogOlder: scroll_log(static_cast<int>(log_visible_rows)); break;
-    case ActionKind::LogNewer: scroll_log(-static_cast<int>(log_visible_rows)); break;
-    case ActionKind::LogLive: history.live(); break;
+    case ActionKind::LogOlder:
+    case ActionKind::LogNewer:
+    case ActionKind::LogLive: break;
     case ActionKind::OpenTowers:
     case ActionKind::ChooseTower:
     case ActionKind::FloorMinus:
@@ -175,55 +167,53 @@ int run(SDL_Renderer* renderer) {
       case SDL_EVENT_WINDOW_RESIZED:
       case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
       case SDL_EVENT_WINDOW_SAFE_AREA_CHANGED:
-        log_drag.cancel(); canvas_ready = configure(); break;
-      case SDL_EVENT_WILL_ENTER_BACKGROUND: log_drag.cancel(); paused = true; pending = 0; break;
+        log.cancel(); canvas_ready = configure(); break;
+      case SDL_EVENT_WILL_ENTER_BACKGROUND: log.cancel(); paused = true; pending = 0; break;
       case SDL_EVENT_DID_ENTER_FOREGROUND: paused = false; previous = Clock::now(); break;
       case SDL_EVENT_MOUSE_BUTTON_DOWN:
         if (canvas_ready && !paused && event.button.button == SDL_BUTTON_LEFT &&
-            event.button.which != SDL_TOUCH_MOUSEID && !log_drag.active() &&
+            event.button.which != SDL_TOUCH_MOUSEID && !log.active() &&
             SDL_ConvertEventToRenderCoordinates(renderer, &event)) {
-          if (navigation.current() == Screen::Log && log_body.contains(event.button.x, event.button.y))
-            log_drag.begin(mouse_pointer(event.button.which));
-          else activate(event.button.x, event.button.y);
+          if (!log.begin(navigation.current(), mouse_pointer(event.button.which), event.button.x, event.button.y))
+            activate(event.button.x, event.button.y);
         }
         break;
       case SDL_EVENT_MOUSE_MOTION:
         if (canvas_ready && !paused && event.motion.which != SDL_TOUCH_MOUSEID &&
-            log_drag.active() && SDL_ConvertEventToRenderCoordinates(renderer, &event))
-          scroll_log(log_drag.move(mouse_pointer(event.motion.which), event.motion.yrel));
+            log.active() && SDL_ConvertEventToRenderCoordinates(renderer, &event))
+          log.move(account, selected, navigation.current(), mouse_pointer(event.motion.which), event.motion.yrel);
         break;
       case SDL_EVENT_MOUSE_BUTTON_UP:
         if (event.button.button == SDL_BUTTON_LEFT && event.button.which != SDL_TOUCH_MOUSEID)
-          log_drag.end(mouse_pointer(event.button.which));
+          log.end(mouse_pointer(event.button.which));
         break;
       case SDL_EVENT_FINGER_DOWN:
         if (canvas_ready && !paused && event.tfinger.touchID != SDL_MOUSE_TOUCHID &&
-            !log_drag.active() && SDL_ConvertEventToRenderCoordinates(renderer, &event)) {
-          if (navigation.current() == Screen::Log && log_body.contains(event.tfinger.x, event.tfinger.y))
-            log_drag.begin(touch_pointer(event.tfinger));
-          else activate(event.tfinger.x, event.tfinger.y);
+            !log.active() && SDL_ConvertEventToRenderCoordinates(renderer, &event)) {
+          if (!log.begin(navigation.current(), touch_pointer(event.tfinger), event.tfinger.x, event.tfinger.y))
+            activate(event.tfinger.x, event.tfinger.y);
         }
         break;
       case SDL_EVENT_FINGER_MOTION:
-        if (canvas_ready && !paused && log_drag.active() && event.tfinger.touchID != SDL_MOUSE_TOUCHID &&
+        if (canvas_ready && !paused && log.active() && event.tfinger.touchID != SDL_MOUSE_TOUCHID &&
             SDL_ConvertEventToRenderCoordinates(renderer, &event))
-          scroll_log(log_drag.move(touch_pointer(event.tfinger), event.tfinger.dy));
+          log.move(account, selected, navigation.current(), touch_pointer(event.tfinger), event.tfinger.dy);
         break;
       case SDL_EVENT_FINGER_UP:
-        if (event.tfinger.touchID != SDL_MOUSE_TOUCHID) log_drag.end(touch_pointer(event.tfinger));
+        if (event.tfinger.touchID != SDL_MOUSE_TOUCHID) log.end(touch_pointer(event.tfinger));
         break;
       case SDL_EVENT_FINGER_CANCELED:
-        if (event.tfinger.touchID != SDL_MOUSE_TOUCHID) log_drag.end(touch_pointer(event.tfinger));
+        if (event.tfinger.touchID != SDL_MOUSE_TOUCHID) log.end(touch_pointer(event.tfinger));
         break;
-      case SDL_EVENT_WINDOW_FOCUS_LOST: log_drag.cancel(); break;
+      case SDL_EVENT_WINDOW_FOCUS_LOST: log.cancel(); break;
       case SDL_EVENT_MOUSE_WHEEL:
-        if (!paused && navigation.current() == Screen::Log)
-          scroll_log(static_cast<int>(event.wheel.y * 3.0F));
+        if (!paused)
+          log.scroll(account, selected, navigation.current(), static_cast<int>(event.wheel.y * 3.0F));
         break;
       default: break;
       }
       if (previous_screen != navigation.current()) {
-        log_drag.cancel();
+        log.cancel();
         canvas_ready = configure();
       }
     }
@@ -252,15 +242,14 @@ int run(SDL_Renderer* renderer) {
         if ((navigation.current() == Screen::Log || navigation.current() == Screen::Towers) && selected >= parties.size())
           navigation.reset();
         if (before_validation != navigation.current()) {
-          log_drag.cancel();
+          log.cancel();
           if (!configure()) continue;
         }
         if (navigation.current() == Screen::Skills) {
           character.refresh_skills(account);
           draw_skills(renderer, account, character.inspected, character.displayed_skills, character.skill_pages.page(), character.chosen_skill.value(), character.feedback, management_layout);
         } else if (story.draw(renderer, navigation.current(), game.objectives())) {
-        } else if (navigation.current() == Screen::Log) {
-          draw_log(renderer, parties[selected].log(), history);
+        } else if (log.draw(renderer, account, selected, navigation.current())) {
         } else if (navigation.current() == Screen::Towers) {
           draw_towers(renderer, parties[selected], towers.tower, towers.floor, towers.feedback);
         } else if (navigation.current() == Screen::Settings) {
