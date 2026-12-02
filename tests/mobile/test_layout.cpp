@@ -55,3 +55,17 @@ TEST_CASE("Mobile equipment controls respect screen and page bounds") {
   REQUIRE(hit_test(245, 521, 1, 1, Screen::Equipment, 7, false, true)->kind == ActionKind::NextPage);
   REQUIRE(hit_test(9, 580, 1, 1, Screen::Equipment)->kind == ActionKind::Back);
 }
+
+TEST_CASE("Mobile overdrive settings use the engine speed limit and isolate input") {
+  REQUIRE(hit_test(320, 90, 1)->kind == ActionKind::OpenSettings);
+  REQUIRE_FALSE(hit_test(320, 90, 1, 1, Screen::Character));
+  for (int speed = 1; speed <= fl::primitives::WorldClock::kMaxBeatRateMultiplier; ++speed) {
+    const auto bounds = speed_button(static_cast<std::size_t>(speed - 1));
+    const auto action = hit_test(bounds.x + 1, bounds.y + 1, 1, 1, Screen::Settings);
+    REQUIRE(action.has_value());
+    REQUIRE(action->kind == ActionKind::SetOverdrive);
+    REQUIRE(action->party == static_cast<std::size_t>(speed));
+  }
+  REQUIRE_FALSE(hit_test(3, 34, 1, 1, Screen::Settings));
+  REQUIRE(hit_test(9, 580, 1, 1, Screen::Settings)->kind == ActionKind::Back);
+}

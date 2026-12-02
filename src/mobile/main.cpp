@@ -45,6 +45,13 @@ int run(SDL_Renderer* renderer) {
         page > 0, start + inventory_page_size < displayed_items.size());
     if (!action) return;
     switch (action->kind) {
+    case ActionKind::OpenSettings: screen = Screen::Settings; break;
+    case ActionKind::SetOverdrive:
+      game.world_clock().set_beat_rate_multiplier(static_cast<int>(action->party));
+      // Do not reinterpret time accumulated at the previous speed.
+      pending = 0;
+      previous = Clock::now();
+      break;
     case ActionKind::SelectParty: selected = action->party; break;
     case ActionKind::InspectCharacter:
       inspected = parties[selected].members()[action->party].member_id();
@@ -123,13 +130,15 @@ int run(SDL_Renderer* renderer) {
       game.resolve_visuals_for_render();
       if (canvas_ready) {
         const auto& parties = account.account_data().parties();
-        if (screen != Screen::Combat &&
+        if ((screen == Screen::Character || screen == Screen::Equipment) &&
             (selected >= parties.size() || !account.reg().valid(inspected) ||
              !parties[selected].members().contains(inspected))) {
           screen = Screen::Combat;
           inspected = entt::null;
         }
-        if (screen == Screen::Equipment) {
+        if (screen == Screen::Settings) {
+          draw_settings(renderer, game.world_clock().beat_rate_multiplier());
+        } else if (screen == Screen::Equipment) {
           displayed_items = matching_equipment(account, parties[selected], slot);
           page = std::min(page, displayed_items.empty() ? std::size_t{0} :
               (displayed_items.size() - 1) / inventory_page_size);
@@ -138,7 +147,8 @@ int run(SDL_Renderer* renderer) {
           draw_character(renderer, account, inspected);
         else
           draw_combat(renderer, account, selected, game.world_clock().elapsed_beats(),
-                      game.objectives() && game.objectives()->autoplay_enabled());
+                      game.objectives() && game.objectives()->autoplay_enabled(),
+                      game.world_clock().beat_rate_multiplier());
       }
     }
     previous = now;

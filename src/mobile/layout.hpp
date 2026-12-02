@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <optional>
+#include "fl/primitives/world_clock.hpp"
 
 namespace fl::mobile {
 inline constexpr int width = 360;
@@ -50,13 +51,23 @@ inline constexpr Rect next_page_button{244, 520, 108, 40};
 [[nodiscard]] constexpr Rect inventory_row(std::size_t index) noexcept {
   return {8, 126 + static_cast<float>(index) * 54, 344, 50};
 }
-enum class Screen { Combat, Character, Equipment };
-enum class ActionKind { SelectParty, ToggleAutoplay, InspectCharacter, Back, SelectSlot, EquipItem, PreviousPage, NextPage };
+inline constexpr Rect settings_button{310, 75, 42, 44};
+[[nodiscard]] constexpr Rect speed_button(std::size_t index) noexcept {
+  return {8 + static_cast<float>(index % 4) * 87, 108 + static_cast<float>(index / 4) * 58, 82, 48};
+}
+enum class Screen { Combat, Character, Equipment, Settings };
+enum class ActionKind { SelectParty, ToggleAutoplay, InspectCharacter, Back, SelectSlot, EquipItem, PreviousPage, NextPage, OpenSettings, SetOverdrive };
 
 struct Action { ActionKind kind; std::size_t party{}; };
 
 [[nodiscard]] constexpr std::optional<Action> hit_test(float x, float y,
                                                         std::size_t available, std::size_t members = 0, Screen screen = Screen::Combat, std::size_t visible_items = 0, bool has_previous = false, bool has_next = false) noexcept {
+  if (screen == Screen::Settings) {
+    if (back_button.contains(x, y)) return Action{ActionKind::Back};
+    for (std::size_t i = 0; i < static_cast<std::size_t>(fl::primitives::WorldClock::kMaxBeatRateMultiplier); ++i)
+      if (speed_button(i).contains(x, y)) return Action{ActionKind::SetOverdrive, i + 1};
+    return std::nullopt;
+  }
   if (screen == Screen::Equipment) {
     if (back_button.contains(x, y)) return Action{ActionKind::Back};
     if (has_previous && previous_page_button.contains(x, y)) return Action{ActionKind::PreviousPage};
@@ -71,6 +82,7 @@ struct Action { ActionKind kind; std::size_t party{}; };
       if (equipment_row(i).contains(x, y)) return Action{ActionKind::SelectSlot, i};
     return std::nullopt;
   }
+  if (settings_button.contains(x, y)) return Action{ActionKind::OpenSettings};
   for (std::size_t i = 0; i < party_slots && i < available; ++i)
     if (party_tab(i).contains(x, y)) return Action{ActionKind::SelectParty, i};
   for (std::size_t i = 0; i < member_slots && i < members; ++i)

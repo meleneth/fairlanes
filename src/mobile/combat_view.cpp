@@ -3,6 +3,8 @@
 #include "widgets.hpp"
 #include <SDL3/SDL.h>
 #include <algorithm>
+#include <array>
+#include "combat_roster.hpp"
 #include <string>
 #include <entt/entity/registry.hpp>
 #include "fl/context.hpp"
@@ -21,6 +23,19 @@ void color(SDL_Renderer* renderer, Uint8 r, Uint8 g, Uint8 b) {
 void rect(SDL_Renderer* renderer, float x, float y, float w, float h) {
   const SDL_FRect area{x, y, w, h};
   SDL_RenderFillRect(renderer, &area);
+}
+void draw_settings_gear(SDL_Renderer* renderer) {
+  fill(renderer, settings_button, {40, 70, 85});
+  const float cx = settings_button.x + settings_button.w / 2;
+  const float cy = settings_button.y + settings_button.h / 2;
+  constexpr std::array<std::array<float, 2>, 8> directions{{
+      {{1, 0}}, {{0.707F, 0.707F}}, {{0, 1}}, {{-0.707F, 0.707F}},
+      {{-1, 0}}, {{-0.707F, -0.707F}}, {{0, -1}}, {{0.707F, -0.707F}}}};
+  for (const auto& d : directions) {
+    fill(renderer, {cx + d[0] * 12 - 3, cy + d[1] * 12 - 3, 6, 6}, {220, 230, 235});
+  }
+  fill(renderer, {cx - 10, cy - 10, 20, 20}, {220, 230, 235});
+  fill(renderer, {cx - 5, cy - 5, 10, 10}, {40, 70, 85});
 }
 void combatant(SDL_Renderer* renderer, entt::registry& registry,
                entt::entity entity, float x, float y, bool hostile) {
@@ -53,10 +68,11 @@ void combatant(SDL_Renderer* renderer, entt::registry& registry,
 }
 } // namespace
 void draw_combat(SDL_Renderer* renderer, const fl::context::AccountCtx& account,
-          std::size_t selected, std::uint64_t elapsed_beats, bool autoplay) {
+          std::size_t selected, std::uint64_t elapsed_beats, bool autoplay, int overdrive) {
   color(renderer, 17, 26, 34);
   SDL_RenderClear(renderer);
   label(renderer, 8, 12, "FAIRLANES / MOBILE");
+  draw_settings_gear(renderer);
   const auto& parties = account.account_data().parties();
   for (std::size_t i = 0; i < party_slots; ++i) {
     const float x = static_cast<float>(i) * tab_width;
@@ -71,7 +87,7 @@ void draw_combat(SDL_Renderer* renderer, const fl::context::AccountCtx& account,
   const auto& party = parties.at(selected);
   label(renderer, 8, 86, std::string(party.name()));
   if (const auto route = party.tower_route()) {
-    label(renderer, 8, 103, std::string(route->biome_id));
+    label(renderer, 8, 103, std::string(route->biome_id).substr(0, 35));
     label(renderer, 8, 117, "Floor " + std::to_string(route->floor));
   }
   label(renderer, 8, 137, party.in_combat() ? "In combat" : "Between encounters");
@@ -86,7 +102,7 @@ void draw_combat(SDL_Renderer* renderer, const fl::context::AccountCtx& account,
   float y = 178;
   if (party.has_encounter()) {
     y = 178;
-    for (const auto entity : party.encounter_data().defenders().members()) {
+    for (const auto entity : hostile_combatants(party.encounter_data())) {
       if (y + 53 > 480) break;
       combatant(renderer, account.reg(), entity, 188, y, true);
       y += 59;
@@ -108,7 +124,20 @@ void draw_combat(SDL_Renderer* renderer, const fl::context::AccountCtx& account,
     log_y += 12;
   }
   button(renderer, autoplay_button, autoplay ? "Autoplay ON (tap to disable)" : "Autoplay OFF (tap to enable)", autoplay);
-  label(renderer, 8, 622, "World beat: " + std::to_string(elapsed_beats));
+  label(renderer, 8, 622, "World beat: " + std::to_string(elapsed_beats) + " / " + std::to_string(overdrive) + "x");
+  SDL_RenderPresent(renderer);
+}
+void draw_settings(SDL_Renderer* renderer, int overdrive) {
+  color(renderer, 17, 26, 34);
+  SDL_RenderClear(renderer);
+  label(renderer, 8, 12, "SETTINGS");
+  label(renderer, 8, 48, "OVERDRIVE");
+  label(renderer, 8, 66, "Simulation speed: " + std::to_string(overdrive) + "x");
+  for (int speed = 1; speed <= fl::primitives::WorldClock::kMaxBeatRateMultiplier; ++speed)
+    button(renderer, speed_button(static_cast<std::size_t>(speed - 1)),
+           std::to_string(speed) + "x", speed == overdrive);
+  label(renderer, 8, 246, "Changes world speed, not combat rules.");
+  button(renderer, back_button, "Back to combat");
   SDL_RenderPresent(renderer);
 }
 } // namespace fl::mobile
