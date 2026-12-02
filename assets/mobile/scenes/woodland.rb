@@ -10,7 +10,6 @@ model :chibi do
     part :"#{side}_arm", shape: :oval, mesh: :arm, at: [sign*0.58,0.62,0], size: [0.18,0.34,0.18], material: :cloth, tint: [1,0.86,0.72]
     part :"#{side}_eye", shape: :oval, mesh: :eye, at: [sign*0.22,1.58,0.50], size: [0.078,0.10,0.045], material: :cloth, tint: [0.11,0.12,0.10]
   end
-  part :scarf, shape: :oval, mesh: :scarf, at: [0,1.02,0], size: [0.48,0.13,0.41], material: :cloth, tint: [0.8,0.24,0.18]
   part :shield, shape: :oval, mesh: :shield, at: [-0.76,0.69,0.22], size: [0.36,0.49,0.12], material: :metal, tint: [0.4,0.63,0.95]
   part :sword, shape: :box, mesh: :sword, at: [0.80,1.03,0], size: [0.14,0.71,0.13], material: :metal, tint: [0.95,0.97,1]
   part :sword_guard, shape: :box, mesh: :sword_guard, at: [0.80,0.70,0], size: [0.22,0.08,0.12], material: :metal, tint: [0.92,0.66,0.29]
