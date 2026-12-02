@@ -12,8 +12,26 @@ struct GpuProbeResult {
 // Startup only: the GPU owns the swapchain exclusively until this returns.
 // The normal SDL renderer is created afterwards, including on probe failure.
 inline GpuProbeResult probe_gpu(SDL_Window* window) {
-  auto* device = SDL_CreateGPUDevice(SDL_GPU_SHADERFORMAT_SPIRV, false, "vulkan");
-  if (!device) return {"GPU: device failed", SDL_GetError()};
+  // The MVP does not require these optional Vulkan capabilities.
+  const auto properties = SDL_CreateProperties();
+  if (!properties) return {"GPU: properties failed", SDL_GetError()};
+  const bool configured =
+      SDL_SetStringProperty(properties, SDL_PROP_GPU_DEVICE_CREATE_NAME_STRING, "vulkan") &&
+      SDL_SetBooleanProperty(properties, SDL_PROP_GPU_DEVICE_CREATE_SHADERS_SPIRV_BOOLEAN, true) &&
+      SDL_SetBooleanProperty(properties, SDL_PROP_GPU_DEVICE_CREATE_DEBUGMODE_BOOLEAN, false) &&
+      SDL_SetBooleanProperty(properties, SDL_PROP_GPU_DEVICE_CREATE_FEATURE_CLIP_DISTANCE_BOOLEAN, false) &&
+      SDL_SetBooleanProperty(properties, SDL_PROP_GPU_DEVICE_CREATE_FEATURE_DEPTH_CLAMPING_BOOLEAN, false) &&
+      SDL_SetBooleanProperty(properties, SDL_PROP_GPU_DEVICE_CREATE_FEATURE_INDIRECT_DRAW_FIRST_INSTANCE_BOOLEAN, false) &&
+      SDL_SetBooleanProperty(properties, SDL_PROP_GPU_DEVICE_CREATE_FEATURE_ANISOTROPY_BOOLEAN, false);
+  if (!configured) {
+    const std::string detail = SDL_GetError();
+    SDL_DestroyProperties(properties);
+    return {"GPU: properties failed", detail};
+  }
+  auto* device = SDL_CreateGPUDeviceWithProperties(properties);
+  const std::string device_error = device ? "" : SDL_GetError();
+  SDL_DestroyProperties(properties);
+  if (!device) return {"GPU: device failed", device_error};
   GpuProbeResult result{"GPU: device ready", SDL_GetGPUDeviceDriver(device)};
   if (!SDL_ClaimWindowForGPUDevice(device, window)) {
     result = {"GPU: claim failed", SDL_GetError()};
