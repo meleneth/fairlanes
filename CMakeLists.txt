@@ -702,13 +702,13 @@ set(FAIRLANES_MONSTER_SOURCES ${FAIRLANES_SOURCES})
 list(FILTER FAIRLANES_MONSTER_SOURCES INCLUDE REGEX "/src/fl/monsters/")
 
 set(FAIRLANES_APP_SOURCES ${FAIRLANES_SOURCES})
-list(FILTER FAIRLANES_APP_SOURCES INCLUDE REGEX "/src/fl/(grand_central|chaos_attract_grand_central|web_screen_bridge|regression/.*)\\.cpp$")
+list(FILTER FAIRLANES_APP_SOURCES INCLUDE REGEX "/src/fl/(grand_central|desktop_session|chaos_attract_grand_central|web_screen_bridge|regression/.*)\\.cpp$")
 
 set(FAIRLANES_CORE_SOURCES ${FAIRLANES_SOURCES})
 list(FILTER FAIRLANES_CORE_SOURCES EXCLUDE REGEX "/src/fl/widgets/")
 list(FILTER FAIRLANES_CORE_SOURCES EXCLUDE REGEX "/src/fl/skills/")
 list(FILTER FAIRLANES_CORE_SOURCES EXCLUDE REGEX "/src/fl/monsters/")
-list(FILTER FAIRLANES_CORE_SOURCES EXCLUDE REGEX "/src/fl/(grand_central|chaos_attract_grand_central|web_screen_bridge|regression/.*)\\.cpp$")
+list(FILTER FAIRLANES_CORE_SOURCES EXCLUDE REGEX "/src/fl/(grand_central|desktop_session|chaos_attract_grand_central|web_screen_bridge|regression/.*)\\.cpp$")
 
 set(FAIRLANES_GENERATED_SKILL_SOURCES ${FAIRLANES_CONTENT_GENERATED_FL_SOURCES})
 list(FILTER FAIRLANES_GENERATED_SKILL_SOURCES INCLUDE REGEX "/fl/generated/(skills/|skill_content\\.cpp$)")

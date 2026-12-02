@@ -11,6 +11,7 @@
 #include "fl/ecs/components/party_member.hpp"
 #include "fl/ecs/systems/special_festival_event.hpp"
 #include "fl/grand_central.hpp"
+#include "fl/desktop_session.hpp"
 #include "fl/loot/equipment_builder.hpp"
 #include "fl/primitives/party_data.hpp"
 
@@ -82,7 +83,7 @@ TEST_CASE("GrandCentral headless main loop honors cutoff", "[grand_central][head
   fl::GrandCentral gc{8, 5, 5};
   gc.innervate_event_system();
 
-  gc.main_loop(fl::GrandCentralRunOptions{
+  fl::DesktopSession{gc}.main_loop(fl::GrandCentralRunOptions{
       .no_ui = true,
       .overdrive = 8,
       .cutoff_seconds = 3.0,

@@ -11,7 +11,6 @@
 #include <vector>
 
 #include <entt/entity/registry.hpp>
-#include <ftxui/component/component.hpp>
 
 #include "fl/context.hpp"
 #include "fl/fwd.hpp"
@@ -27,14 +26,6 @@
 
 namespace fl {
 
-struct GrandCentralRunOptions {
-  bool no_ui{false};
-  int overdrive{1};
-  std::optional<double> cutoff_seconds;
-  // Return false to freeze gameplay beats while leaving the client view open.
-  std::function<bool()> after_beat;
-};
-
 class GrandCentral {
 public:
   GrandCentral(uint8_t num_accounts, uint8_t num_parties_per_account, uint8_t num_members_per_party,
@@ -49,7 +40,6 @@ public:
   fl::primitives::ObjectiveSystem* objectives() {
     return objectives_.get();
   }
-  bool sandbox_requested() const;
 
   // ---- accessors (refs only, no ownership leaks) ----
   uint8_t num_accounts() const noexcept {
@@ -114,19 +104,13 @@ public:
     return gc_beat_bus_;
   }
 
-  ftxui::Component& log_wall() noexcept {
-    return log_wall_;
-  }
-
   // ---- behavior ----
   fl::context::AccountCtx account_context(std::size_t idx);
   fl::context::AccountCtx account_context(fl::primitives::AccountData& account);
 
-  ftxui::Component root_component();
   void innervate_event_system(bool enable_visitors = true);
   void advance_beat();
   void resolve_visuals_for_render();
-  void main_loop(GrandCentralRunOptions opts = {});
 
 private:
   // ---- owned state ----
@@ -155,15 +139,11 @@ private:
 
   std::unique_ptr<fl::presentation::CombatLog> game_log_;
   std::unique_ptr<fl::primitives::FancyLogSink> fancy_log_sink_;
-  ftxui::Component log_wall_;
-  ftxui::Component account_battle_view_;
-  ftxui::Component root_component_;
 
   // ---- internal helpers ----
   void _create_initial_accounts();
   void sync_origin_auto_progressions();
   void bootstrap_logs();
-  void build_ui();
 };
 
 } // namespace fl

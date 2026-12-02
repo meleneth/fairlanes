@@ -10,6 +10,7 @@
 
 #include "fl/chaos_attract_grand_central.hpp"
 #include "fl/grand_central.hpp"
+#include "fl/desktop_session.hpp"
 #include "fl/primitives/world_clock.hpp"
 #include "fl/regression/session.hpp"
 #include "fl/widgets/fancy_log.hpp"
@@ -84,7 +85,7 @@ int main(int argc, char** argv) {
         }
       } else {
         opts.after_beat = after_beat;
-        replay.game().main_loop(opts);
+        fl::DesktopSession{replay.game()}.main_loop(opts);
       }
       if (divergence) {
         std::cerr << "replay divergence: " << *divergence << '\n';
@@ -113,11 +114,12 @@ int main(int argc, char** argv) {
 
     GrandCentral gc{1, 1, 0, true, true, std::nullopt, true, story_autoplay, tower_balance};
     gc.innervate_event_system();
-    gc.main_loop(opts);
-    if (gc.sandbox_requested()) {
+    fl::DesktopSession desktop{gc};
+    desktop.main_loop(opts);
+    if (desktop.sandbox_requested()) {
       GrandCentral sandbox{8, 5, 5, true, true, std::nullopt, false, false, tower_balance};
       sandbox.innervate_event_system();
-      sandbox.main_loop(opts);
+      fl::DesktopSession{sandbox}.main_loop(opts);
     }
   } catch (const std::exception& ex) {
     std::cerr << "fairlanes: " << ex.what() << '\n';
