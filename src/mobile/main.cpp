@@ -50,15 +50,6 @@ int run(SDL_Renderer* renderer) {
   auto settings_layout = compose_settings(logical_canvas);
   auto tower_layout = compose_towers(logical_canvas);
   auto story_layout = compose_story(logical_canvas);
-  const auto configure = [&] {
-    const bool ready = configure_canvas(renderer, navigation.current() == Screen::Combat || management_screen(navigation.current()) || navigation.current() == Screen::Settings || navigation.current() == Screen::Towers || story_screen(navigation.current()), &logical_canvas);
-    if (ready && navigation.current() == Screen::Combat) combat_layout = compose_combat(logical_canvas);
-    if (ready && management_screen(navigation.current())) management_layout = compose_management(logical_canvas);
-    if (ready && navigation.current() == Screen::Settings) settings_layout = compose_settings(logical_canvas);
-    if (ready && navigation.current() == Screen::Towers) tower_layout = compose_towers(logical_canvas);
-    if (ready && story_screen(navigation.current())) story_layout = compose_story(logical_canvas);
-    return ready;
-  };
   ComponentRegistry<StoryManagement, CharacterManagement, SettingsManagement,
                     ViewportDebug, TowerManagement, LogManagement> components;
   auto& story = components.emplace<StoryManagement>("story");
@@ -67,6 +58,16 @@ int run(SDL_Renderer* renderer) {
   auto& viewport_debug = components.emplace<ViewportDebug>("viewport_debug");
   auto& towers = components.emplace<TowerManagement>("towers");
   auto& log = components.emplace<LogManagement>("log");
+  const auto configure = [&] {
+    const bool ready = configure_canvas(renderer, navigation.current() == Screen::Combat || management_screen(navigation.current()) || navigation.current() == Screen::Settings || navigation.current() == Screen::Towers || story_screen(navigation.current()) || navigation.current() == Screen::Log, &logical_canvas);
+    if (ready && navigation.current() == Screen::Combat) combat_layout = compose_combat(logical_canvas);
+    if (ready && management_screen(navigation.current())) management_layout = compose_management(logical_canvas);
+    if (ready && navigation.current() == Screen::Settings) settings_layout = compose_settings(logical_canvas);
+    if (ready && navigation.current() == Screen::Towers) tower_layout = compose_towers(logical_canvas);
+    if (ready && story_screen(navigation.current())) story_layout = compose_story(logical_canvas);
+    if (ready && navigation.current() == Screen::Log) log.configure(logical_canvas);
+    return ready;
+  };
   const auto touch_pointer = [](const SDL_TouchFingerEvent& e) {
     return PointerId{PointerDevice::Touch, static_cast<std::int64_t>(e.touchID), static_cast<std::int64_t>(e.fingerID)};
   };
@@ -107,8 +108,7 @@ int run(SDL_Renderer* renderer) {
         navigation.current() == Screen::Towers ? towers_hit(tower_layout, x, y) :
         story_screen(navigation.current()) ? story_hit(story_layout, navigation.current(), x, y,
                  pagination->visible(), pagination->has_previous(), pagination->has_next()) :
-        hit_test(x, y, parties.size(), members, navigation.current(),
-                 pagination->visible(), pagination->has_previous(), pagination->has_next());
+        log.hit(x, y);
     if (!action) return;
     if (character.handle(*action, account, selected, navigation, first)) return;
     if (towers.handle(*action, account, selected, navigation)) return;
