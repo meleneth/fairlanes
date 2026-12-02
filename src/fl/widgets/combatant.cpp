@@ -43,8 +43,9 @@ bool preserves_foreground_text(const ftxui::Pixel& pixel) {
 
 class AttackDecalNode : public ftxui::Node {
 public:
-  AttackDecalNode(ftxui::Element child, std::vector<fl::ecs::components::DecalEffect> effects)
-      : ftxui::Node(ftxui::Elements{std::move(child)}), effects_(std::move(effects)) {}
+  AttackDecalNode(ftxui::Element child, std::vector<fl::ecs::components::DecalEffect> effects,
+      seerin::uWu simulation_now)
+      : ftxui::Node(ftxui::Elements{std::move(child)}), effects_(std::move(effects)), simulation_now_(simulation_now) {}
 
   void ComputeRequirement() override {
     children_[0]->ComputeRequirement();
@@ -95,7 +96,7 @@ public:
 
     const auto now = fl::ecs::components::DecalEffect::Clock::now();
     for (const auto& prepared : prepared_) {
-      auto frame = prepared.animation->render(prepared.effect.progress_at(now));
+      auto frame = prepared.animation->render(prepared.effect.simulation_start ? prepared.effect.simulation_progress(simulation_now_) : prepared.effect.progress_at(now));
       const int decal_y_min = box_.y_max - frame.height + 1;
       for (int y = 0; y < frame.height; ++y) {
         const int screen_y = decal_y_min + y;
@@ -138,6 +139,7 @@ private:
   };
 
   std::vector<fl::ecs::components::DecalEffect> effects_;
+  seerin::uWu simulation_now_;
   std::vector<PreparedEffect> prepared_;
   int prepared_width_ = 0;
   int prepared_height_ = 0;
@@ -145,8 +147,9 @@ private:
 
 class UnderlayDecalNode : public ftxui::Node {
 public:
-  UnderlayDecalNode(ftxui::Element child, std::vector<fl::ecs::components::DecalEffect> effects)
-      : ftxui::Node(ftxui::Elements{std::move(child)}), effects_(std::move(effects)) {}
+  UnderlayDecalNode(ftxui::Element child, std::vector<fl::ecs::components::DecalEffect> effects,
+      seerin::uWu simulation_now)
+      : ftxui::Node(ftxui::Elements{std::move(child)}), effects_(std::move(effects)), simulation_now_(simulation_now) {}
 
   void ComputeRequirement() override {
     children_[0]->ComputeRequirement();
@@ -207,9 +210,8 @@ public:
       }
     }
 
-    const auto now = fl::ecs::components::DecalEffect::Clock::now();
     for (const auto& prepared : prepared_) {
-      auto frame = prepared.animation->render(prepared.effect.loop_progress_at(now));
+      auto frame = prepared.animation->render(prepared.effect.simulation_loop_progress(simulation_now_));
       const int decal_y_min = box_.y_max - frame.height + 1;
       for (int y = 0; y < frame.height; ++y) {
         const int screen_y = decal_y_min + y;
@@ -262,6 +264,7 @@ private:
   };
 
   std::vector<fl::ecs::components::DecalEffect> effects_;
+  seerin::uWu simulation_now_;
   std::vector<PreparedEffect> prepared_;
   int prepared_width_ = 0;
   int prepared_height_ = 0;
@@ -477,13 +480,13 @@ ftxui::Element debuff_rows(ftxui::Element child, std::vector<DebuffLabel> debuff
 }
 
 ftxui::Element attack_decal(ftxui::Element child,
-                            const fl::ecs::components::CombatantDecals& decals) {
-  return std::make_shared<AttackDecalNode>(std::move(child), decals.effects);
+                            const fl::ecs::components::CombatantDecals& decals, seerin::uWu simulation_now) {
+  return std::make_shared<AttackDecalNode>(std::move(child), decals.effects, simulation_now);
 }
 
 ftxui::Element underlay_decal(ftxui::Element child,
-                              const fl::ecs::components::CombatantUnderlayDecals& decals) {
-  return std::make_shared<UnderlayDecalNode>(std::move(child), decals.effects);
+                              const fl::ecs::components::CombatantUnderlayDecals& decals, seerin::uWu simulation_now) {
+  return std::make_shared<UnderlayDecalNode>(std::move(child), decals.effects, simulation_now);
 }
 
 } // namespace
@@ -584,11 +587,11 @@ ftxui::Element Combatant::Render() {
 
   auto derived_underlays = underlay_decals_for(reg, entity);
   if (!derived_underlays.effects.empty()) {
-    border = underlay_decal(std::move(border), derived_underlays);
+    border = underlay_decal(std::move(border), derived_underlays, decal_time(reg));
   }
 
   if (auto* decals = reg.try_get<CombatantDecals>(entity)) {
-    border = attack_decal(std::move(border), *decals);
+    border = attack_decal(std::move(border), *decals, decal_time(reg));
   }
 
   // <-- key: allow the whole Combatant box to flex horizontally
