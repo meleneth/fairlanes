@@ -7,9 +7,15 @@
 #include "fl/events/party_bus.hpp"
 
 namespace fl::presentation {
+// Execution reached its authoritative resolution callback, not merely cast end.
+struct SkillExecutionReached {
+  entt::entity source{entt::null};
+  entt::entity target{entt::null};
+  fl::skills::SkillKey skill{fl::skills::SkillId::Observe};
+};
 using CombatVisualEvent=std::variant<fl::events::SkillCastStarted,
     fl::events::SkillCastFinished,fl::events::SkillActionSelected,
-    fl::events::SkillHitLanded,fl::events::PlayerDied>;
+    fl::events::SkillHitLanded,fl::events::PlayerDied,SkillExecutionReached>;
 struct StampedCombatVisualEvent {
   std::uint64_t beat{};
   std::uint64_t sequence{};
