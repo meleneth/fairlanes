@@ -33,7 +33,7 @@ void clear_finished_decals(entt::registry& reg,
   for (auto entity : view) {
     auto& decals = view.get<fl::ecs::components::CombatantDecals>(entity);
     std::erase_if(decals.effects, [&](const auto& effect) {
-      return effect.simulation_start ? effect.simulation_progress(fl::ecs::components::decal_time(reg)) >= 1.0F : (effect.expires_at.v <= beat_now.v || effect.progress_at(now) >= 1.0F);
+      return effect.simulation_start ? effect.simulation_finished(fl::ecs::components::decal_time(reg)) : (effect.expires_at.v <= beat_now.v || effect.progress_at(now) >= 1.0F);
     });
 
     if (decals.effects.empty()) {
@@ -102,7 +102,7 @@ void VisualResolver::resolve_entity(entt::registry& reg, entt::entity entity, se
   if (auto* decals = reg.try_get<CombatantDecals>(entity); decals != nullptr) {
     const auto now_time = DecalEffect::Clock::now();
     std::erase_if(decals->effects, [&](const auto& effect) {
-      return effect.simulation_start ? effect.simulation_progress(decal_time(reg)) >= 1.0F : (effect.expires_at.v <= now.v || effect.progress_at(now_time) >= 1.0F);
+      return effect.simulation_start ? effect.simulation_finished(decal_time(reg)) : (effect.expires_at.v <= now.v || effect.progress_at(now_time) >= 1.0F);
     });
     if (decals->effects.empty()) {
       reg.remove<CombatantDecals>(entity);
