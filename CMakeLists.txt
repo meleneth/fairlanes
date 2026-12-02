@@ -387,6 +387,13 @@ elseif(DOCKER_EXECUTABLE OR PODMAN_EXECUTABLE)
 endif()
 
 if(FAIRLANES_RUBY_COMMAND)
+  add_custom_target(fairlanes_mobile_layout_check
+    COMMAND ${FAIRLANES_RUBY_COMMAND} "${CMAKE_SOURCE_DIR}/scripts/mobile_layout_codegen.rb"
+            --check "${CMAKE_SOURCE_DIR}/src/mobile/generated/combat_layout.hpp"
+    DEPENDS "${CMAKE_SOURCE_DIR}/scripts/mobile_layout_codegen.rb"
+            "${CMAKE_SOURCE_DIR}/scripts/mobile_layouts.rb"
+            "${CMAKE_SOURCE_DIR}/src/mobile/generated/combat_layout.hpp"
+    VERBATIM)
   message(STATUS "Fairlanes Ruby content runner: ${FAIRLANES_RUBY_RUNNER_DESCRIPTION}")
 endif()
 
@@ -922,6 +929,9 @@ if(ANDROID OR FAIRLANES_BUILD_SDL)
     add_executable(fairlanes_mobile src/mobile/main.cpp src/mobile/combat_view.cpp src/mobile/character_view.cpp src/mobile/equipment_view.cpp src/mobile/tower_view.cpp src/mobile/log_view.cpp src/mobile/progression_view.cpp)
   endif()
   add_dependencies(fairlanes_mobile fairlanes_content_check)
+  if(TARGET fairlanes_mobile_layout_check)
+    add_dependencies(fairlanes_mobile fairlanes_mobile_layout_check)
+  endif()
   target_link_libraries(fairlanes_mobile PRIVATE SDL3::SDL3 Fairlanes::Engine fmt::fmt Boost::sml::system)
   target_compile_features(fairlanes_mobile PRIVATE cxx_std_20)
   fairlanes_set_warnings(fairlanes_mobile)
@@ -1015,6 +1025,9 @@ if(FL_BUILD_TESTS)
 
   add_executable(fairlanes_tests ${TEST_SOURCES})
   add_dependencies(fairlanes_tests fairlanes_content_check)
+  if(TARGET fairlanes_mobile_layout_check)
+    add_dependencies(fairlanes_tests fairlanes_mobile_layout_check)
+  endif()
 
   target_compile_options(fairlanes_tests PRIVATE -O0 -g ${BIGOBJ_FLAG})
   set_property(TARGET fairlanes_tests PROPERTY INTERPROCEDURAL_OPTIMIZATION FALSE)

@@ -55,3 +55,20 @@ TEST_CASE("Responsive combat uses uniform scale and shared hit rectangles") {
   REQUIRE(landscape.heroes[4].y + landscape.heroes[4].h <= landscape.autoplay.y);
   REQUIRE(combat_hit(landscape, landscape.log.x + 1, landscape.log.y + 1, 1, 1)->kind == ActionKind::OpenLog);
 }
+
+TEST_CASE("Generated combat layouts preserve all five cards at minimum viewport size") {
+  for (const Rect viewport : {Rect{0,0,360,640}, Rect{0,0,720,540}}) {
+    const auto composition = compose_combat(viewport);
+    for (const auto card : composition.heroes) {
+      REQUIRE(card.h >= 53);
+      REQUIRE(card.w >= 48);
+      REQUIRE(card.y + card.h <= composition.autoplay.y);
+    }
+    for (const auto card : composition.enemies) {
+      REQUIRE(card.h >= 53);
+      REQUIRE(card.w >= 48);
+    }
+    REQUIRE(composition.log.h >= 88);
+    REQUIRE(composition.footer.y + composition.footer.h <= viewport.h);
+  }
+}

@@ -6,6 +6,7 @@
 #include <array>
 #include "combat_roster.hpp"
 #include "combatant_card.hpp"
+#include "combat_controls.hpp"
 #include <string>
 #include <entt/entity/registry.hpp>
 #include "fl/context.hpp"
@@ -22,19 +23,6 @@ namespace fl::mobile {
 namespace {
 void color(SDL_Renderer* renderer, Uint8 r, Uint8 g, Uint8 b) {
   SDL_SetRenderDrawColor(renderer, r, g, b, 255);
-}
-void draw_settings_gear(SDL_Renderer* renderer, Rect bounds) {
-  fill(renderer, bounds, {40, 70, 85});
-  const float cx = bounds.x + bounds.w / 2;
-  const float cy = bounds.y + bounds.h / 2;
-  constexpr std::array<std::array<float, 2>, 8> directions{{
-      {{1, 0}}, {{0.707F, 0.707F}}, {{0, 1}}, {{-0.707F, 0.707F}},
-      {{-1, 0}}, {{-0.707F, -0.707F}}, {{0, -1}}, {{0.707F, -0.707F}}}};
-  for (const auto& d : directions) {
-    fill(renderer, {cx + d[0] * 12 - 3, cy + d[1] * 12 - 3, 6, 6}, {220, 230, 235});
-  }
-  fill(renderer, {cx - 10, cy - 10, 20, 20}, {220, 230, 235});
-  fill(renderer, {cx - 5, cy - 5, 10, 10}, {40, 70, 85});
 }
 void combatant(SDL_Renderer* renderer, entt::registry& registry,
                entt::entity entity, Rect bounds, bool hostile) {
@@ -62,8 +50,7 @@ void draw_combat(SDL_Renderer* renderer, const fl::context::AccountCtx& account,
   label(renderer, c.title.x, c.title.y + 10, "FAIRLANES");
   draw_settings_gear(renderer, c.settings);
   const auto& parties = account.account_data().parties();
-  for (std::size_t i = 0; i < party_slots; ++i)
-    button(renderer, c.tabs[i], "Party " + std::to_string(i + 1), i == selected, i < parties.size());
+  draw_party_selector(renderer, c.tabs, selected, parties.size());
   if (selected >= parties.size()) {
     label(renderer, c.status.x, c.status.y, "No available party");
     SDL_RenderPresent(renderer);
@@ -72,12 +59,10 @@ void draw_combat(SDL_Renderer* renderer, const fl::context::AccountCtx& account,
   button(renderer, c.village, "Village");
   button(renderer, c.towers, "Towers");
   const auto& party = parties.at(selected);
-  label(renderer, c.status.x, c.status.y, std::string(party.name()).substr(0, 25));
-  if (const auto route = party.tower_route()) {
-    label(renderer, c.status.x, c.status.y + 14,
-          std::string(fl::widgets::tower_biome_label(route->biome_id)) + " / " + std::to_string(route->floor));
-  }
-  label(renderer, c.status.x, c.status.y + 28, party.in_combat() ? "In combat" : "Between encounters");
+  TowerStatusModel status{std::string(party.name()), "No tower selected", party.in_combat()};
+  if (const auto route = party.tower_route())
+    status.route = std::string(fl::widgets::tower_biome_label(route->biome_id)) + " / " + std::to_string(route->floor);
+  draw_tower_status(renderer, c.status, status);
   label(renderer, c.heroes_heading.x, c.heroes_heading.y, "HEROES (tap)");
   label(renderer, c.enemies_heading.x, c.enemies_heading.y, "ENEMIES");
   std::size_t index = 0;
@@ -93,7 +78,7 @@ void draw_combat(SDL_Renderer* renderer, const fl::context::AccountCtx& account,
     }
   }
   draw_log_panel(renderer, c.log, party.log());
-  button(renderer, c.autoplay, autoplay ? "Autoplay ON" : "Autoplay OFF", autoplay);
+  draw_autoplay(renderer, c.autoplay, autoplay);
   label(renderer, c.footer.x, c.footer.y,
         "World beat: " + std::to_string(elapsed_beats) + " / " + std::to_string(overdrive) + "x");
   SDL_RenderPresent(renderer);
