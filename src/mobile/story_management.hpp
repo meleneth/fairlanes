@@ -62,21 +62,21 @@ public:
     default: return false;
     }
   }
-  bool draw(SDL_Renderer* renderer, Screen screen, const fl::primitives::ObjectiveSystem* system) {
+  bool draw(SDL_Renderer* renderer, Screen screen, const fl::primitives::ObjectiveSystem* system, const StoryLayout& layout) {
     if (screen == Screen::Village && system) {
-      draw_village(renderer, *system);
+      draw_village(renderer, *system, layout);
     } else if (screen == Screen::Dialogue) {
       story_pages.refresh(dialogue_count(story), story_page_size);
       story.page = story_pages.page();
-      draw_dialogue(renderer, story);
+      draw_dialogue(renderer, story, layout);
     } else if (screen == Screen::Recruitment && system) {
       displayed_recruits = recruitment_ids(*system);
       story_pages.refresh(displayed_recruits.size(), story_page_size);
       story.page = story_pages.page();
-      draw_recruitment(renderer, *system, displayed_recruits, story.page);
+      draw_recruitment(renderer, *system, displayed_recruits, story.page, layout);
     } else if (screen == Screen::Objectives && system) {
       story_pages.refresh(objective_count(*system), story_page_size);
-      draw_objectives(renderer, *system, story_pages.page());
+      draw_objectives(renderer, *system, story_pages.page(), layout);
     } else return false;
     return true;
   }
