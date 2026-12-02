@@ -18,12 +18,12 @@ inline bool configure_canvas(SDL_Renderer* renderer) {
                                   static_cast<float>(safe.w), static_cast<float>(safe.h)});
   const float scale = canvas.w / static_cast<float>(width);
   if (scale <= 0) return false;
-  // SDL viewport coordinates are relative to the current scale; establish
-  // the pixel viewport first, then scale local drawing coordinates.
-  const SDL_Rect viewport{static_cast<int>(canvas.x), static_cast<int>(canvas.y),
-                          static_cast<int>(canvas.w), static_cast<int>(canvas.h)};
-  if (viewport.w <= 0 || viewport.h <= 0) return false;
-  return SDL_SetRenderViewport(renderer, &viewport) &&
-         SDL_SetRenderScale(renderer, scale, scale);
+  // SDL stores viewport coordinates in render units, not output pixels.
+  // Changing scale also rescales the existing viewport. Convert the fitted
+  // pixel origin back to render units and keep the extent in logical units.
+  const SDL_Rect viewport{static_cast<int>(canvas.x / scale),
+                          static_cast<int>(canvas.y / scale), width, height};
+  return SDL_SetRenderScale(renderer, scale, scale) &&
+         SDL_SetRenderViewport(renderer, &viewport);
 }
 } // namespace fl::mobile
