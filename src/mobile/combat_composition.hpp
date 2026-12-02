@@ -15,21 +15,21 @@ struct CombatComposition {
   const auto root = inset(canvas, theme::screen_padding);
   // The world owns the flexible center; HUD strips use fixed logical heights.
   const auto rows=arrange(root,Axis::Vertical,std::array{
-    Track{32,0},Track{30,0},Track{42,0},Track{0,1},Track{38,0},
+    Track{36,0},Track{42,0},Track{0,1},Track{38,0},
     Track{38,0},Track{0,1},Track{12,0}},theme::component_gap);
   const auto header=arrange(rows[0],Axis::Horizontal,std::array{Track{0,1},Track{82,0},Track{34,0}},theme::component_gap);
   out.title=header[0]; out.village=header[1]; out.settings=header[2];
   std::array<Track,party_slots> tab_tracks{};
   for(auto& track:tab_tracks) track.flex=1;
-  out.tabs=arrange(rows[1],Axis::Horizontal,tab_tracks,theme::component_gap);
-  const auto status=arrange(rows[2],Axis::Horizontal,std::array{Track{0,1},Track{82,0}},theme::component_gap);
-  out.status=status[0]; out.towers=status[1];
-  out.battlefield=rows[3];
+  const auto summary=arrange(rows[1],Axis::Horizontal,std::array{Track{0,1},Track{100,0}},theme::component_gap);
+  out.tabs=arrange(Rect{summary[0].x,summary[0].y+28,summary[0].w,14},Axis::Horizontal,tab_tracks,theme::compact_gap);
+  out.status={summary[0].x,summary[0].y,summary[0].w,28}; out.towers=summary[1];
+  out.battlefield=rows[2];
   std::array<Track,member_slots> cards{};
   for(auto& track:cards) track.flex=1;
-  out.heroes=arrange(rows[4],Axis::Horizontal,cards,theme::compact_gap);
-  out.enemies=arrange(rows[5],Axis::Horizontal,cards,theme::compact_gap);
-  out.log=rows[6]; out.footer=rows[7];
+  out.heroes=arrange(rows[3],Axis::Horizontal,cards,theme::compact_gap);
+  out.enemies=arrange(rows[4],Axis::Horizontal,cards,theme::compact_gap);
+  out.log=rows[5]; out.footer=rows[6];
   const auto status_controls=arrange(out.towers,Axis::Vertical,std::array{Track{0,1},Track{0,1}},theme::compact_gap);
   out.towers=status_controls[0]; out.autoplay=status_controls[1];
   return out;
