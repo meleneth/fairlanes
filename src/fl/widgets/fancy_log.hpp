@@ -1,5 +1,6 @@
 #pragma once
-#include <deque>
+#include <memory>
+#include "fl/presentation/combat_log.hpp"
 #include <entt/entity/fwd.hpp>
 #include <string>
 #include <string_view>
@@ -31,21 +32,14 @@ public:
   // ---- construction --------------------------------------------------------
   FancyLog();
   explicit FancyLog(Options opt);
+  explicit FancyLog(fl::presentation::CombatLog& model);
 
   // ---- append --------------------------------------------------------------
   // Parses "[tag](text)" markup; unknown tags become plain text.
   void append_markup(std::string_view utf8_line);
 
-  // Adds plain text with optional decorators (folded left->right).
-  template <typename... Ds> void append_plain(std::string_view utf8, Ds... ds) {
-    using namespace ftxui;
-    Element el = text(std::string{utf8});
-    (void)std::initializer_list<int>{(el = el | ds, 0)...};
-    push(std::move(el));
-  }
-
-  // Adds a prebuilt FTXUI element.
-  void append(Element el);
+  void append_plain(std::string_view utf8);
+  fl::presentation::CombatLog& model() noexcept { return *model_; }
 
   // ---- styles --------------------------------------------------------------
   void style(std::string tag, Decorator deco); // upsert a single style
@@ -80,10 +74,12 @@ private:
   ftxui::Element parse_markup(std::string_view utf8_line) const;
 
   // storage helpers
-  void push(Element el);
+  void sync_cursor();
+  void initialize_styles();
 
   // data
-  std::deque<Element> log;
+  std::unique_ptr<fl::presentation::CombatLog> owned_model_;
+  fl::presentation::CombatLog* model_;
   Options opts;
   StyleMap style_map;
   int cursor_{0};
