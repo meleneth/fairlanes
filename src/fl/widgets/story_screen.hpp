@@ -1,9 +1,11 @@
 #pragma once
 
-#include <functional>
+#include <string>
 #include <string_view>
 
 #include <ftxui/component/component.hpp>
+
+#include "fl/presentation/session_context.hpp"
 
 namespace fl::primitives {
 class ObjectiveSystem;
@@ -17,13 +19,10 @@ namespace fl::widgets {
 class StoryScreen : public ftxui::ComponentBase {
 public:
   enum class Start { Objectives, Village };
-  using EmitChoice = std::function<void(std::string_view)>;
-  using Purchase = std::function<void()>;
-  using SelectTower = std::function<bool(std::string_view, int)>;
-  using Recruit = std::function<void(std::string_view)>;
   StoryScreen(const fl::primitives::ObjectiveSystem& objectives,
-              const fl::primitives::PartyData& party, EmitChoice emit_choice, Purchase purchase,
-              SelectTower select_tower, Recruit recruit, Start start);
+              const fl::primitives::PartyData& party, fl::presentation::StoryIntents intents,
+              fl::presentation::StoryOutcomes outcomes, fl::presentation::PartyIntents party_intents,
+              Start start);
   bool OnEvent(ftxui::Event event) override;
   ftxui::Element Render() override;
 
@@ -34,15 +33,14 @@ private:
   std::string_view selected_biome_id() const noexcept;
   const fl::primitives::ObjectiveSystem* objectives_;
   const fl::primitives::PartyData* party_;
-  EmitChoice emit_choice_;
-  Purchase purchase_;
-  SelectTower select_tower_;
-  Recruit recruit_;
+  fl::presentation::StoryIntents intents_;
+  fl::presentation::PartyIntents party_intents_;
   Mode mode_;
-  std::string_view dialogue_id_{};
-  std::string_view node_id_{};
+  std::string dialogue_id_;
+  std::string node_id_;
   std::size_t selection_{0};
   std::size_t biome_selection_{0};
+  fl::events::StoryBus::Subscription<fl::events::DialogueResolved> dialogue_outcome_;
 };
 
 } // namespace fl::widgets

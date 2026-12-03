@@ -28,6 +28,12 @@ template <class... Ts> class VariantBus<std::variant<Ts...>> {
 public:
   using Variant = std::variant<Ts...>;
 
+  VariantBus() = default;
+  VariantBus(const VariantBus&) = delete;
+  VariantBus& operator=(const VariantBus&) = delete;
+  VariantBus(VariantBus&&) = default;
+  VariantBus& operator=(VariantBus&&) = default;
+
   template <class T> using List = eventpp::CallbackList<void(const T&)>;
 
   template <class T> class Subscription {

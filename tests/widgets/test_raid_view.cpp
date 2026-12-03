@@ -19,7 +19,7 @@ TEST_CASE("Raid layout exposes all twenty-five members at terminal sizes", "[rai
     for (const auto& member : party.members())
       gc.reg().get<fl::ecs::components::Stats>(member.member_id()).name_ =
           "Hero" + std::to_string(++index) + "!";
-  fl::widgets::RaidView view{ctx};
+  fl::widgets::RaidView view{{ctx.reg(), ctx.account_data()}};
   for (auto [width, height] : {std::pair{80, 21}, std::pair{120, 37}}) {
     auto screen =
         ftxui::Screen::Create(ftxui::Dimension::Fixed(width), ftxui::Dimension::Fixed(height));

@@ -184,7 +184,7 @@ generated::ScreenId RootComponent::initial_screen(generated::ScreenId declared) 
 ftxui::Component RootComponent::make_raid() {
   auto* raid = ctx_.account_data().raid();
   if (!raid || (!raid->active() && ctx_.account_data().normal_party_battle_mode())) return {};
-  return ftxui::Make<RaidView>(ctx_);
+  return ftxui::Make<RaidView>(fl::context::AccountReadCtx{ctx_.reg(), ctx_.account_data()});
 }
 
 ftxui::Component RootComponent::make_party() {
@@ -237,10 +237,9 @@ ftxui::Component RootComponent::make_story_screen(bool village) {
   if (parties.empty()) return {};
   auto& party = parties[std::min(commands_.party_index(), parties.size() - 1)];
   return ftxui::Make<StoryScreen>(
-      *objectives_, party, [this](std::string_view id) { objectives_->emit(id); },
-      [this] { objectives_->request_purchase("village_guard_hide"); },
-      [&party](std::string_view biome, int floor) { return party.select_tower(biome, floor); },
-      [this](std::string_view opportunity) { objectives_->request_recruitment(opportunity); },
+      *objectives_, party, fl::presentation::StoryIntents{objectives_->bus()},
+      fl::presentation::StoryOutcomes{objectives_->bus()},
+      fl::presentation::PartyIntents{party.party_bus()},
       village ? StoryScreen::Start::Village : StoryScreen::Start::Objectives);
 }
 

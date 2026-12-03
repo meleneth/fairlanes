@@ -43,6 +43,7 @@ static_assert(std::same_as<decltype(std::declval<const IsAccount&>().account_dat
 static_assert(!std::copy_constructible<PartyRoster> && !std::copy_constructible<PartyMember>);
 static_assert(!std::copy_constructible<IsAccount> && !std::copy_constructible<IsParty>);
 static_assert(!std::copy_constructible<TrackXP>);
+static_assert(!std::copy_constructible<PartyBus> && !std::copy_constructible<CombatantBus>);
 static_assert(!std::copy_constructible<seerin::TimedScheduler<seerin::AtbOutEvent>>);
 static_assert(std::same_as<decltype(SessionContext::story), const ObjectiveSystem*>);
 static_assert(CanPublish<PartyIntents, EquipmentEquipRequested>);

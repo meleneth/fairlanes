@@ -6,7 +6,7 @@
 
 namespace fl::widgets {
 
-PartyStatus::PartyStatus(fl::primitives::PartyData& party_data) : party_data_(party_data) {}
+PartyStatus::PartyStatus(const fl::primitives::PartyData& party_data) : party_data_(party_data) {}
 
 ftxui::Element PartyStatus::Render() {
   // Determine party status

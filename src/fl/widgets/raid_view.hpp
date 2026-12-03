@@ -5,10 +5,10 @@
 namespace fl::widgets {
 class RaidView : public ftxui::ComponentBase {
 public:
-  explicit RaidView(fl::context::AccountCtx ctx) : ctx_(ctx) {}
+  explicit RaidView(fl::context::AccountReadCtx ctx) : ctx_(ctx) {}
   ftxui::Element Render() override;
 
 private:
-  fl::context::AccountCtx ctx_;
+  fl::context::AccountReadCtx ctx_;
 };
 } // namespace fl::widgets

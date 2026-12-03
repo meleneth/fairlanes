@@ -344,15 +344,11 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe,
   }
   return 0;
 }
- } // namespace
-
-namespace fl::mobile {
-int run_platform(fl::presentation::SessionContext, fl::presentation::SessionSelectionBus&);
-}
+} // namespace
 
 int fl::mobile::run_platform(fl::presentation::SessionContext initial,
                              fl::presentation::SessionSelectionIntents selection_intents,
-        fl::presentation::SessionSelectionOutcomes selection_outcomes) {
+                             fl::presentation::SessionSelectionOutcomes selection_outcomes) {
   if (!SDL_Init(SDL_INIT_VIDEO)) {
     SDL_Log("SDL_Init: %s", SDL_GetError());
     return 1;

@@ -347,7 +347,7 @@ private:
 
 using SkillRow = SkillRowsNode::Row;
 
-std::array<SkillRow, kSkillRowsCount> skill_rows_for(entt::registry& reg, entt::entity entity) {
+std::array<SkillRow, kSkillRowsCount> skill_rows_for(const entt::registry& reg, entt::entity entity) {
   std::array<SkillRow, kSkillRowsCount> rows;
   rows.fill(SkillRow{"--", false});
   const auto* casting = reg.try_get<fl::ecs::components::CastingSkill>(entity);
@@ -442,7 +442,7 @@ private:
   std::vector<DebuffLabel> debuffs_;
 };
 
-std::vector<DebuffLabel> debuff_rows_for(entt::registry& reg, entt::entity entity) {
+std::vector<DebuffLabel> debuff_rows_for(const entt::registry& reg, entt::entity entity) {
   std::vector<DebuffLabel> debuffs;
   const auto visuals = fl::ecs::systems::combatant_status_visuals_for(
       reg, entity, fl::ecs::systems::CombatantVisualLayer::StatusText,
@@ -457,7 +457,7 @@ std::vector<DebuffLabel> debuff_rows_for(entt::registry& reg, entt::entity entit
   return debuffs;
 }
 
-fl::ecs::components::CombatantUnderlayDecals underlay_decals_for(entt::registry& reg,
+fl::ecs::components::CombatantUnderlayDecals underlay_decals_for(const entt::registry& reg,
                                                                  entt::entity entity) {
   fl::ecs::components::CombatantUnderlayDecals decals;
   const auto visuals = fl::ecs::systems::combatant_status_visuals(reg, entity);
@@ -490,7 +490,7 @@ ftxui::Element underlay_decal(ftxui::Element child,
 
 } // namespace
 
-Combatant::Combatant(entt::registry& reg_, entt::entity entity_, bool render_uwu, bool active,
+Combatant::Combatant(const entt::registry& reg_, entt::entity entity_, bool render_uwu, bool active,
                      bool compact)
     : reg(reg_), entity(entity_), render_uwu_(render_uwu), active_(active), compact_(compact) {}
 

@@ -31,12 +31,22 @@ std::string_view origin_biome_name(std::string_view biome_id) {
 } // namespace
 
 StoryScreen::StoryScreen(const fl::primitives::ObjectiveSystem& objectives,
-                         const fl::primitives::PartyData& party, EmitChoice emit_choice,
-                         Purchase purchase, SelectTower select_tower, Recruit recruit, Start start)
-    : objectives_(&objectives), party_(&party), emit_choice_(std::move(emit_choice)),
-      purchase_(std::move(purchase)), select_tower_(std::move(select_tower)),
-      recruit_(std::move(recruit)),
-      mode_(start == Start::Objectives ? Mode::Objectives : Mode::Village) {}
+                         const fl::primitives::PartyData& party, fl::presentation::StoryIntents intents,
+                         fl::presentation::StoryOutcomes outcomes,
+                         fl::presentation::PartyIntents party_intents, Start start)
+    : objectives_(&objectives), party_(&party), intents_(intents), party_intents_(party_intents),
+      mode_(start == Start::Objectives ? Mode::Objectives : Mode::Village),
+      dialogue_outcome_(outcomes.subscribe<fl::events::DialogueResolved>([this](const auto& result) {
+        if (result.dialogue != dialogue_id_) return;
+        if (result.open && (mode_ == Mode::Pub || mode_ == Mode::Village || mode_ == Mode::Dialogue)) {
+          node_id_ = result.node;
+          selection_ = 0;
+          mode_ = Mode::Dialogue;
+        } else if (!result.open && mode_ == Mode::Dialogue) {
+          mode_ = Mode::Village;
+          selection_ = 0;
+        }
+      })) {}
 
 std::size_t StoryScreen::biome_count() const noexcept {
   return party_->unlocked_origin_biome_count();
@@ -47,12 +57,8 @@ std::string_view StoryScreen::selected_biome_id() const noexcept {
 }
 
 void StoryScreen::open_dialogue(std::string_view id) {
-  const auto* dialogue = fl::story::generated_content::find_dialogue(id);
-  if (!dialogue || !objectives_->can_talk(id)) return;
   dialogue_id_ = id;
-  node_id_ = dialogue->start_node;
-  selection_ = 0;
-  mode_ = Mode::Dialogue;
+  intents_.publish(fl::events::DialogueOpenRequested{dialogue_id_});
 }
 
 bool StoryScreen::OnEvent(ftxui::Event event) {
@@ -114,7 +120,7 @@ bool StoryScreen::OnEvent(ftxui::Event event) {
   } else if (mode_ == Mode::Pub) {
     open_dialogue("angry_fellow");
   } else if (mode_ == Mode::Outfitter) {
-    purchase_();
+    intents_.publish(fl::events::VillagePurchaseRequested{"village_guard_hide"});
   } else if (mode_ == Mode::Biomes) {
     biome_selection_ = selection_;
     const auto biome = selected_biome_id();
@@ -122,7 +128,8 @@ bool StoryScreen::OnEvent(ftxui::Event event) {
     mode_ = Mode::Floors;
     return true;
   } else if (mode_ == Mode::Floors) {
-    select_tower_(selected_biome_id(), static_cast<int>(selection_) + 1);
+    party_intents_.publish(fl::events::TowerSelectionRequested{
+        std::string(selected_biome_id()), static_cast<int>(selection_) + 1});
     return true;
   } else if (mode_ == Mode::Recruitment) {
     std::vector<const fl::primitives::RecruitmentOpportunity*> visible;
@@ -131,14 +138,9 @@ bool StoryScreen::OnEvent(ftxui::Event event) {
         visible.push_back(&opportunity);
     if (selection_ < visible.size() &&
         visible[selection_]->state == fl::primitives::RecruitmentOpportunityState::Available)
-      recruit_(visible[selection_]->id);
+      intents_.publish(fl::events::RecruitmentClaimRequested{visible[selection_]->id});
   } else if (node && selection_ < node->choices.size()) {
-    const auto& choice = node->choices[selection_];
-    if (!choice.event_id.empty()) emit_choice_(choice.event_id);
-    if (choice.next_node == "exit")
-      mode_ = Mode::Village;
-    else
-      node_id_ = choice.next_node;
+    intents_.publish(fl::events::DialogueChoiceRequested{dialogue_id_, node_id_, selection_});
   } else if (node && node->choices.empty()) {
     mode_ = Mode::Village;
   }
