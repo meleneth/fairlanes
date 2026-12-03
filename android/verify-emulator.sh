@@ -13,7 +13,7 @@ adb=("$ANDROID_HOME/platform-tools/adb" -s "$serial")
 "${adb[@]}" install -r "$output"
 "${adb[@]}" shell am force-stop "$package"
 "${adb[@]}" logcat -c
-"${adb[@]}" shell am start -W -n "$package/org.libsdl.app.SDLActivity" | tee android/verification/launch.txt
+"${adb[@]}" shell am start -W -n "$package/.FairlanesActivity" | tee android/verification/launch.txt
 sleep 10
 "${adb[@]}" logcat -d -v threadtime > android/verification/logcat.txt
 "${adb[@]}" exec-out screencap -p > android/verification/screenshot.png
