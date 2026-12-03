@@ -523,6 +523,10 @@ struct Session::Impl {
       stats.attack_ = setup.attack;
       stats.armor_ = setup.armor;
       stats.resistances_ = setup.resistances;
+      // Authored fixtures use the original Cloth loadout independently of the
+      // affinity a random starter would roll in Chaos.
+      account_ctx.reg().emplace_or_replace<fl::ecs::components::ActiveCombatAffinity>(
+          entity, fl::ecs::components::ActiveCombatAffinity{fl::primitives::CombatAffinity::Cloth});
       auto& party_member = account_ctx.reg().get<fl::ecs::components::PartyMember>(entity);
       party_member.closet().skill_slots.fill(std::nullopt);
       const auto configured_skill = variant->skill_overrides[index].value_or(setup.skill);

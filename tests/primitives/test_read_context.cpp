@@ -8,6 +8,7 @@
 #include "fl/ecs/components/party_member.hpp"
 #include "fl/ecs/components/track_xp.hpp"
 #include "fl/grand_central.hpp"
+#include "fl/ecs/systems/change_combat_affinity.hpp"
 #include "fl/presentation/session_context.hpp"
 #include "fl/primitives/objective_system.hpp"
 
@@ -27,6 +28,9 @@ template <class T> concept HasChildCtx = requires(const T& object) {
 };
 template <class Publisher, class Event>
 concept CanPublish = requires(const Publisher& publisher, Event event) { publisher.publish(event); };
+template <class T> concept CanCommitAffinity = requires(T& capability) {
+  fl::ecs::systems::ChangeCombatAffinity::commit(capability, entt::null, CombatAffinity::Cloth);
+};
 template <class T> concept HasWorld = requires(const T& object) { object.reg(); };
 
 static_assert(std::same_as<decltype(std::declval<AccountReadCtx>().reg()), const entt::registry&>);
@@ -51,6 +55,7 @@ static_assert(!CanPublish<PartyIntents, EquipmentEquipResolved> && !CanPublish<P
 static_assert(CanPublish<StoryIntents, DialogueChoiceRequested>);
 static_assert(!CanPublish<StoryIntents, StoryFact> && !CanPublish<StoryIntents, DialogueResolved>);
 static_assert(!CanPublish<SessionSelectionIntents, SessionChanged> && !HasWorld<PartyIntents>);
+static_assert(CanCommitAffinity<PartyCtx> && !CanCommitAffinity<PartyIntents>);
 } // namespace
 
 TEST_CASE("Party intent and outcome capabilities use production listeners",

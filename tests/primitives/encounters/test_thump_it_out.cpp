@@ -302,10 +302,10 @@ TEST_CASE("Thump ranks produce distinct damage bands", "[encounter][skills][rank
   REQUIRE(damage_i <= 6);
   REQUIRE(damage_iii >= 7);
   REQUIRE(damage_iii <= 13);
-  REQUIRE(damage_v >= 13);
+  REQUIRE(damage_v >= 15);
   REQUIRE(damage_v <= 20);
   REQUIRE(damage_i < damage_iii);
-  REQUIRE(damage_iii <= damage_v);
+  REQUIRE(damage_iii < damage_v);
 }
 
 TEST_CASE("Attack and Plate affinity apply once to declared thump-like skills",
@@ -371,8 +371,8 @@ TEST_CASE("Thump applies mitigation before resolving lethal overkill",
   const int damage =
       thump.thump(fl::context::AttackCtx::make_attack(party_ctx, attacker, target), thump_v);
 
-  REQUIRE(damage >= 6);
-  REQUIRE(damage <= 12); // The Field Mouse's Plate affinity contributes once.
+  REQUIRE(damage >= 8);
+  REQUIRE(damage <= 13); // Thump V adds Plate affinity before subtracting 7 Armor.
   REQUIRE(stats.hp_ == 0);
 }
 

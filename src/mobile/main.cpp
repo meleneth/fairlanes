@@ -114,9 +114,8 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe,
   BackBus back_events;
   const BackIntents back{back_events};
   BackWiring back_wiring{back_events, navigation, log};
-  auto exit_chaos = back_events.subscribe<BackAtRoot>([&](const auto&) {
-    if (chaos_game) start_journey();
-  });
+  auto resume_journey = back_events.subscribe<BackAtRoot>(
+      [&start_journey](const auto&) { start_journey(); });
   auto screen_changed = navigation.observe([&](const ScreenChanged& change) {
     active_game().events.publish(fl::events::SimulationViewPaused{
         change.current == Screen::Bestiary});

@@ -1298,6 +1298,7 @@ TEST_CASE("Skills learned this combat are rolled back on party wipe",
   auto account_ctx = gc.account_context(0);
   auto party_ctx = account_ctx.party_context(0);
   auto& party = party_ctx.party_data();
+  party.set_encounter_mode(fl::primitives::EncounterMode::HeroesJourney);
   auto& members = party.members();
 
   fl::primitives::EncounterBuilder builder(party_ctx);
@@ -1332,6 +1333,7 @@ TEST_CASE("Returning to town rolls back provisional skills and restores Observe"
   auto account_ctx = gc.account_context(0);
   auto party_ctx = account_ctx.party_context(0);
   auto& party = party_ctx.party_data();
+  party.set_encounter_mode(fl::primitives::EncounterMode::HeroesJourney);
   auto& members = party.members();
 
   fl::primitives::EncounterBuilder builder(party_ctx);
@@ -1373,6 +1375,7 @@ TEST_CASE("Skills learned this combat persist after successful combat exit",
   auto account_ctx = gc.account_context(0);
   auto party_ctx = account_ctx.party_context(0);
   auto& party = party_ctx.party_data();
+  party.set_encounter_mode(fl::primitives::EncounterMode::HeroesJourney);
   auto& members = party.members();
 
   fl::primitives::EncounterBuilder builder(party_ctx);
@@ -1400,6 +1403,7 @@ TEST_CASE("Later combat wipe does not remove skill learned in prior victory",
   auto account_ctx = gc.account_context(0);
   auto party_ctx = account_ctx.party_context(0);
   auto& party = party_ctx.party_data();
+  party.set_encounter_mode(fl::primitives::EncounterMode::HeroesJourney);
   auto& members = party.members();
 
   fl::primitives::EncounterBuilder first_builder(party_ctx);
