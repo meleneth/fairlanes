@@ -67,6 +67,8 @@ TEST_CASE("Tower wipe retries the selected floor after recovery and counts attem
   fl::GrandCentral game{1, 1, 1};
   auto ctx = game.account_context(0).party_context(0);
   auto& party = ctx.party_data();
+  party.set_encounter_mode(fl::primitives::EncounterMode::HeroesJourney);
+  party.apply_recommended_farming_plan();
   REQUIRE(party.select_tower("origin_woodland_tower"));
 
   party.advance_beat();

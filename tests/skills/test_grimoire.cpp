@@ -6,6 +6,7 @@
 #include "fl/primitives/encounter_builder.hpp"
 #include "fl/skills/grimoire.hpp"
 #include "fl/skills/skill_learning.hpp"
+#include "fl/ecs/components/observing.hpp"
 
 TEST_CASE("Grimoire learns exact ranked skills", "[skills][grimoire]") {
   fl::skills::Grimoire grimoire;
@@ -101,6 +102,7 @@ TEST_CASE("Grimoire teacher lookup uses the highest accessible resolved floor",
           fl::primitives::EncounterBuilder::TowerFloor{"origin_woodland_tower", 7}}
           .thump_it_out();
   const auto stag = lesson.attackers().members().front();
+  ctx.reg().emplace<fl::ecs::components::Observing>(member);
   REQUIRE(
       fl::skills::learn_observed_skill_with_roll(ctx, member, stag, fl::skills::SkillId::Brace, 1));
   for (const auto enemy : lesson.attackers().members())

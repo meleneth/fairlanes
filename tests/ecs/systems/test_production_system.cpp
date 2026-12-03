@@ -22,6 +22,7 @@
 #include "fl/primitives/party_activity.hpp"
 #include "fl/primitives/world_clock.hpp"
 #include "fl/skills/skill_learning.hpp"
+#include "fl/ecs/components/observing.hpp"
 #include "fl/skills/skill_selection.hpp"
 
 namespace {
@@ -297,6 +298,7 @@ TEST_CASE("Ordinary observation remains immediate while Eviscerate requires tran
   source.request_activity(idle());
   destination.request_activity(idle());
   const auto student = source.members().front().member_id();
+  source.party_ctx().reg().emplace<fl::ecs::components::Observing>(student);
   const auto teacher = game.reg().create();
 
   REQUIRE(fl::skills::learn_observed_skill_result_with_roll(

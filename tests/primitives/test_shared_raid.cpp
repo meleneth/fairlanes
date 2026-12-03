@@ -11,6 +11,7 @@
 #include "fl/grand_central.hpp"
 #include "fl/primitives/raid_data.hpp"
 #include "fl/skills/skill_learning.hpp"
+#include "fl/ecs/components/observing.hpp"
 
 TEST_CASE("One account raid owns all five parties and a party wipe cannot end it", "[raid]") {
   fl::GrandCentral gc{1, 5, 5};
@@ -121,6 +122,7 @@ TEST_CASE("A wiped raid party keeps newly observed skills if the account wins",
   auto enemy = raid.encounter().attackers().members().front();
   auto observer = account.party(0).members().front().member_id();
   auto party_ctx = ctx.party_context(0);
+  party_ctx.reg().emplace<fl::ecs::components::Observing>(observer);
   REQUIRE(fl::skills::learn_observed_skill_with_roll(party_ctx, observer, enemy,
                                                      fl::skills::SkillId::Thump, 1));
   auto attack = fl::context::AttackCtx::make_attack(raid.encounter().context(), enemy, observer);

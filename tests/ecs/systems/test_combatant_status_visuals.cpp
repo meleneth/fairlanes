@@ -7,6 +7,7 @@
 #include "fl/ecs/components/dire_bleed.hpp"
 #include "fl/ecs/components/freeze.hpp"
 #include "fl/ecs/components/party_member.hpp"
+#include "fl/ecs/components/observing.hpp"
 #include "fl/ecs/components/poison.hpp"
 #include "fl/ecs/systems/combat_status_system.hpp"
 #include "fl/ecs/systems/combatant_status_visuals.hpp"
@@ -128,21 +129,17 @@ TEST_CASE("Removing shared combat statuses removes derived combatant visuals",
                            CombatantVisualLayer::Underlay, CombatantVisualRegion::Feet));
 }
 
-TEST_CASE("Equipped Observe wires and unwires a whole-combatant underlay",
+TEST_CASE("Active Observe wires and unwires a whole-combatant underlay",
           "[combat-status][visuals][observe]") {
   BuiltEncounter h;
   const auto actor = h.defender();
   auto& reg = h.party_ctx.reg();
 
-  REQUIRE(has_decal(reg, actor, fl::presentation::DecalAnimationKind::Observe));
-
-  auto& member = reg.get<fl::ecs::components::PartyMember>(actor);
-  REQUIRE(member.closet().unequip_skill(fl::skills::SkillId::Observe));
-
   REQUIRE_FALSE(has_decal(reg, actor, fl::presentation::DecalAnimationKind::Observe));
-
-  REQUIRE(member.closet().equip_skill(fl::skills::SkillId::Observe));
+  reg.emplace<fl::ecs::components::Observing>(actor);
   REQUIRE(has_decal(reg, actor, fl::presentation::DecalAnimationKind::Observe));
+  reg.remove<fl::ecs::components::Observing>(actor);
+  REQUIRE_FALSE(has_decal(reg, actor, fl::presentation::DecalAnimationKind::Observe));
 }
 
 TEST_CASE("Legacy targeted status visuals are discoverable without flattening",

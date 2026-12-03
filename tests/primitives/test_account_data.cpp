@@ -10,6 +10,7 @@
 #include "fl/events/party_bus.hpp"
 #include "fl/fsm/party_loop.hpp"
 #include "fl/grand_central.hpp"
+#include "fl/ecs/systems/effective_combat_stats.hpp"
 #include "fl/primitives/account_data.hpp"
 #include "fl/primitives/encounter_builder.hpp"
 #include "fl/primitives/member_data.hpp"
@@ -47,6 +48,7 @@ TEST_CASE("PartyData starts a one minute town penalty when all members are dead"
   auto account_ctx = gc.account_context(0);
   auto party_ctx = account_ctx.party_context(0);
   auto& party = party_ctx.party_data();
+  party.set_encounter_mode(fl::primitives::EncounterMode::HeroesJourney);
 
   fl::primitives::EncounterBuilder builder(party_ctx);
   (void)builder.thump_it_out();
@@ -131,6 +133,7 @@ TEST_CASE("Party loop revitalizes members after a wipe town stay",
   auto account_ctx = gc.account_context(0);
   auto party_ctx = account_ctx.party_context(0);
   auto& party = party_ctx.party_data();
+  party.set_encounter_mode(fl::primitives::EncounterMode::HeroesJourney);
 
   int healed_members = 0;
   (void)party.party_bus().on<fl::events::PartyHealed>([&](const fl::events::PartyHealed& ev) {
@@ -162,7 +165,7 @@ TEST_CASE("Party loop revitalizes members after a wipe town stay",
 
   for (const auto& member : party.members()) {
     const auto& stats = party_ctx.reg().get<fl::ecs::components::Stats>(member.member_id());
-    REQUIRE(stats.hp_ == stats.max_hp_);
+    REQUIRE(stats.hp_ == fl::ecs::systems::effective_combat_stats(party_ctx.reg(), member.member_id()).max_hp);
     REQUIRE(stats.attack_ == 7);
     REQUIRE(stats.armor_ == 4);
   }

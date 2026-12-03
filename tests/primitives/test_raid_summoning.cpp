@@ -14,6 +14,7 @@
 #include "fl/primitives/encounter_builder.hpp"
 #include "fl/primitives/party_data.hpp"
 #include "fl/skills/skill_learning.hpp"
+#include "fl/ecs/components/observing.hpp"
 #include "fl/targeting/status_filters.hpp"
 
 TEST_CASE("Raid summoning retains observed skills without claiming victory",
@@ -25,6 +26,7 @@ TEST_CASE("Raid summoning retains observed skills without claiming victory",
   auto& encounter = fl::primitives::EncounterBuilder{ctx}.thump_it_out();
   auto enemy = encounter.attackers().members().front();
   auto observer = party.members().back().member_id();
+  ctx.reg().emplace<fl::ecs::components::Observing>(observer);
   REQUIRE(fl::skills::learn_observed_skill_with_roll(ctx, observer, enemy,
                                                      fl::skills::SkillId::Thump, 1));
   std::vector<std::string> events;

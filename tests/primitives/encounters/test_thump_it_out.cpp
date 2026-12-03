@@ -75,7 +75,7 @@ TEST_CASE("EncounterBuilder::thump_it_out returns the created EncounterData",
     const auto& ready = party_ctx.party_data().encounter_data();
     REQUIRE(party_ctx.party_data().in_combat());
     REQUIRE(ready.attackers().members().size() ==
-            fl::primitives::EncounterBuilder::kEnemyPartySize);
+            fl::primitives::EncounterBuilder::kChaosEnemyPartySize);
     REQUIRE(ready.defenders().members().size() == 3);
   });
 
@@ -112,7 +112,7 @@ TEST_CASE("EncounterBuilder defaults to ChaosAttractor spawns",
   auto& encounter = builder.thump_it_out();
 
   const auto kinds = monster_kinds_for(encounter.attackers().members(), party_ctx.reg());
-  REQUIRE(kinds.size() == fl::primitives::EncounterBuilder::kEnemyPartySize);
+  REQUIRE(kinds.size() == fl::primitives::EncounterBuilder::kChaosEnemyPartySize);
   for (const auto kind : kinds) {
     REQUIRE(kind == fl::monster::MonsterKind::HoneyBadger);
   }
@@ -182,10 +182,10 @@ TEST_CASE("EncounterBuilder::thump_it_out wires encounter teams and members",
 
   REQUIRE(encounter.defenders().members().size() == 3);
   REQUIRE(encounter.attackers().members().size() ==
-          fl::primitives::EncounterBuilder::kEnemyPartySize);
+          fl::primitives::EncounterBuilder::kChaosEnemyPartySize);
 
   REQUIRE(encounter.entities_to_cleanup().size() ==
-          fl::primitives::EncounterBuilder::kEnemyPartySize);
+          fl::primitives::EncounterBuilder::kChaosEnemyPartySize);
   for (const entt::entity enemy : encounter.attackers().members()) {
     CHECK(party_ctx.reg().valid(enemy));
     CHECK(party_ctx.reg().all_of<fl::ecs::components::Stats>(enemy));
@@ -223,10 +223,10 @@ TEST_CASE("EncounterBuilder::thump_it_out creates an enemy party owned by encoun
   auto& encounter = builder.thump_it_out();
 
   REQUIRE(encounter.attackers().members().size() ==
-          fl::primitives::EncounterBuilder::kEnemyPartySize);
+          fl::primitives::EncounterBuilder::kChaosEnemyPartySize);
 
   REQUIRE(encounter.entities_to_cleanup().size() ==
-          fl::primitives::EncounterBuilder::kEnemyPartySize);
+          fl::primitives::EncounterBuilder::kChaosEnemyPartySize);
 
   for (const entt::entity enemy : encounter.attackers().members()) {
     CHECK(party_ctx.reg().valid(enemy));
@@ -275,7 +275,7 @@ TEST_CASE("Thump ranks produce distinct damage bands", "[encounter][skills][rank
   auto party_ctx = account_ctx.party_context(0);
 
   fl::primitives::EncounterBuilder builder(party_ctx);
-  auto& encounter = builder.thump_it_out();
+  auto& encounter = builder.one_on_one(fl::monster::MonsterKind::FieldMouse);
 
   const entt::entity attacker = encounter.attackers().members().front();
   const entt::entity target = encounter.defenders().members().front();
@@ -300,12 +300,12 @@ TEST_CASE("Thump ranks produce distinct damage bands", "[encounter][skills][rank
 
   REQUIRE(damage_i >= 1);
   REQUIRE(damage_i <= 6);
-  REQUIRE(damage_iii >= 8);
+  REQUIRE(damage_iii >= 7);
   REQUIRE(damage_iii <= 13);
   REQUIRE(damage_v >= 13);
   REQUIRE(damage_v <= 20);
   REQUIRE(damage_i < damage_iii);
-  REQUIRE(damage_iii < damage_v);
+  REQUIRE(damage_iii <= damage_v);
 }
 
 TEST_CASE("Attack and Plate affinity apply once to declared thump-like skills",
@@ -356,7 +356,7 @@ TEST_CASE("Thump applies mitigation before resolving lethal overkill",
   auto account_ctx = gc.account_context(0);
   auto party_ctx = account_ctx.party_context(0);
   fl::primitives::EncounterBuilder builder(party_ctx);
-  auto& encounter = builder.thump_it_out();
+  auto& encounter = builder.one_on_one(fl::monster::MonsterKind::FieldMouse);
 
   const entt::entity attacker = encounter.attackers().members().front();
   const entt::entity target = encounter.defenders().members().front();

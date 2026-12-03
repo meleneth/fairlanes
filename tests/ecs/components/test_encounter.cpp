@@ -23,6 +23,7 @@
 #include "fl/primitives/entity_builder.hpp"
 #include "fl/primitives/world_clock.hpp"
 #include "fl/skills/skill_learning.hpp"
+#include "fl/ecs/components/observing.hpp"
 #include "fl/skills/skill_sequence.hpp"
 #include "sr/atb_events.hpp"
 
@@ -148,9 +149,9 @@ TEST_CASE("EncounterBuilder::thump_it_out adds a full enemy party", "[encounter]
   auto& encounter = builder.thump_it_out();
 
   REQUIRE(encounter.attackers().members().size() ==
-          fl::primitives::EncounterBuilder::kEnemyPartySize);
+          fl::primitives::EncounterBuilder::kChaosEnemyPartySize);
   REQUIRE(encounter.entities_to_cleanup().size() ==
-          fl::primitives::EncounterBuilder::kEnemyPartySize);
+          fl::primitives::EncounterBuilder::kChaosEnemyPartySize);
 
   for (auto attacker : encounter.attackers().members()) {
     REQUIRE(encounter.owns_entity(attacker));
@@ -1015,6 +1016,7 @@ TEST_CASE("Observe can teach an eligible party member", "[encounter][skills][lea
 
   const auto user = members.front().member_id();
   const auto observer = members.back().member_id();
+  party_ctx.reg().emplace<fl::ecs::components::Observing>(observer);
 
   REQUIRE(fl::skills::learn_observed_skill_with_roll(party_ctx, observer, user,
                                                      fl::skills::SkillId::Thump, 1));
@@ -1033,6 +1035,7 @@ TEST_CASE("Observe learns exact ranked skills without inferred lower ranks",
 
   const auto user = members.front().member_id();
   const auto observer = members.back().member_id();
+  party_ctx.reg().emplace<fl::ecs::components::Observing>(observer);
   auto& grimoire = members.back().grimoire();
   learn_and_equip_observe(party_ctx, observer, 8);
 
@@ -1056,6 +1059,7 @@ TEST_CASE("Observe rank gates observed skill learning", "[encounter][skills][lea
 
   const auto user = members.front().member_id();
   const auto observer = members.back().member_id();
+  party_ctx.reg().emplace<fl::ecs::components::Observing>(observer);
   auto& grimoire = members.back().grimoire();
   learn_and_equip_observe(party_ctx, observer, 5);
 
@@ -1088,6 +1092,7 @@ TEST_CASE("Gated high-rank observation does not learn lower ranks",
 
   const auto user = members.front().member_id();
   const auto observer = members.back().member_id();
+  party_ctx.reg().emplace<fl::ecs::components::Observing>(observer);
   auto& grimoire = members.back().grimoire();
 
   const fl::skills::SkillKey thump_vi{fl::skills::SkillId::Thump,
@@ -1111,6 +1116,7 @@ TEST_CASE("No equipped Observe blocks observed skill learning",
 
   const auto user = members.front().member_id();
   const auto observer = members.back().member_id();
+  party_ctx.reg().emplace<fl::ecs::components::Observing>(observer);
   auto& party_member = party_ctx.reg().get<fl::ecs::components::PartyMember>(observer);
   party_member.closet().skill_slots.fill(std::nullopt);
 
@@ -1131,6 +1137,7 @@ TEST_CASE("Multiple equipped Observe ranks use the highest rank",
 
   const auto user = members.front().member_id();
   const auto observer = members.back().member_id();
+  party_ctx.reg().emplace<fl::ecs::components::Observing>(observer);
   learn_and_equip_observe(party_ctx, observer, 3);
   learn_and_equip_observe(party_ctx, observer, 5);
 
@@ -1151,6 +1158,7 @@ TEST_CASE("Observe ranks progress one step at a time",
 
   const auto user = members.front().member_id();
   const auto observer = members.back().member_id();
+  party_ctx.reg().emplace<fl::ecs::components::Observing>(observer);
   auto& grimoire = members.back().grimoire();
 
   const fl::skills::SkillKey observe_ii{fl::skills::SkillId::Observe,
@@ -1171,6 +1179,7 @@ TEST_CASE("Observe progression blocks skipped ranks",
 
   const auto user = members.front().member_id();
   const auto observer = members.back().member_id();
+  party_ctx.reg().emplace<fl::ecs::components::Observing>(observer);
   auto& grimoire = members.back().grimoire();
 
   const fl::skills::SkillKey observe_iii{fl::skills::SkillId::Observe,
@@ -1191,6 +1200,7 @@ TEST_CASE("Observe VIII cannot be learned directly from Observe V",
 
   const auto user = members.front().member_id();
   const auto observer = members.back().member_id();
+  party_ctx.reg().emplace<fl::ecs::components::Observing>(observer);
   auto& grimoire = members.back().grimoire();
   learn_and_equip_observe(party_ctx, observer, 5);
 
@@ -1271,6 +1281,7 @@ TEST_CASE("Observe itself is not learned by observation", "[encounter][skills][l
 
   const auto user = members.front().member_id();
   const auto observer = members.back().member_id();
+  party_ctx.reg().emplace<fl::ecs::components::Observing>(observer);
   auto& observer_member = party_ctx.reg().get<fl::ecs::components::PartyMember>(observer);
   observer_member.closet().skill_slots.fill(std::nullopt);
 
@@ -1294,6 +1305,7 @@ TEST_CASE("Skills learned this combat are rolled back on party wipe",
 
   const auto user = members.front().member_id();
   const auto observer = members.back().member_id();
+  party_ctx.reg().emplace<fl::ecs::components::Observing>(observer);
   auto& observer_member = party_ctx.reg().get<fl::ecs::components::PartyMember>(observer);
 
   REQUIRE(fl::skills::learn_observed_skill_with_roll(party_ctx, observer, user,
@@ -1327,6 +1339,7 @@ TEST_CASE("Returning to town rolls back provisional skills and restores Observe"
 
   const auto user = members.front().member_id();
   const auto observer = members.back().member_id();
+  party_ctx.reg().emplace<fl::ecs::components::Observing>(observer);
   auto& observer_member = party_ctx.reg().get<fl::ecs::components::PartyMember>(observer);
 
   REQUIRE(fl::skills::learn_observed_skill_with_roll(party_ctx, observer, user,
@@ -1367,6 +1380,7 @@ TEST_CASE("Skills learned this combat persist after successful combat exit",
 
   const auto user = members.front().member_id();
   const auto observer = members.back().member_id();
+  party_ctx.reg().emplace<fl::ecs::components::Observing>(observer);
   auto& observer_member = party_ctx.reg().get<fl::ecs::components::PartyMember>(observer);
 
   REQUIRE(fl::skills::learn_observed_skill_with_roll(party_ctx, observer, user,
@@ -1393,6 +1407,7 @@ TEST_CASE("Later combat wipe does not remove skill learned in prior victory",
 
   const auto user = members.front().member_id();
   const auto observer = members.back().member_id();
+  party_ctx.reg().emplace<fl::ecs::components::Observing>(observer);
   auto& observer_member = party_ctx.reg().get<fl::ecs::components::PartyMember>(observer);
 
   REQUIRE(fl::skills::learn_observed_skill_with_roll(party_ctx, observer, user,

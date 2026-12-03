@@ -190,6 +190,7 @@ private:
   std::optional<ProjectileCover> projectile_cover_;
   std::vector<std::pair<entt::entity, fl::skills::SkillId>> used_skills_;
 
+  std::optional<fl::skills::SkillKey> observation_action(entt::entity actor);
   void bind_combatant_bus(entt::entity combatant, fl::events::CombatantBus& combatant_bus);
 
   fl::context::EncounterCtx context_;

@@ -67,6 +67,8 @@ SkillKey choose_skill(entt::registry& reg, fl::primitives::RandomHub& rng, entt:
   }
 
   if (known_combat_skills.empty()) {
+    for (const auto skill : *equipped_skills)
+      if (skill && skill->base == SkillId::Observe) return *skill;
     return SkillKey{SkillId::Observe};
   }
 

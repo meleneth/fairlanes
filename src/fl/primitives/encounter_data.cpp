@@ -121,6 +121,37 @@ fl::skills::SkillKey EncounterData::choose_skill(entt::entity attacker) {
   return fl::skills::choose_skill(context_.reg(), context_.rng(), attacker);
 }
 
+std::optional<fl::skills::SkillKey> EncounterData::observation_action(entt::entity actor) {
+  using fl::skills::SkillId;
+  auto& reg = context_.reg();
+  const auto* member = reg.try_get<fl::ecs::components::PartyMember>(actor);
+  if (!member || reg.all_of<fl::ecs::components::Observing>(actor)) return std::nullopt;
+  const auto observe = member->closet().skill_slots.front();
+  if (!observe || observe->base != SkillId::Observe ||
+      !fl::ecs::systems::CombatStatusSystem::can_use_skill(reg, actor, *observe))
+    return std::nullopt;
+
+  const auto has_used = [this](entt::entity source, SkillId skill) {
+    return std::ranges::find(used_skills_, std::pair{source, skill}) != used_skills_.end();
+  };
+  if (has_used(actor, SkillId::Observe)) return std::nullopt;
+
+  // Before a teacher spends a once-per-encounter action, give learners one
+  // turn to enter the Observe stance. They resume their normal loadout after it.
+  const auto& grimoire = member->member_data().grimoire();
+  for (const auto enemy : possible_targets().EnemyPossibleTargets(actor)) {
+    const auto* identity = reg.try_get<fl::ecs::components::MonsterIdentity>(enemy);
+    if (!identity) continue;
+    for (const auto& rule : fl::monster::generated_content::decision_rules(identity->kind)) {
+      if (!rule.once_per_encounter || has_used(enemy, rule.skill) || grimoire.knows(rule.skill))
+        continue;
+      used_skills_.emplace_back(actor, SkillId::Observe);
+      return observe;
+    }
+  }
+  return std::nullopt;
+}
+
 std::optional<fl::monster::SkillDecision> EncounterData::choose_action(entt::entity actor) {
   if (const auto* monster = context_.reg().try_get<fl::ecs::components::MonsterIdentity>(actor)) {
     const auto rules = fl::monster::generated_content::decision_rules(monster->kind);
@@ -142,6 +173,8 @@ std::optional<fl::monster::SkillDecision> EncounterData::choose_action(entt::ent
       return decision;
     }
   }
+  if (const auto observe = observation_action(actor))
+    return fl::monster::SkillDecision{*observe, actor};
   const auto skill = choose_skill(actor);
   return fl::monster::SkillDecision{skill, target_for_skill(actor, skill)};
 }

@@ -19,6 +19,7 @@ struct EncounterBuilder {
     int floor;
   };
   static constexpr int kEnemyPartySize = 5;
+  static constexpr int kChaosEnemyPartySize = 6;
   static std::span<const fl::monster::MonsterKind> common_woodland() noexcept;
   static std::span<const fl::monster::MonsterKind> rare_woodland() noexcept;
 
