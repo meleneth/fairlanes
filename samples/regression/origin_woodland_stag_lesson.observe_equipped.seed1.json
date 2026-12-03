@@ -1,247 +1,224 @@
 {
   "beat_cap": 1200,
   "build": {
-    "revision": "60b5b410aa1f802eecaae5d9fbb2920f3b631435",
-    "source_dirty": true,
+    "revision": "4efdeae207376826b7b43092e2b95572487a8c11",
+    "source_dirty": false,
     "version": "0.1.0"
   },
-  "content_sha256": "676432d495570af68cf20cbcf34552673bcbfe4ebae4dcaedfc53541519f7c9e",
+  "content_identity_policy": "strict",
+  "content_sha256": "cf909ca1e675dc4df50ca7f01a14692a2006f62f06309d95c2c55b92e9df125b",
   "events": [
     {
       "actor": "hero1",
       "seq": 0,
-      "skill": "thump/1",
-      "target": "enemy1",
+      "skill": "observe/1",
+      "target": "hero1",
       "type": "action",
       "uwu": 4800
     },
     {
       "actor": "hero1",
       "seq": 1,
-      "skill": "thump/1",
+      "skill": "observe/1",
       "type": "cast_start",
       "uwu": 4800
     },
     {
       "actor": "hero1",
-      "damage": 5,
-      "hp_after": 22,
       "seq": 2,
+      "type": "cast_finish",
+      "uwu": 5760
+    },
+    {
+      "actor": "hero2",
+      "seq": 3,
+      "skill": "thump/1",
+      "target": "enemy1",
+      "type": "action",
+      "uwu": 5760
+    },
+    {
+      "actor": "hero2",
+      "seq": 4,
+      "skill": "thump/1",
+      "type": "cast_start",
+      "uwu": 5760
+    },
+    {
+      "actor": "hero2",
+      "damage": 3,
+      "hp_after": 24,
+      "seq": 5,
       "skill": "thump/1",
       "target": "enemy1",
       "type": "hit",
-      "uwu": 6880
+      "uwu": 7840
     },
     {
       "actor": "enemy1",
       "after": {
-        "hp": 22,
+        "hp": 24,
         "statuses": []
       },
       "before": {
         "hp": 27,
         "statuses": []
       },
-      "seq": 3,
+      "seq": 6,
       "type": "state",
-      "uwu": 6880
-    },
-    {
-      "actor": "hero1",
-      "seq": 4,
-      "type": "cast_finish",
-      "uwu": 7280
+      "uwu": 7840
     },
     {
       "actor": "hero2",
-      "seq": 5,
-      "skill": "thump/1",
+      "seq": 7,
+      "type": "cast_finish",
+      "uwu": 8240
+    },
+    {
+      "actor": "enemy1",
+      "seq": 8,
+      "skill": "brace/1",
       "target": "enemy1",
       "type": "action",
-      "uwu": 7280
+      "uwu": 8240
     },
     {
-      "actor": "hero2",
-      "seq": 6,
-      "skill": "thump/1",
+      "actor": "enemy1",
+      "seq": 9,
+      "skill": "brace/1",
       "type": "cast_start",
-      "uwu": 7280
-    },
-    {
-      "actor": "hero2",
-      "damage": 3,
-      "hp_after": 19,
-      "seq": 7,
-      "skill": "thump/1",
-      "target": "enemy1",
-      "type": "hit",
-      "uwu": 9360
+      "uwu": 8240
     },
     {
       "actor": "enemy1",
       "after": {
-        "hp": 19,
-        "statuses": []
+        "hp": 24,
+        "statuses": [
+          "Brace"
+        ]
       },
       "before": {
-        "hp": 22,
+        "hp": 24,
         "statuses": []
       },
-      "seq": 8,
-      "type": "state",
-      "uwu": 9360
-    },
-    {
-      "actor": "hero2",
-      "seq": 9,
-      "type": "cast_finish",
-      "uwu": 9760
-    },
-    {
-      "actor": "enemy1",
       "seq": 10,
-      "skill": "brace/1",
-      "target": "enemy1",
-      "type": "action",
-      "uwu": 9760
+      "type": "state",
+      "uwu": 8320
     },
     {
       "actor": "enemy1",
       "seq": 11,
-      "skill": "brace/1",
-      "type": "cast_start",
-      "uwu": 9760
+      "type": "cast_finish",
+      "uwu": 8400
     },
     {
-      "actor": "enemy1",
+      "actor": "hero1",
+      "seq": 12,
+      "skill": "brace/1",
+      "target": "hero1",
+      "type": "action",
+      "uwu": 12960
+    },
+    {
+      "actor": "hero1",
+      "seq": 13,
+      "skill": "brace/1",
+      "type": "cast_start",
+      "uwu": 12960
+    },
+    {
+      "actor": "hero1",
       "after": {
-        "hp": 19,
+        "hp": 20,
         "statuses": [
           "Brace"
         ]
       },
       "before": {
-        "hp": 19,
+        "hp": 20,
         "statuses": []
       },
-      "seq": 12,
-      "type": "state",
-      "uwu": 9840
-    },
-    {
-      "actor": "enemy1",
-      "seq": 13,
-      "type": "cast_finish",
-      "uwu": 9920
-    },
-    {
-      "actor": "hero1",
       "seq": 14,
-      "skill": "brace/1",
-      "target": "hero1",
-      "type": "action",
-      "uwu": 14480
+      "type": "state",
+      "uwu": 13040
     },
     {
       "actor": "hero1",
       "seq": 15,
-      "skill": "brace/1",
-      "type": "cast_start",
-      "uwu": 14480
-    },
-    {
-      "actor": "hero1",
-      "after": {
-        "hp": 20,
-        "statuses": [
-          "Brace"
-        ]
-      },
-      "before": {
-        "hp": 20,
-        "statuses": []
-      },
-      "seq": 16,
-      "type": "state",
-      "uwu": 14560
-    },
-    {
-      "actor": "hero1",
-      "seq": 17,
       "type": "cast_finish",
-      "uwu": 14640
+      "uwu": 13120
     },
     {
       "actor": "hero2",
-      "seq": 18,
+      "seq": 16,
       "skill": "thump/1",
       "target": "enemy1",
       "type": "action",
-      "uwu": 14640
+      "uwu": 13120
     },
     {
       "actor": "hero2",
-      "seq": 19,
+      "seq": 17,
       "skill": "thump/1",
       "type": "cast_start",
-      "uwu": 14640
+      "uwu": 13120
     },
     {
       "actor": "hero2",
       "damage": 3,
-      "hp_after": 16,
-      "seq": 20,
+      "hp_after": 21,
+      "seq": 18,
       "skill": "thump/1",
       "target": "enemy1",
       "type": "hit",
-      "uwu": 16720
+      "uwu": 15200
     },
     {
       "actor": "enemy1",
       "after": {
-        "hp": 16,
+        "hp": 21,
         "statuses": []
       },
       "before": {
-        "hp": 19,
+        "hp": 24,
         "statuses": [
           "Brace"
         ]
       },
-      "seq": 21,
+      "seq": 19,
       "type": "state",
-      "uwu": 16720
+      "uwu": 15200
     },
     {
       "actor": "hero2",
-      "seq": 22,
+      "seq": 20,
       "type": "cast_finish",
-      "uwu": 17120
+      "uwu": 15600
     },
     {
       "actor": "enemy1",
-      "seq": 23,
+      "seq": 21,
       "skill": "bumper_rush/1",
       "target": "hero1",
       "type": "action",
-      "uwu": 17120
+      "uwu": 15600
     },
     {
       "actor": "enemy1",
-      "seq": 24,
+      "seq": 22,
       "skill": "bumper_rush/1",
       "type": "cast_start",
-      "uwu": 17120
+      "uwu": 15600
     },
     {
       "actor": "enemy1",
       "damage": 2,
       "hp_after": 18,
-      "seq": 25,
+      "seq": 23,
       "skill": "bumper_rush/1",
       "target": "hero1",
       "type": "hit",
-      "uwu": 18080
+      "uwu": 16560
     },
     {
       "actor": "hero1",
@@ -255,19 +232,19 @@
           "Brace"
         ]
       },
-      "seq": 26,
+      "seq": 24,
       "type": "state",
-      "uwu": 18080
+      "uwu": 16560
     },
     {
       "actor": "enemy1",
       "damage": 6,
       "hp_after": 14,
-      "seq": 27,
+      "seq": 25,
       "skill": "bumper_rush/1",
       "target": "hero2",
       "type": "hit",
-      "uwu": 18320
+      "uwu": 16800
     },
     {
       "actor": "hero2",
@@ -279,130 +256,130 @@
         "hp": 20,
         "statuses": []
       },
-      "seq": 28,
+      "seq": 26,
       "type": "state",
-      "uwu": 18320
+      "uwu": 16800
     },
     {
       "actor": "enemy1",
-      "seq": 29,
+      "seq": 27,
       "type": "cast_finish",
-      "uwu": 18400
+      "uwu": 16880
     },
     {
       "actor": "hero1",
-      "seq": 30,
+      "seq": 28,
       "skill": "thump/1",
       "target": "enemy1",
       "type": "action",
-      "uwu": 22960
+      "uwu": 21440
     },
     {
       "actor": "hero1",
-      "seq": 31,
+      "seq": 29,
       "skill": "thump/1",
       "type": "cast_start",
-      "uwu": 22960
+      "uwu": 21440
     },
     {
       "actor": "hero1",
-      "damage": 6,
-      "hp_after": 10,
-      "seq": 32,
+      "damage": 5,
+      "hp_after": 16,
+      "seq": 30,
       "skill": "thump/1",
       "target": "enemy1",
       "type": "hit",
-      "uwu": 25040
+      "uwu": 23520
     },
     {
       "actor": "enemy1",
       "after": {
-        "hp": 10,
+        "hp": 16,
+        "statuses": []
+      },
+      "before": {
+        "hp": 21,
+        "statuses": []
+      },
+      "seq": 31,
+      "type": "state",
+      "uwu": 23520
+    },
+    {
+      "actor": "hero1",
+      "seq": 32,
+      "type": "cast_finish",
+      "uwu": 23920
+    },
+    {
+      "actor": "hero2",
+      "seq": 33,
+      "skill": "thump/1",
+      "target": "enemy1",
+      "type": "action",
+      "uwu": 23920
+    },
+    {
+      "actor": "hero2",
+      "seq": 34,
+      "skill": "thump/1",
+      "type": "cast_start",
+      "uwu": 23920
+    },
+    {
+      "actor": "hero2",
+      "damage": 5,
+      "hp_after": 11,
+      "seq": 35,
+      "skill": "thump/1",
+      "target": "enemy1",
+      "type": "hit",
+      "uwu": 26000
+    },
+    {
+      "actor": "enemy1",
+      "after": {
+        "hp": 11,
         "statuses": []
       },
       "before": {
         "hp": 16,
         "statuses": []
       },
-      "seq": 33,
-      "type": "state",
-      "uwu": 25040
-    },
-    {
-      "actor": "hero1",
-      "seq": 34,
-      "type": "cast_finish",
-      "uwu": 25440
-    },
-    {
-      "actor": "hero2",
-      "seq": 35,
-      "skill": "thump/1",
-      "target": "enemy1",
-      "type": "action",
-      "uwu": 25440
-    },
-    {
-      "actor": "hero2",
       "seq": 36,
-      "skill": "thump/1",
-      "type": "cast_start",
-      "uwu": 25440
-    },
-    {
-      "actor": "hero2",
-      "damage": 5,
-      "hp_after": 5,
-      "seq": 37,
-      "skill": "thump/1",
-      "target": "enemy1",
-      "type": "hit",
-      "uwu": 27520
-    },
-    {
-      "actor": "enemy1",
-      "after": {
-        "hp": 5,
-        "statuses": []
-      },
-      "before": {
-        "hp": 10,
-        "statuses": []
-      },
-      "seq": 38,
       "type": "state",
-      "uwu": 27520
+      "uwu": 26000
     },
     {
       "actor": "hero2",
-      "seq": 39,
+      "seq": 37,
       "type": "cast_finish",
-      "uwu": 27920
+      "uwu": 26400
     },
     {
       "actor": "enemy1",
-      "seq": 40,
+      "seq": 38,
       "skill": "bumper_rush/1",
       "target": "hero1",
       "type": "action",
-      "uwu": 27920
+      "uwu": 26400
     },
     {
       "actor": "enemy1",
-      "seq": 41,
+      "seq": 39,
       "skill": "bumper_rush/1",
       "type": "cast_start",
-      "uwu": 27920
+      "uwu": 26400
     },
     {
       "actor": "enemy1",
       "damage": 2,
       "hp_after": 16,
-      "seq": 42,
+      "seq": 40,
       "skill": "bumper_rush/1",
       "target": "hero1",
       "type": "hit",
-      "uwu": 28880
+      "uwu": 27360
     },
     {
       "actor": "hero1",
@@ -414,19 +391,19 @@
         "hp": 18,
         "statuses": []
       },
-      "seq": 43,
+      "seq": 41,
       "type": "state",
-      "uwu": 28880
+      "uwu": 27360
     },
     {
       "actor": "enemy1",
       "damage": 4,
       "hp_after": 10,
-      "seq": 44,
+      "seq": 42,
       "skill": "bumper_rush/1",
       "target": "hero2",
       "type": "hit",
-      "uwu": 29120
+      "uwu": 27600
     },
     {
       "actor": "hero2",
@@ -438,30 +415,30 @@
         "hp": 14,
         "statuses": []
       },
-      "seq": 45,
+      "seq": 43,
       "type": "state",
-      "uwu": 29120
+      "uwu": 27600
     },
     {
       "actor": "enemy1",
-      "seq": 46,
+      "seq": 44,
       "type": "cast_finish",
-      "uwu": 29200
+      "uwu": 27680
     },
     {
       "actor": "hero1",
-      "seq": 47,
+      "seq": 45,
       "skill": "brace/1",
       "target": "hero1",
       "type": "action",
-      "uwu": 33760
+      "uwu": 32240
     },
     {
       "actor": "hero1",
-      "seq": 48,
+      "seq": 46,
       "skill": "brace/1",
       "type": "cast_start",
-      "uwu": 33760
+      "uwu": 32240
     },
     {
       "actor": "hero1",
@@ -475,85 +452,85 @@
         "hp": 16,
         "statuses": []
       },
-      "seq": 49,
+      "seq": 47,
       "type": "state",
-      "uwu": 33840
+      "uwu": 32320
     },
     {
       "actor": "hero1",
-      "seq": 50,
+      "seq": 48,
       "type": "cast_finish",
-      "uwu": 33920
+      "uwu": 32400
     },
     {
       "actor": "hero2",
-      "seq": 51,
+      "seq": 49,
       "skill": "thump/1",
       "target": "enemy1",
       "type": "action",
-      "uwu": 33920
+      "uwu": 32400
     },
     {
       "actor": "hero2",
-      "seq": 52,
+      "seq": 50,
       "skill": "thump/1",
       "type": "cast_start",
-      "uwu": 33920
+      "uwu": 32400
     },
     {
       "actor": "hero2",
       "damage": 3,
-      "hp_after": 2,
-      "seq": 53,
+      "hp_after": 8,
+      "seq": 51,
       "skill": "thump/1",
       "target": "enemy1",
       "type": "hit",
-      "uwu": 36000
+      "uwu": 34480
     },
     {
       "actor": "enemy1",
       "after": {
-        "hp": 2,
+        "hp": 8,
         "statuses": []
       },
       "before": {
-        "hp": 5,
+        "hp": 11,
         "statuses": []
       },
-      "seq": 54,
+      "seq": 52,
       "type": "state",
-      "uwu": 36000
+      "uwu": 34480
     },
     {
       "actor": "hero2",
-      "seq": 55,
+      "seq": 53,
       "type": "cast_finish",
-      "uwu": 36400
+      "uwu": 34880
     },
     {
       "actor": "enemy1",
-      "seq": 56,
+      "seq": 54,
       "skill": "bumper_rush/1",
       "target": "hero1",
       "type": "action",
-      "uwu": 36400
+      "uwu": 34880
     },
     {
       "actor": "enemy1",
-      "seq": 57,
+      "seq": 55,
       "skill": "bumper_rush/1",
       "type": "cast_start",
-      "uwu": 36400
+      "uwu": 34880
     },
     {
       "actor": "enemy1",
       "damage": 2,
       "hp_after": 14,
-      "seq": 58,
+      "seq": 56,
       "skill": "bumper_rush/1",
       "target": "hero1",
       "type": "hit",
-      "uwu": 37360
+      "uwu": 35840
     },
     {
       "actor": "hero1",
@@ -567,19 +544,19 @@
           "Brace"
         ]
       },
-      "seq": 59,
+      "seq": 57,
       "type": "state",
-      "uwu": 37360
+      "uwu": 35840
     },
     {
       "actor": "enemy1",
       "damage": 4,
       "hp_after": 6,
-      "seq": 60,
+      "seq": 58,
       "skill": "bumper_rush/1",
       "target": "hero2",
       "type": "hit",
-      "uwu": 37600
+      "uwu": 36080
     },
     {
       "actor": "hero2",
@@ -591,40 +568,85 @@
         "hp": 10,
         "statuses": []
       },
-      "seq": 61,
+      "seq": 59,
       "type": "state",
-      "uwu": 37600
+      "uwu": 36080
     },
     {
       "actor": "enemy1",
-      "seq": 62,
+      "seq": 60,
       "type": "cast_finish",
-      "uwu": 37680
+      "uwu": 36160
     },
     {
       "actor": "hero1",
-      "seq": 63,
+      "seq": 61,
       "skill": "thump/1",
       "target": "enemy1",
       "type": "action",
-      "uwu": 42240
+      "uwu": 40720
     },
     {
       "actor": "hero1",
-      "seq": 64,
+      "seq": 62,
       "skill": "thump/1",
       "type": "cast_start",
-      "uwu": 42240
+      "uwu": 40720
     },
     {
       "actor": "hero1",
-      "damage": 4,
-      "hp_after": 0,
-      "seq": 65,
+      "damage": 6,
+      "hp_after": 2,
+      "seq": 63,
       "skill": "thump/1",
       "target": "enemy1",
       "type": "hit",
-      "uwu": 44320
+      "uwu": 42800
+    },
+    {
+      "actor": "enemy1",
+      "after": {
+        "hp": 2,
+        "statuses": []
+      },
+      "before": {
+        "hp": 8,
+        "statuses": []
+      },
+      "seq": 64,
+      "type": "state",
+      "uwu": 42800
+    },
+    {
+      "actor": "hero1",
+      "seq": 65,
+      "type": "cast_finish",
+      "uwu": 43200
+    },
+    {
+      "actor": "hero2",
+      "seq": 66,
+      "skill": "thump/1",
+      "target": "enemy1",
+      "type": "action",
+      "uwu": 43200
+    },
+    {
+      "actor": "hero2",
+      "seq": 67,
+      "skill": "thump/1",
+      "type": "cast_start",
+      "uwu": 43200
+    },
+    {
+      "actor": "hero2",
+      "damage": 7,
+      "hp_after": 0,
+      "seq": 68,
+      "skill": "thump/1",
+      "target": "enemy1",
+      "type": "hit",
+      "uwu": 45280
     },
     {
       "actor": "enemy1",
@@ -636,15 +658,15 @@
         "hp": 2,
         "statuses": []
       },
-      "seq": 66,
+      "seq": 69,
       "type": "state",
-      "uwu": 44320
+      "uwu": 45280
     },
     {
       "outcome": "hero_victory",
-      "seq": 67,
+      "seq": 70,
       "type": "end",
-      "uwu": 44320
+      "uwu": 45280
     }
   ],
   "expected_outcome": null,
@@ -778,16 +800,159 @@
       "statuses": []
     }
   ],
+  "regression_telemetry": [
+    {
+      "encounter_index": 0,
+      "outcome": "hero_victory",
+      "telemetry": {
+        "actions": {
+          "attempted": 14,
+          "completed": 13,
+          "nonproductive": 4,
+          "productive": 9
+        },
+        "actors": [
+          {
+            "attempted_actions": 5,
+            "completed_actions": 5,
+            "consumables_used": 0,
+            "control_denied_uwu": 0,
+            "first_meaningful_action_uwu": 23520,
+            "flask_applications": 0,
+            "flask_expirations": 0,
+            "healing_received": 0,
+            "healing_wasted": 0,
+            "id": "hero1",
+            "longest_control_denial_uwu": 0,
+            "productive_actions": 2,
+            "resource_bonus_total": 0,
+            "resource_rejections": 0,
+            "resource_scaled_effects": 0,
+            "resources": {
+              "adrenaline": {
+                "generated": 4,
+                "restored": 0,
+                "spent": 0,
+                "start": 0
+              },
+              "reflexes": {
+                "generated": 0,
+                "restored": 0,
+                "spent": 0,
+                "start": 10
+              }
+            },
+            "side": "heroes"
+          },
+          {
+            "attempted_actions": 5,
+            "completed_actions": 4,
+            "consumables_used": 0,
+            "control_denied_uwu": 0,
+            "first_meaningful_action_uwu": 7840,
+            "flask_applications": 0,
+            "flask_expirations": 0,
+            "healing_received": 0,
+            "healing_wasted": 0,
+            "id": "hero2",
+            "longest_control_denial_uwu": 0,
+            "productive_actions": 4,
+            "resource_bonus_total": 0,
+            "resource_rejections": 0,
+            "resource_scaled_effects": 0,
+            "resources": {
+              "adrenaline": {
+                "generated": 10,
+                "restored": 0,
+                "spent": 0,
+                "start": 0
+              },
+              "reflexes": {
+                "generated": 0,
+                "restored": 0,
+                "spent": 0,
+                "start": 10
+              }
+            },
+            "side": "heroes"
+          },
+          {
+            "attempted_actions": 4,
+            "completed_actions": 4,
+            "consumables_used": 0,
+            "control_denied_uwu": 0,
+            "first_meaningful_action_uwu": 16560,
+            "flask_applications": 0,
+            "flask_expirations": 0,
+            "healing_received": 0,
+            "healing_wasted": 0,
+            "id": "enemy1",
+            "longest_control_denial_uwu": 0,
+            "productive_actions": 3,
+            "resource_bonus_total": 0,
+            "resource_rejections": 0,
+            "resource_scaled_effects": 0,
+            "resources": {
+              "adrenaline": {
+                "generated": 0,
+                "restored": 0,
+                "spent": 0,
+                "start": 0
+              },
+              "reflexes": {
+                "generated": 0,
+                "restored": 0,
+                "spent": 0,
+                "start": 10
+              }
+            },
+            "side": "enemies"
+          }
+        ],
+        "consumable_inventory": [],
+        "duration_uwu": 45360,
+        "production": {
+          "blocked_operations": 0,
+          "items_distributed": 0,
+          "materials_acquired": 0,
+          "materials_consumed": 0,
+          "production_beats": 0,
+          "products_created": 0,
+          "profession_xp_gained": 0,
+          "study_beats": 0,
+          "tower_progression_beats_forgone": 0
+        },
+        "progress": {
+          "hp_lost": 47,
+          "hp_recovered": 0,
+          "longest_no_progress_uwu": 7840,
+          "meaningful_changes": 23,
+          "other_state_changes": 6
+        },
+        "resources": {
+          "available": true,
+          "exhausted_actors": [],
+          "resource_ids": [
+            "adrenaline",
+            "reflexes"
+          ],
+          "state_changes": 14
+        },
+        "schema": "fairlanes-combat-telemetry",
+        "version": 1
+      }
+    }
+  ],
   "result": {
-    "beats": 555,
+    "beats": 567,
     "outcome": "hero_victory",
     "remaining_hp": {
       "enemy1": 0,
       "hero1": 14,
       "hero2": 6
     },
-    "simulated_seconds": 46.25,
-    "uwu": 44320
+    "simulated_seconds": 47.25,
+    "uwu": 45280
   },
   "starting_uwu": 0,
   "starting_world_beat": 0,
