@@ -191,7 +191,7 @@ ftxui::Component RootComponent::make_party() {
   if (raid_locked()) return {};
   const auto index = commands_.party_index();
   return ftxui::Make<PartyView>(ctx_,
-      index, party_interactions()(index).intents);
+      index, party_interactions()(index));
 }
 
 ftxui::Component RootComponent::make_account_battle() {

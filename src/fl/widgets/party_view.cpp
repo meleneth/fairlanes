@@ -123,16 +123,16 @@ std::string entity_label(entt::entity entity) {
 } // namespace
 
 PartyView::PartyView(fl::context::AccountReadCtx context, std::size_t party_index,
-                     fl::presentation::PartyIntents intents)
+                     fl::presentation::PartyInteraction events)
     : ctx_(context), party_index_(party_index) {
   if (party_index_ >= ctx_.account_data().parties().size()) {
     return;
   }
 
   auto& party = ctx_.account_data().party(party_index_);
-  farming_choice_ = ftxui::Make<FarmingChoiceView>(party, party.grimoire_discipline(), intents);
+  farming_choice_ = ftxui::Make<FarmingChoiceView>(party, party.grimoire_discipline(), events.intents);
   inventory_list_ = ftxui::Make<InventoryList>(ctx_.reg(), party,
-                                                intents);
+                                                events.intents);
   player_details_ = ftxui::Make<PlayerDetailsPane>(
       ctx_.reg(), party,
       [this](entt::entity member) {
@@ -150,7 +150,7 @@ PartyView::PartyView(fl::context::AccountReadCtx context, std::size_t party_inde
         } else {
           inventory_list_->hide_skill_information();
         }
-      });
+      }, events);
   Add(farming_choice_);
   Add(inventory_list_);
   Add(player_details_);

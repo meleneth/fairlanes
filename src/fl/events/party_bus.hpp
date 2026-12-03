@@ -171,6 +171,15 @@ struct SkillEquipResolved {
   entt::entity member{entt::null};
   bool accepted{};
 };
+struct SkillDropRequested {
+  entt::entity member;
+  std::size_t slot;
+  fl::skills::SkillKey expected_skill;
+};
+struct SkillDropResolved {
+  entt::entity member;
+  bool accepted;
+};
 struct CombatAffinityRequested {
   entt::entity member{entt::null};
   fl::primitives::CombatAffinity affinity{fl::primitives::CombatAffinity::Neutral};
@@ -230,7 +239,7 @@ using PartyEvent = std::variant<
     PartyReturnedToTown, PartySummonedToRaid, PartyRaidResolved, PartyGainedXP, PartyGainedLevel,
     PartyHealed, PartyRevitalizeRequested, LootDropRequested, PartyTick, MonsterEncountered,
     SkillWitnessed, EquipmentEquipRequested, EquipmentEquipped, EquipmentEquipResolved,
-    SkillEquipRequested, SkillEquipResolved, CombatAffinityRequested, CombatAffinityResolved, CombatAffinityChanged, PartyActivityChanged,
+    SkillEquipRequested, SkillEquipResolved, SkillDropRequested, SkillDropResolved, CombatAffinityRequested, CombatAffinityResolved, CombatAffinityChanged, PartyActivityChanged,
     MaterialGathered, MaterialsConsumed, ProductCrafted, ProfessionExperienceGained,
     SkillStudyCompleted, ProductionBlocked>;
 

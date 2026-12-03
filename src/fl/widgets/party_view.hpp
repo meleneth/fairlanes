@@ -22,7 +22,7 @@ struct PartyViewLayout;
 class PartyView : public ftxui::ComponentBase {
 public:
   PartyView(fl::context::AccountReadCtx context, std::size_t party_index,
-            fl::presentation::PartyIntents intents = {});
+            fl::presentation::PartyInteraction events = {});
 
   bool OnEvent(ftxui::Event event) override;
   ftxui::Element Render() override;

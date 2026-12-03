@@ -47,7 +47,8 @@ TEST_CASE("Player details selects and drops equipped skills", "[widgets][player]
   closet.skill_slots[1] = skill;
   REQUIRE(party_member.member_data().grimoire().learn(skill));
 
-  fl::widgets::PlayerDetailsPane pane{party_ctx.reg(), party};
+  fl::widgets::PlayerDetailsPane pane{party_ctx.reg(), party, {}, {},
+      {fl::presentation::PartyIntents{party.party_bus()}, fl::presentation::PartyOutcomes{party.party_bus()}}};
   pane.set_focused(true);
   REQUIRE(pane.OnEvent(ftxui::Event::ArrowDown));
   REQUIRE(pane.OnEvent(ftxui::Event::Delete));
@@ -55,6 +56,7 @@ TEST_CASE("Player details selects and drops equipped skills", "[widgets][player]
   REQUIRE(closet.skill_slots[0] == fl::skills::SkillId::Observe);
   REQUIRE_FALSE(closet.skill_slots[1].has_value());
   REQUIRE_FALSE(party_member.member_data().grimoire().knows(skill));
+  CHECK(party_member.member_data().grimoire().previously_learned(skill));
 }
 
 TEST_CASE("Player details highlights the skill currently being cast",

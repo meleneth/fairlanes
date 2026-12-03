@@ -86,6 +86,8 @@ PartyData::PartyData(entt::entity party_id, fl::context::AccountCtx& account_ctx
         }
         party_bus_.emit(fl::events::PartyEvent{fl::events::SkillEquipResolved{request.member, accepted}});
       }};
+  skill_drop_sub_ = {party_bus_, std::in_place_type<fl::events::SkillDropRequested>,
+                     [this](const auto& request) { resolve_skill_drop(request); }};
   affinity_gearing_sub_ = fl::ecs::systems::PartyGearing::bind_affinity_listener(party_ctx_);
   affinity_sub_ = fl::events::ScopedPartyListener{
       party_bus_, std::in_place_type<fl::events::CombatAffinityRequested>,
@@ -512,6 +514,18 @@ void PartyData::watch_skill_progress_this_combat(entt::entity member,
       [this, it](const fl::events::PartyReturnedToTown&) {
         resolve_pending_learned_skill(it, false);
       }};
+}
+
+void PartyData::resolve_skill_drop(const fl::events::SkillDropRequested& request) {
+  bool accepted = false;
+  if (members_.contains(request.member) && party_ctx_.reg().valid(request.member)) {
+    if (const auto* member = party_ctx_.reg().try_get<fl::ecs::components::PartyMember>(request.member)) {
+      const auto& slots = member->closet().skill_slots;
+      if (request.slot < slots.size() && slots[request.slot] == request.expected_skill)
+        accepted = drop_skill(request.member, request.slot);
+    }
+  }
+  party_bus_.emit(fl::events::SkillDropResolved{request.member, accepted});
 }
 
 bool PartyData::drop_skill(entt::entity member, std::size_t slot_index) {

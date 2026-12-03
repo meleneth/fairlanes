@@ -134,7 +134,8 @@ TEST_CASE("Party player inventory equips filtered gear through party events",
   const auto member = party.members().front().member_id();
   reg.get<fl::ecs::components::TrackXP>(member).level_ = 100;
   auto& closet = reg.get<fl::ecs::components::PartyMember>(member).closet();
-  fl::widgets::PartyView view{{account_ctx.reg(), account_ctx.account_data()}, 0};
+  fl::widgets::PartyView view{{account_ctx.reg(), account_ctx.account_data()}, 0,
+      {fl::presentation::PartyIntents{party.party_bus()}, fl::presentation::PartyOutcomes{party.party_bus()}}};
 
   REQUIRE(view.OnEvent(ftxui::Event::Tab));
   for (int i = 0; i < fl::ecs::components::Closet::kSkillSlotCount; ++i) {

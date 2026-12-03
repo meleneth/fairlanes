@@ -39,11 +39,20 @@ ftxui::Element equipment_label(const entt::registry& reg, entt::entity equipment
 
 } // namespace
 
-PlayerDetailsPane::PlayerDetailsPane(const entt::registry& reg, const fl::primitives::PartyData& party,
+PlayerDetailsPane::PlayerDetailsPane(const entt::registry& reg,
+                                     const fl::primitives::PartyData& party,
                                      InventorySelected on_inventory_selected,
-                                     SkillSelected on_skill_selected)
+                                     SkillSelected on_skill_selected,
+                                     fl::presentation::PartyInteraction events)
     : reg_(reg), party_(party), on_inventory_selected_(std::move(on_inventory_selected)),
-      on_skill_selected_(std::move(on_skill_selected)) {}
+      on_skill_selected_(std::move(on_skill_selected)), intents_(events.intents),
+      skill_drop_outcome_(events.outcomes.subscribe<fl::events::SkillDropResolved>(
+          [this](const auto& result) {
+            const auto index = static_cast<std::size_t>(cursor_);
+            if (result.accepted && index < party_.members().size() &&
+                result.member == party_.members()[index].member_id())
+              notify_skill_selection();
+          })) {}
 
 bool PlayerDetailsPane::OnEvent(ftxui::Event event) {
   const int member_count = static_cast<int>(party_.members().size());
@@ -99,11 +108,11 @@ bool PlayerDetailsPane::OnEvent(ftxui::Event event) {
   if (event == ftxui::Event::Delete &&
       selection_cursor_ < fl::ecs::components::Closet::kSkillSlotCount) {
     const auto member = party_.members()[static_cast<std::size_t>(cursor_)].member_id();
-    const bool dropped = party_.drop_skill(member, static_cast<std::size_t>(selection_cursor_));
-    if (dropped) {
-      notify_skill_selection();
-    }
-    return dropped;
+    const auto slot = static_cast<std::size_t>(selection_cursor_);
+    const auto* entry = reg_.try_get<fl::ecs::components::PartyMember>(member);
+    if (slot == 0 || !entry || !entry->closet().skill_slots[slot]) return false;
+    intents_.publish(fl::events::SkillDropRequested{member, slot, *entry->closet().skill_slots[slot]});
+    return true;
   }
 
   if (event == ftxui::Event::PageDown) {

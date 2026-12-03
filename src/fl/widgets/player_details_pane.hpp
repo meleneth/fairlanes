@@ -10,6 +10,7 @@
 
 #include "fl/primitives/party_data.hpp"
 #include "fl/skills/skill.hpp"
+#include "fl/presentation/session_context.hpp"
 
 namespace fl::widgets {
 
@@ -20,7 +21,8 @@ public:
 
   PlayerDetailsPane(const entt::registry& reg, const fl::primitives::PartyData& party,
                     InventorySelected on_inventory_selected = {},
-                    SkillSelected on_skill_selected = {});
+                    SkillSelected on_skill_selected = {},
+                    fl::presentation::PartyInteraction events = {});
 
   bool OnEvent(ftxui::Event event) override;
   ftxui::Element Render() override;
@@ -36,6 +38,8 @@ private:
   int selection_cursor_{0};
   int scroll_cursor_{0};
   bool focused_{false};
+  fl::presentation::PartyIntents intents_;
+  fl::events::PartyBus::Subscription<fl::events::SkillDropResolved> skill_drop_outcome_;
 
   void notify_skill_selection();
 };

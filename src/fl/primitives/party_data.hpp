@@ -436,6 +436,7 @@ private:
   fl::events::ScopedPartyListener loot_drop_sub_{};
   fl::events::ScopedPartyListener manual_equipment_sub_{};
   fl::events::ScopedPartyListener skill_equip_sub_{};
+  fl::events::ScopedPartyListener skill_drop_sub_{};
   fl::events::ScopedPartyListener affinity_sub_{};
   fl::events::ScopedPartyListener affinity_gearing_sub_{};
   fl::events::ScopedPartyListener farming_plan_sub_{};
@@ -470,6 +471,7 @@ private:
   void apply_pending_activity();
   void clear_combat_visuals();
   void restore_observe_to_open_first_slots();
+  void resolve_skill_drop(const fl::events::SkillDropRequested& request);
 
   void resolve_pending_learned_skill(std::list<PendingLearnedSkill>::iterator it, bool keep_skill);
   void watch_skill_progress_this_combat(entt::entity member, fl::skills::SkillKey skill,

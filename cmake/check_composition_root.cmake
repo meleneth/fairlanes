@@ -38,7 +38,7 @@ foreach(source IN LISTS sources)
   endif()
 
   if(relative MATCHES "^src/fl/widgets/" AND contents MATCHES
-     "([.]|->)(select_farming_plan|farm_for_forgotten_skill|request_activity|distribute_item|select_tower|spawn_visitor|set_beat_rate_multiplier|request_autoplay)[ \t\r\n]*[(]")
+     "([.]|->)(select_farming_plan|farm_for_forgotten_skill|drop_skill|request_activity|distribute_item|select_tower|spawn_visitor|set_beat_rate_multiplier|request_autoplay)[ \t\r\n]*[(]")
     message(FATAL_ERROR "Direct gameplay command forbidden in terminal frontend: ${relative}")
   endif()
 

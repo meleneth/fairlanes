@@ -12,13 +12,13 @@ namespace fl::primitives { class ObjectiveSystem; }
 namespace fl::presentation {
 
 using PartyIntents = fl::events::EventPublisher<fl::events::PartyBus,
-    fl::events::SkillEquipRequested, fl::events::EquipmentEquipRequested,
+    fl::events::SkillEquipRequested, fl::events::SkillDropRequested, fl::events::EquipmentEquipRequested,
     fl::events::CombatAffinityRequested, fl::events::TowerSelectionRequested,
     fl::events::FarmingPlanRequested, fl::events::ForgottenSkillFarmRequested,
     fl::events::PartyActivityRequested, fl::events::StoredItemRequested,
     fl::events::PartyReturnToTownRequested>;
 using PartyOutcomes = fl::events::EventObserver<fl::events::PartyBus,
-    fl::events::SkillEquipResolved, fl::events::EquipmentEquipResolved,
+    fl::events::SkillEquipResolved, fl::events::SkillDropResolved, fl::events::EquipmentEquipResolved,
     fl::events::CombatAffinityResolved, fl::events::TowerSelectionResolved,
     fl::events::ForgottenSkillFarmResolved>;
 struct PartyInteraction {
