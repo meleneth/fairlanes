@@ -168,3 +168,19 @@ TEST_CASE("Native back intents cancel a gesture before navigating or resolving a
   back.publish(BackRequested{});
   CHECK(root_count == 1);
 }
+
+TEST_CASE("Enemy cards open inspection and combat equipment has a combat parent",
+          "[mobile][navigation][inspection]") {
+  using namespace fl::mobile;
+  const auto composition = compose_combat({0, 0, 360, 640});
+  const auto card = composition.enemies[0];
+  CHECK_FALSE(combat_hit(composition, card.x + 1, card.y + 1, 1, 1));
+  const auto hit = combat_hit(composition, card.x + 1, card.y + 1, 1, 1, 1);
+  REQUIRE(hit);
+  CHECK(hit->kind == ActionKind::InspectEnemy);
+  Navigation navigation;
+  REQUIRE(navigation.open<Screen::Equipment>());
+  CHECK(navigation.current() == Screen::Equipment);
+  REQUIRE(navigation.back());
+  CHECK(navigation.current() == Screen::Combat);
+}

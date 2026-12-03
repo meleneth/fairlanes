@@ -13,7 +13,9 @@ template<Screen value> struct Route {};
 template<Screen value> struct Open {};
 struct Back {};
 struct Reset {};
+struct CombatEquipment {};
 template<class T> struct RouteTraits;
+template<> struct RouteTraits<CombatEquipment> { static constexpr Screen screen = Screen::Equipment; };
 template<Screen value> struct RouteTraits<Route<value>> {
   static constexpr Screen screen = value;
 };
@@ -54,6 +56,11 @@ struct Table {
       state<Route<Screen::Bestiary>> + sml::on_entry<sml::_> / Enter<Screen::Bestiary>{},
       state<Route<Screen::Bestiary>> + sml::on_exit<sml::_> / Exit<Screen::Bestiary>{},
       state<Route<Screen::Combat>> + event<Open<Screen::Village>> = state<Route<Screen::Village>>,
+      state<Route<Screen::Combat>> + event<Open<Screen::Equipment>> = state<CombatEquipment>,
+      state<CombatEquipment> + event<Back> = state<Route<Screen::Combat>>,
+      state<CombatEquipment> + event<Reset> = state<Route<Screen::Combat>>,
+      state<CombatEquipment> + sml::on_entry<sml::_> / Enter<Screen::Equipment>{},
+      state<CombatEquipment> + sml::on_exit<sml::_> / Exit<Screen::Equipment>{},
       state<Route<Screen::Character>> + event<Open<Screen::Equipment>> = state<Route<Screen::Equipment>>,
       state<Route<Screen::Character>> + event<Open<Screen::Skills>> = state<Route<Screen::Skills>>,
       state<Route<Screen::Village>> + event<Open<Screen::Dialogue>> = state<Route<Screen::Dialogue>>,

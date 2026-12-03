@@ -45,16 +45,22 @@ class BattlefieldScene {
   std::vector<FloatingNumber> floating_numbers_;
   struct FloatingLabel { Point position; Color color; std::string text; };
   std::vector<FloatingLabel> level_labels_;
+  struct ActorAnchor { entt::entity entity; Point position; bool hostile; };
+  std::vector<ActorAnchor> actor_anchors_;
+  struct HitRegion { entt::entity entity; Rect bounds; float depth; bool hostile; };
+  std::vector<HitRegion> hit_regions_;
   std::optional<BattlefieldRoster> roster_;
   std::optional<std::size_t> gallery_index_;
+  bool portrait_mode_{};
   float gallery_radius_{1.0F}, gallery_center_y_{}, gallery_angle_{};
   Point battlefield_low_{-7,0,-7}, battlefield_high_{7,4,7};
   static constexpr auto color_format = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM;
   static constexpr auto depth_format = SDL_GPU_TEXTUREFORMAT_D16_UNORM;
-  std::vector<Vertex> geometry(const BattlefieldRoster& roster,std::optional<std::size_t> gallery_index,float angle) {
+  std::vector<Vertex> geometry(const BattlefieldRoster& roster,std::optional<std::size_t> gallery_index,float angle,bool portrait) {
     std::array<std::vector<Vertex>,material_count> groups;
     floating_numbers_.clear();
     level_labels_.clear();
+    actor_anchors_.clear();
     const auto triangle = [&](Point a,Point b,Point c,Point tint,Material material,
                               std::array<float,2> uv_a,std::array<float,2> uv_b,std::array<float,2> uv_c) {
       const Point ab{b[0]-a[0],b[1]-a[1],b[2]-a[2]}, ac{c[0]-a[0],c[1]-a[1],c[2]-a[2]};
@@ -133,6 +139,7 @@ class BattlefieldScene {
     const auto found=std::find_if(battlefield_content::arenas.begin(),battlefield_content::arenas.end(),
       [&](const auto& candidate) { return candidate.id==roster.arena_id; });
     const auto& arena=found==battlefield_content::arenas.end() ? battlefield_content::arenas.front() : *found;
+    if (!portrait) {
     const auto id=arena.id;
     Point horizon{0.48F,0.64F,0.57F}, zenith{0.16F,0.32F,0.48F}, distant{0.22F,0.36F,0.27F};
     Point soil{0.40F,0.52F,0.28F};
@@ -261,10 +268,12 @@ class BattlefieldScene {
       battlefield_low_[axis]-=lower_margin[axis];
       battlefield_high_[axis]+=upper_margin[axis];
     }
+    }
     const auto place=[&](const auto& side,bool hostile) {
       std::size_t slot=0;
       const auto& formation=hostile ? arena.enemies : arena.heroes;
-      for(const auto& anchor:formation) {
+      for(const auto& position:formation) {
+        const Point anchor = portrait ? Point{} : position;
         if(slot>=side.size()) break;
         const auto member=side[slot++];
         if(member.entity==entt::null) continue;
@@ -283,6 +292,10 @@ class BattlefieldScene {
         }
         const auto& pose=member.pose;
         if(!member.alive && pose.collapse>=1.0F) continue;
+        if (!portrait)
+          actor_anchors_.push_back({member.entity,
+              {anchor[0], anchor[1] + pose.lift, anchor[2] + pose.forward * (hostile ? -1.0F : 1.0F)},
+              hostile});
         const auto appearance=member.appearance;
         const auto& visual=member.visual;
         const float phase=angle*2.1F+static_cast<float>(slot)*2.39996F+(hostile ? 1.17F : 0.0F);
@@ -410,7 +423,7 @@ class BattlefieldScene {
             if(part.id.find("leg_")!=std::string_view::npos || part.id.find("paw_")!=std::string_view::npos)
               part.at[2]+=0.035F*std::sin(phase*3+part.at[0]*4+part.at[2]*5);
           }
-          const float facing=hostile ? -1.0F : 1.0F;
+          const float facing=hostile && !portrait ? -1.0F : 1.0F;
           part.at[0]=anchor[0]+part.at[0]*facing;
           part.at[1]+=anchor[1];
           part.at[2]=anchor[2]+part.at[2]*facing;
@@ -573,7 +586,7 @@ class BattlefieldScene {
       batches_[i]={static_cast<Uint32>(result.size()),static_cast<Uint32>(groups[i].size())};
       result.insert(result.end(),groups[i].begin(),groups[i].end());
     }
-    if(gallery_index && !result.empty()) {
+    if((gallery_index || portrait) && !result.empty()) {
       float low=result.front().y, high=low, radius=0;
       for(const auto& v:result) {
         low=std::min(low,v.y); high=std::max(high,v.y);
@@ -643,8 +656,8 @@ class BattlefieldScene {
     if (!sampler_) return fail("Material sampler");
     return true;
   }
-  bool upload_geometry(const BattlefieldRoster& roster,std::optional<std::size_t> gallery_index,float angle) {
-    const auto mesh=geometry(roster,gallery_index,angle);
+  bool upload_geometry(const BattlefieldRoster& roster,std::optional<std::size_t> gallery_index,float angle,bool portrait) {
+    const auto mesh=geometry(roster,gallery_index,angle,portrait);
     const auto bytes=static_cast<Uint32>(mesh.size()*sizeof(Vertex));
     if(bytes==0) return fail("Empty battlefield geometry");
     if(bytes>vertex_capacity_ || !vertices_ || !vertex_upload_) {
@@ -699,17 +712,33 @@ public:
     if (sampler_) SDL_ReleaseGPUSampler(device_,sampler_);
     for(auto* material:materials_) if (material) SDL_ReleaseGPUTexture(device_,material);
   }
+  std::optional<std::pair<entt::entity, bool>> combatant_at(float x, float y) const {
+    const HitRegion* closest = nullptr;
+    for (const auto& region : hit_regions_)
+      if (region.bounds.contains(x, y) && (!closest || region.depth < closest->depth))
+        closest = &region;
+    return closest ? std::optional{std::pair{closest->entity, closest->hostile}} : std::nullopt;
+  }
+  bool draw_portrait(SDL_Renderer* renderer, Rect bounds, const BattlefieldOccupant& actor,
+                     bool hostile) {
+    BattlefieldRoster roster;
+    (hostile ? roster.enemies : roster.heroes).front() = actor;
+    return draw(renderer, bounds, roster, std::nullopt, 3.14159265F, true);
+  }
   bool draw(SDL_Renderer* renderer,Rect bounds,const BattlefieldRoster& roster,
-            std::optional<std::size_t> gallery_index=std::nullopt,float angle=0) {
+            std::optional<std::size_t> gallery_index=std::nullopt,float angle=0,bool portrait=false) {
+    hit_regions_.clear();
     if (!error_.empty()) return false;
     if (!device_ && !initialize(renderer)) return false;
     if (bounds.w<1 || bounds.h<1) return false;
-    if(!gallery_index) angle=static_cast<float>(roster.beat%7200ULL)/static_cast<float>(seerin::BEATS_PER_SEC);
-    if (!roster_ || *roster_!=roster || gallery_index_!=gallery_index || (!gallery_index && angle!=gallery_angle_)) {
-      if (!upload_geometry(roster,gallery_index,angle)) return false;
+    if(!gallery_index && !portrait) angle=static_cast<float>(roster.beat%7200ULL)/static_cast<float>(seerin::BEATS_PER_SEC);
+    if (!roster_ || *roster_!=roster || gallery_index_!=gallery_index ||
+        portrait_mode_ != portrait || (!gallery_index && angle!=gallery_angle_)) {
+      if (!upload_geometry(roster,gallery_index,angle,portrait)) return false;
       roster_=roster;
       gallery_index_=gallery_index;
       gallery_angle_=angle;
+      portrait_mode_=portrait;
     }
     float sx=1,sy=1;
     SDL_GetRenderScale(renderer,&sx,&sy);
@@ -730,8 +759,18 @@ public:
     dt.load_op=SDL_GPU_LOADOP_CLEAR; dt.store_op=SDL_GPU_STOREOP_DONT_CARE;
     dt.stencil_load_op=SDL_GPU_LOADOP_DONT_CARE; dt.stencil_store_op=SDL_GPU_STOREOP_DONT_CARE;
     const float aspect=static_cast<float>(w)/static_cast<float>(h);
-    const auto camera=gallery_index ? BattlefieldCamera::gallery(aspect,angle,gallery_radius_,gallery_center_y_)
+    const auto camera=(gallery_index || portrait) ? BattlefieldCamera::gallery(aspect,angle,gallery_radius_,gallery_center_y_)
       : BattlefieldCamera::battlefield(aspect,battlefield_low_,battlefield_high_);
+    for (const auto& actor : actor_anchors_) {
+      const auto& p = actor.position;
+      const auto low = camera.project({p[0] - 0.7F, p[1], p[2]});
+      const auto high = camera.project({p[0] + 0.7F, p[1] + 2.3F, p[2]});
+      const float x = bounds.x + (1 + low[0]) * bounds.w / 2;
+      const float y = bounds.y + (1 - high[1]) * bounds.h / 2;
+      hit_regions_.push_back({actor.entity, {x, y, (high[0] - low[0]) * bounds.w / 2,
+                                            (high[1] - low[1]) * bounds.h / 2},
+                              low[2], actor.hostile});
+    }
     SDL_PushGPUVertexUniformData(commands,0,camera.rows.data(),sizeof(camera.rows));
     auto* pass=SDL_BeginGPURenderPass(commands,&ct,1,&dt);
     SDL_BindGPUGraphicsPipeline(pass,pipeline_);
@@ -746,7 +785,7 @@ public:
     if (!SDL_SubmitGPUCommandBuffer(commands)) return fail("Frame submit");
     const SDL_FRect dest{bounds.x,bounds.y,bounds.w,bounds.h};
     if(!SDL_RenderTexture(renderer,image_,nullptr,&dest)) return fail("Composite");
-    if(!gallery_index) {
+    if(!gallery_index && !portrait) {
       float y=bounds.y+8.0F;
       for(auto it=roster.loot.rbegin();it!=roster.loot.rend();++it) {
         using T=fl::loot::Tier;

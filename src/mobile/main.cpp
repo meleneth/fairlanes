@@ -1,6 +1,7 @@
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
 
+#include <algorithm>
 #include <chrono>
 #include <cstdint>
 #include <exception>
@@ -8,6 +9,7 @@
 #include <memory>
 #include <string>
 #include <utility>
+#include <vector>
 
 #include "fl/context.hpp"
 #include "platform.hpp"
@@ -21,6 +23,7 @@
 #include "pagination.hpp"
 #include "character_management.hpp"
 #include "combat_view.hpp"
+#include "combat_inspection.hpp"
 #include "character_view.hpp"
 #include "equipment_view.hpp"
 #include "tower_view.hpp"
@@ -52,6 +55,7 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe,
   std::size_t selected = 0;
   Navigation navigation;
   BattlefieldScene battlefield;
+  CombatInspection inspection;
   BestiaryView bestiary;
   bool chaos_game=false;
   std::size_t journey_selected=0;
@@ -104,6 +108,7 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe,
     bind_party();
     outcomes.bind_story(active->story_outcomes, story, navigation);
     log.cancel(); log.live();
+    inspection.clear();
     character.inspected=entt::null;
     character.clear_lists(); story.clear_lists();
     previous=Clock::now();
@@ -113,26 +118,59 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe,
   };
   BackBus back_events;
   const BackIntents back{back_events};
-  BackWiring back_wiring{back_events, navigation, log};
-  auto resume_journey = back_events.subscribe<BackAtRoot>(
-      [&start_journey](const auto&) { start_journey(); });
+  struct Gestures {
+    LogManagement& log;
+    CombatInspection& inspection;
+    bool active() const { return log.active() || inspection.active(); }
+    void cancel() { log.cancel(); inspection.cancel(); }
+  } gestures{log, inspection};
+  BackWiring back_wiring{back_events, navigation, gestures};
+  auto resume_journey = back_events.subscribe<BackAtRoot>([&](const auto&) {
+    if (!inspection.dismiss()) start_journey();
+  });
   auto screen_changed = navigation.observe([&](const ScreenChanged& change) {
     active_game().events.publish(fl::events::SimulationViewPaused{
         change.current == Screen::Bestiary});
-    log.cancel();
+    gestures.cancel();
     if (change.current == Screen::Combat) {
-      character.inspected = entt::null;
+      character.inspected = inspection.player() ? inspection.entity() : entt::null;
       log.live();
     }
     character.clear_lists();
     story.clear_lists();
     layout_dirty = true;
   });
+  const auto inspect = [&](entt::entity entity, bool player) {
+    inspection.select(entity, player);
+    character.inspected = player ? entity : entt::null;
+    character.feedback.clear();
+  };
   struct Activated { Action action; std::size_t first; };
   seerin::VariantBus<std::variant<Activated>> actions;
   auto character_input = actions.subscribe<Activated>([&](const Activated& input) {
     character.handle(input.action, active_account(), selected,
                      active->party_events(selected).intents, navigation, input.first);
+  });
+  auto inspection_input = actions.subscribe<Activated>([&](const Activated& input) {
+    const auto account = active_account();
+    const auto& parties = account.account_data().parties();
+    if (navigation.current() != Screen::Combat || selected >= parties.size()) return;
+    const auto& party = parties[selected];
+    switch (input.action.kind) {
+    case ActionKind::InspectCharacter:
+      if (input.action.party < party.members().size())
+        inspect(party.members()[input.action.party].member_id(), true);
+      break;
+    case ActionKind::InspectEnemy:
+      if (party.has_encounter()) {
+        const auto enemies = hostile_combatants(account.reg(), party.encounter_data());
+        if (input.action.party < enemies.size()) inspect(enemies[input.action.party], false);
+      }
+      break;
+    case ActionKind::InspectScrollUp: inspection.scroll(-1); break;
+    case ActionKind::InspectScrollDown: inspection.scroll(1); break;
+    default: break;
+    }
   });
   auto tower_input = actions.subscribe<Activated>([&](const Activated& input) {
     if (!chaos_game)
@@ -166,6 +204,8 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe,
     switch (input.action.kind) {
     case ActionKind::SelectParty:
       selected = input.action.party;
+      inspection.clear();
+      character.inspected = entt::null;
       bind_party();
       break;
     case ActionKind::PreviousPage: active_pagination().previous(); break;
@@ -184,6 +224,11 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe,
       return;
     }
     if (navigation.current() == Screen::Combat) {
+      if (inspection.visible() && combat_layout.log.contains(x, y)) {
+        if (const auto action = inspection.hit(combat_layout.log, x, y))
+          actions.emit(Activated{*action, 0});
+        return;
+      }
       if (zoo_button(combat_layout.title).contains(x,y)) {
         navigation.open<Screen::Bestiary>(); return;
       }
@@ -196,7 +241,19 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe,
     auto& game=active_game();
     const auto account=active_account();
     const auto& parties = account.account_data().parties();
-    const auto members = selected < parties.size() ? parties[selected].members().size() : 0;
+    const auto* party = selected < parties.size() ? &parties[selected] : nullptr;
+    const auto members = party ? party->members().size() : 0;
+    const auto enemies = party && party->has_encounter()
+        ? hostile_combatants(account.reg(), party->encounter_data()) : std::vector<entt::entity>{};
+    if (party && navigation.current() == Screen::Combat && combat_layout.battlefield.contains(x, y)) {
+      if (const auto hit = battlefield.combatant_at(x, y)) {
+        const auto [entity, hostile] = *hit;
+        const bool present = hostile ? std::ranges::find(enemies, entity) != enemies.end()
+                                     : party->members().contains(entity);
+        if (present) inspect(entity, !hostile);
+      }
+      return;
+    }
     auto* pagination = &character.item_pages;
     std::size_t count = character.displayed_items.size();
     std::size_t size = inventory_page_size;
@@ -210,7 +267,7 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe,
     pagination->refresh(count, size);
     const auto first = pagination->first();
     const auto action = navigation.current() == Screen::Combat ?
-        combat_hit(combat_layout, x, y, parties.size(), members) :
+        combat_hit(combat_layout, x, y, parties.size(), members, enemies.size()) :
         management_screen(navigation.current()) ? management_hit(management_layout, navigation.current(), x, y,
                  pagination->visible(), pagination->has_previous(), pagination->has_next()) :
         navigation.current() == Screen::Settings ? settings_hit(settings_layout, x, y) :
@@ -219,6 +276,20 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe,
                  pagination->visible(), pagination->has_previous(), pagination->has_next()) :
         log.hit(x, y);
     if (action) actions.emit(Activated{*action, first});
+  };
+  const auto pointer_down = [&](PointerId id, float x, float y) {
+    if (navigation.current() == Screen::Combat &&
+        inspection.begin(combat_layout.log, id, x, y, SDL_GetTicks())) return;
+    if (!log.begin(navigation.current(), id, x, y)) activate(x, y);
+  };
+  const auto pointer_move = [&](PointerId id, float dy) {
+    inspection.move(id, dy);
+    log.move(active_account(), selected, navigation.current(), id, dy);
+  };
+  const auto pointer_up = [&](PointerId id, float x, float y) {
+    log.end(id);
+    if (const auto action = inspection.end(combat_layout.log, id, x, y, SDL_GetTicks()))
+      actions.emit(Activated{*action, 0});
   };
   while (running) {
     bool canvas_ready = configure();
@@ -233,50 +304,64 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe,
       case SDL_EVENT_WINDOW_RESIZED:
       case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
       case SDL_EVENT_WINDOW_SAFE_AREA_CHANGED:
-        log.cancel(); canvas_ready = configure(); break;
-      case SDL_EVENT_WILL_ENTER_BACKGROUND: log.cancel(); paused = true;
+        gestures.cancel(); canvas_ready = configure(); break;
+      case SDL_EVENT_WILL_ENTER_BACKGROUND: gestures.cancel(); paused = true;
         active_game().events.publish(fl::events::SimulationSuspended{}); break;
       case SDL_EVENT_DID_ENTER_FOREGROUND: paused = false; previous = Clock::now();
         active_game().events.publish(fl::events::SimulationResumed{}); break;
       case SDL_EVENT_MOUSE_BUTTON_DOWN:
         if (canvas_ready && !paused && event.button.button == SDL_BUTTON_LEFT &&
-            event.button.which != SDL_TOUCH_MOUSEID && !log.active() &&
+            event.button.which != SDL_TOUCH_MOUSEID && !gestures.active() &&
             SDL_ConvertEventToRenderCoordinates(renderer, &event)) {
-          if (!log.begin(navigation.current(), mouse_pointer(event.button.which), event.button.x, event.button.y))
-            activate(event.button.x, event.button.y);
+          pointer_down(mouse_pointer(event.button.which), event.button.x, event.button.y);
         }
         break;
       case SDL_EVENT_MOUSE_MOTION:
         if (canvas_ready && !paused && event.motion.which != SDL_TOUCH_MOUSEID &&
-            log.active() && SDL_ConvertEventToRenderCoordinates(renderer, &event))
-          log.move(active_account(), selected, navigation.current(), mouse_pointer(event.motion.which), event.motion.yrel);
+            gestures.active() && SDL_ConvertEventToRenderCoordinates(renderer, &event))
+          pointer_move(mouse_pointer(event.motion.which), event.motion.yrel);
         break;
       case SDL_EVENT_MOUSE_BUTTON_UP:
-        if (event.button.button == SDL_BUTTON_LEFT && event.button.which != SDL_TOUCH_MOUSEID)
-          log.end(mouse_pointer(event.button.which));
+        if (event.button.button == SDL_BUTTON_LEFT && event.button.which != SDL_TOUCH_MOUSEID) {
+          const auto id = mouse_pointer(event.button.which);
+          if (SDL_ConvertEventToRenderCoordinates(renderer, &event))
+            pointer_up(id, event.button.x, event.button.y);
+          else { log.end(id); inspection.cancel(id); }
+        }
         break;
       case SDL_EVENT_FINGER_DOWN:
         if (canvas_ready && !paused && event.tfinger.touchID != SDL_MOUSE_TOUCHID &&
-            !log.active() && SDL_ConvertEventToRenderCoordinates(renderer, &event)) {
-          if (!log.begin(navigation.current(), touch_pointer(event.tfinger), event.tfinger.x, event.tfinger.y))
-            activate(event.tfinger.x, event.tfinger.y);
+            !gestures.active() && SDL_ConvertEventToRenderCoordinates(renderer, &event)) {
+          pointer_down(touch_pointer(event.tfinger), event.tfinger.x, event.tfinger.y);
         }
         break;
       case SDL_EVENT_FINGER_MOTION:
-        if (canvas_ready && !paused && log.active() && event.tfinger.touchID != SDL_MOUSE_TOUCHID &&
+        if (canvas_ready && !paused && gestures.active() && event.tfinger.touchID != SDL_MOUSE_TOUCHID &&
             SDL_ConvertEventToRenderCoordinates(renderer, &event))
-          log.move(active_account(), selected, navigation.current(), touch_pointer(event.tfinger), event.tfinger.dy);
+          pointer_move(touch_pointer(event.tfinger), event.tfinger.dy);
         break;
       case SDL_EVENT_FINGER_UP:
-        if (event.tfinger.touchID != SDL_MOUSE_TOUCHID) log.end(touch_pointer(event.tfinger));
+        if (event.tfinger.touchID != SDL_MOUSE_TOUCHID) {
+          const auto id = touch_pointer(event.tfinger);
+          if (SDL_ConvertEventToRenderCoordinates(renderer, &event))
+            pointer_up(id, event.tfinger.x, event.tfinger.y);
+          else { log.end(id); inspection.cancel(id); }
+        }
         break;
       case SDL_EVENT_FINGER_CANCELED:
-        if (event.tfinger.touchID != SDL_MOUSE_TOUCHID) log.end(touch_pointer(event.tfinger));
+        if (event.tfinger.touchID != SDL_MOUSE_TOUCHID) {
+          const auto id = touch_pointer(event.tfinger);
+          log.end(id);
+          inspection.cancel(id);
+        }
         break;
-      case SDL_EVENT_WINDOW_FOCUS_LOST: log.cancel(); break;
+      case SDL_EVENT_WINDOW_FOCUS_LOST: gestures.cancel(); break;
       case SDL_EVENT_MOUSE_WHEEL:
-        if (!paused)
-          log.scroll(active_account(), selected, navigation.current(), static_cast<int>(event.wheel.y * 3.0F));
+        if (!paused) {
+          const int rows = static_cast<int>(event.wheel.y * 3.0F);
+          if (navigation.current() == Screen::Combat && inspection.visible()) inspection.scroll(-rows);
+          else log.scroll(active_account(), selected, navigation.current(), rows);
+        }
         break;
       default: break;
       }
@@ -293,6 +378,13 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe,
       game.events.publish(fl::events::RenderPreparationRequested{});
       if (canvas_ready) {
         const auto& parties = account.account_data().parties();
+        if (inspection.visible()) {
+          const auto entity = inspection.entity();
+          const auto* party = selected < parties.size() ? &parties[selected] : nullptr;
+          const bool enrolled = party && (inspection.player() ? party->members().contains(entity)
+              : party->has_encounter() && party->encounter_data().is_bad_guy(entity));
+          if (!enrolled || !account.reg().valid(entity)) inspection.clear();
+        }
         if ((navigation.current() == Screen::Character || navigation.current() == Screen::Equipment || navigation.current() == Screen::Skills) &&
             (selected >= parties.size() || !account.reg().valid(character.inspected) ||
              !parties[selected].members().contains(character.inspected))) {
@@ -322,7 +414,7 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe,
         else
           draw_combat(renderer, account, selected, game.clock.elapsed_beats(),
                       game.autoplay(),
-                      game.clock.beat_rate_multiplier(), combat_layout);
+                      game.clock.beat_rate_multiplier(), combat_layout, !inspection.visible());
         if (navigation.current() == Screen::Combat && chaos_game) {
           button(renderer,combat_layout.village,"Start",true);
           button(renderer,combat_layout.towers,"Towers",false,false);
@@ -333,6 +425,8 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe,
           const auto region = combat_layout.battlefield;
           if (!battlefield.draw(renderer, region, battlefield_roster(account, selected)) && !battlefield.error().empty())
             label(renderer, region.x + 4, region.y + 4, "3D unavailable");
+          if (inspection.visible())
+            inspection.draw(renderer, combat_layout.log, account, character.feedback);
         }
         viewport_debug.draw(renderer, navigation.current(), logical_canvas, settings_layout);
         SDL_RenderPresent(renderer);

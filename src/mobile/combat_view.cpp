@@ -41,7 +41,7 @@ void combatant(SDL_Renderer* renderer, const entt::registry& registry,
 }
 } // namespace
 void draw_combat(SDL_Renderer* renderer, const fl::context::AccountReadCtx& account,
-          std::size_t selected, std::uint64_t elapsed_beats, bool autoplay, int overdrive, const CombatComposition& c) {
+          std::size_t selected, std::uint64_t elapsed_beats, bool autoplay, int overdrive, const CombatComposition& c, bool show_log) {
   clear_background(renderer);
   label(renderer, c.title.x, c.title.y + 10, "FAIRLANES");
   draw_settings_gear(renderer, c.settings);
@@ -71,7 +71,7 @@ void draw_combat(SDL_Renderer* renderer, const fl::context::AccountReadCtx& acco
       combatant(renderer, account.reg(), entity, c.enemies[index++], true);
     }
   }
-  draw_log_panel(renderer, c.log, party.log());
+  if (show_log) draw_log_panel(renderer, c.log, party.log());
   draw_autoplay(renderer, c.autoplay, autoplay);
   label(renderer, c.footer.x, c.footer.y,
         "World beat: " + std::to_string(elapsed_beats) + " / " + std::to_string(overdrive) + "x");

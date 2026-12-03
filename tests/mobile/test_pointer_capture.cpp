@@ -40,3 +40,19 @@ TEST_CASE("Row drag preserves fractional movement and cancels cleanly") {
   drag.end(a);
   CHECK_FALSE(drag.active());
 }
+
+TEST_CASE("Equipment press duration belongs to the captured pointer", "[mobile][input]") {
+  using namespace fl::mobile;
+  const PointerId held{PointerDevice::Touch, 1, 2};
+  const PointerId other{PointerDevice::Touch, 1, 3};
+  TimedPress press;
+  REQUIRE(press.begin(held, 1000));
+  CHECK_FALSE(press.release(other, 1600));
+  CHECK(press.active());
+  CHECK(press.release(held, 1499) == PressLength::Short);
+  REQUIRE(press.begin(held, 2000));
+  CHECK(press.release(held, 2500) == PressLength::Long);
+  REQUIRE(press.begin(held, 3000));
+  press.cancel();
+  CHECK_FALSE(press.release(held, 3800));
+}

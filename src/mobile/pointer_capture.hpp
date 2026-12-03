@@ -28,6 +28,28 @@ public:
 private:
   std::optional<PointerId> owner_;
 };
+enum class PressLength { Short, Long };
+
+class TimedPress {
+public:
+  bool begin(PointerId id, std::uint64_t timestamp) {
+    if (!capture_.begin(id)) return false;
+    start_ = timestamp;
+    return true;
+  }
+  [[nodiscard]] bool active() const { return capture_.active(); }
+  std::optional<PressLength> release(PointerId id, std::uint64_t timestamp) {
+    if (!capture_.release(id)) return std::nullopt;
+    return timestamp - start_ >= 500 ? PressLength::Long : PressLength::Short;
+  }
+  void cancel() { capture_.cancel(); }
+  void cancel(PointerId id) { capture_.release(id); }
+
+private:
+  PointerCapture capture_;
+  std::uint64_t start_{};
+};
+
 class RowDrag {
 public:
   explicit RowDrag(float row_height) : row_height_{row_height > 0 ? row_height : 1} {}

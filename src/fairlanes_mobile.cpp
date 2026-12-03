@@ -26,7 +26,7 @@ int fairlanes_mobile_entry() {
   };
   auto enter = bus.subscribe<ChaosRequested>([&](const auto&) {
     if (chaos) return;
-    chaos = std::make_unique<fl::GrandCentral>(1, 5, 5, false, false, 0xFA17ULL, false, false);
+    chaos = std::make_unique<fl::GrandCentral>(1, 5, 5, true, false, 0xFA17ULL, false, false);
     chaos->innervate_event_system(false);
     bus.emit(SessionSelectionEvent{SessionChanged{context_for(*chaos), true}});
   });

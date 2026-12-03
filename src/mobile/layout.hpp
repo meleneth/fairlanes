@@ -26,7 +26,7 @@ struct Rect {
 struct Point { float x, y; };
 
 enum class Screen { Combat, Character, Equipment, Settings, Towers, Log, Skills, Village, Dialogue, Recruitment, Objectives, Bestiary, ChaosAttract };
-enum class ActionKind { SelectParty, ToggleAutoplay, InspectCharacter, Back, SelectSlot, EquipItem, PreviousPage, NextPage, OpenSettings, UpdateApk, SetOverdrive, OpenTowers, ChooseTower, FloorMinus, FloorPlus, FloorFirst, FloorLatest, ConfirmTower, OpenLog, LogOlder, LogNewer, LogLive, OpenSkills, ChooseSkill, EquipSkill, UnequipSkill, OpenVillage, OpenPub, BuyGear, OpenVolunteer, OpenRecruitment, OpenObjectives, StoryChoice, ClaimRecruit, SetAffinity };
+enum class ActionKind { SelectParty, ToggleAutoplay, InspectCharacter, InspectEnemy, InspectDetails, InspectEquipment, InspectScrollUp, InspectScrollDown, Back, SelectSlot, EquipItem, PreviousPage, NextPage, OpenSettings, UpdateApk, SetOverdrive, OpenTowers, ChooseTower, FloorMinus, FloorPlus, FloorFirst, FloorLatest, ConfirmTower, OpenLog, LogOlder, LogNewer, LogLive, OpenSkills, ChooseSkill, EquipSkill, UnequipSkill, OpenVillage, OpenPub, BuyGear, OpenVolunteer, OpenRecruitment, OpenObjectives, StoryChoice, ClaimRecruit, SetAffinity };
 
 struct Action { ActionKind kind; std::size_t party{}; };
 

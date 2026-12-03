@@ -35,7 +35,7 @@ struct CombatComposition {
   return out;
 }
 [[nodiscard]] constexpr std::optional<Action> combat_hit(const CombatComposition& c,float x,float y,
-    std::size_t parties,std::size_t members) noexcept {
+    std::size_t parties,std::size_t members,std::size_t enemies = 0) noexcept {
   if(c.settings.contains(x,y)) return Action{ActionKind::OpenSettings};
   for(std::size_t i=0;i<party_slots&&i<parties;++i)
     if(c.tabs[i].contains(x,y)) return Action{ActionKind::SelectParty,i};
@@ -46,6 +46,8 @@ struct CombatComposition {
   if(c.autoplay.contains(x,y)) return Action{ActionKind::ToggleAutoplay};
   for(std::size_t i=0;i<member_slots&&i<members;++i)
     if(c.heroes[i].contains(x,y)) return Action{ActionKind::InspectCharacter,i};
+  for (std::size_t i = 0; i < c.enemies.size() && i < enemies; ++i)
+    if (c.enemies[i].contains(x, y)) return Action{ActionKind::InspectEnemy, i};
   return std::nullopt;
 }
 // Uniform scale: at least 360x640 in portrait; at least 720x540 in landscape.

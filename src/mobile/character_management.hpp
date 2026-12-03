@@ -84,13 +84,14 @@ public:
         intents.publish(fl::events::CombatAffinityRequested{inspected, choices[action.party]});
       return true;
     }
-    case ActionKind::InspectCharacter:
+    case ActionKind::InspectDetails:
       feedback.clear();
-      inspected = parties[selected].members()[action.party].member_id();
       navigation.open<Screen::Character>();
       return true;
     case ActionKind::SelectSlot:
-      slot = fl::loot::kEquipmentSlots[action.party];
+    case ActionKind::InspectEquipment:
+      slot = action.kind == ActionKind::InspectEquipment ? fl::loot::EquipmentSlot::chest
+                                                         : fl::loot::kEquipmentSlots[action.party];
       item_pages.reset();
       feedback.clear();
       displayed_items.clear();
