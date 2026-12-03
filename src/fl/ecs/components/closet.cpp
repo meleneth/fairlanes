@@ -37,6 +37,16 @@ Closet::Closet()
       knife(entt::null), skill_slots{fl::skills::SkillKey{fl::skills::SkillId::Observe},
                                      std::nullopt, std::nullopt, std::nullopt, std::nullopt} {}
 
+void Closet::remember_armor(fl::loot::ArmorKind kind, fl::loot::EquipmentSlot slot,
+                            entt::entity item) {
+  armor_sets_.at(static_cast<std::size_t>(kind)).at(static_cast<std::size_t>(slot)) = item;
+}
+
+std::optional<entt::entity> Closet::remembered_armor(fl::loot::ArmorKind kind,
+                                                     fl::loot::EquipmentSlot slot) const {
+  return armor_sets_.at(static_cast<std::size_t>(kind)).at(static_cast<std::size_t>(slot));
+}
+
 bool Closet::empty() const {
   return chest == entt::null && helm == entt::null && pants == entt::null && belt == entt::null &&
          boots == entt::null && gloves == entt::null && sleeves == entt::null &&

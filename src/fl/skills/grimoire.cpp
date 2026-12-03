@@ -18,6 +18,10 @@ bool Grimoire::learn(SkillKey skill) {
   return true;
 }
 
+void Grimoire::witness(SkillKey skill) {
+  if (std::ranges::find(witnessed_, skill) == witnessed_.end()) witnessed_.push_back(skill);
+}
+
 bool Grimoire::previously_learned(SkillKey skill) const noexcept {
   return std::find(learned_history_.begin(), learned_history_.end(), skill) !=
          learned_history_.end();

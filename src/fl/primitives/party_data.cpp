@@ -20,6 +20,7 @@
 #include "fl/ecs/systems/loot_drop.hpp"
 #include "fl/ecs/systems/manual_equipment.hpp"
 #include "fl/ecs/systems/change_combat_affinity.hpp"
+#include "fl/ecs/systems/party_gearing.hpp"
 #include "fl/events/party_bus.hpp"
 #include "fl/fsm/party_loop_machine.hpp"
 #include "fl/generated/floor_content.hpp"
@@ -85,6 +86,7 @@ PartyData::PartyData(entt::entity party_id, fl::context::AccountCtx& account_ctx
         }
         party_bus_.emit(fl::events::PartyEvent{fl::events::SkillEquipResolved{request.member, accepted}});
       }};
+  affinity_gearing_sub_ = fl::ecs::systems::PartyGearing::bind_affinity_listener(party_ctx_);
   affinity_sub_ = fl::events::ScopedPartyListener{
       party_bus_, std::in_place_type<fl::events::CombatAffinityRequested>,
       [this](const fl::events::CombatAffinityRequested& request) {

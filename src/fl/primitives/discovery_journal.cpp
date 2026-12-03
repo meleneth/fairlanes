@@ -11,15 +11,16 @@ void DiscoveryJournal::encounter(fl::monster::MonsterKind kind) {
   monsters_.try_emplace(kind);
 }
 
-void DiscoveryJournal::witness(fl::skills::SkillId skill,
+void DiscoveryJournal::witness(fl::skills::SkillKey skill,
                                std::optional<fl::monster::MonsterKind> monster) {
-  skills_.insert(skill);
-  if (monster) {
-    const auto declared = fl::monster::generated_content::known_skills(*monster);
-    if (std::ranges::find(declared, skill) != declared.end()) {
-      monsters_[*monster].insert(skill);
-    }
-  }
+  skills_.insert(skill.base);
+  if (monster) monsters_[*monster].witness(skill);
+}
+
+const fl::skills::Grimoire* DiscoveryJournal::monster_grimoire(
+    fl::monster::MonsterKind kind) const noexcept {
+  const auto found = monsters_.find(kind);
+  return found == monsters_.end() ? nullptr : &found->second;
 }
 
 bool DiscoveryJournal::knows(fl::skills::SkillId skill) const {
@@ -34,7 +35,9 @@ DiscoveryJournal::skill_slots(fl::monster::MonsterKind kind) const {
     return slots;
   }
   for (auto skill : fl::monster::generated_content::known_skills(kind)) {
-    slots.push_back(found->second.contains(skill) ? std::optional{skill} : std::nullopt);
+    const auto witnessed = found->second.witnessed_skills();
+    const bool seen = std::ranges::any_of(witnessed, [skill](auto key) { return key.base == skill; });
+    slots.push_back(seen ? std::optional{skill} : std::nullopt);
   }
   return slots;
 }
@@ -47,7 +50,7 @@ void DiscoveryJournalListener::bind(fl::events::PartyBus& bus) {
       bus, std::in_place_type<fl::events::SkillWitnessed>,
       [this](const fl::events::SkillWitnessed& event) {
         const auto* identity = reg_.try_get<fl::ecs::components::MonsterIdentity>(event.user);
-        journal_.witness(event.skill.base, identity ? std::optional{identity->kind} : std::nullopt);
+        journal_.witness(event.skill, identity ? std::optional{identity->kind} : std::nullopt);
       });
 }
 

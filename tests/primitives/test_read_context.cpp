@@ -52,6 +52,7 @@ static_assert(!std::copy_constructible<seerin::TimedScheduler<seerin::AtbOutEven
 static_assert(std::same_as<decltype(SessionContext::story), const ObjectiveSystem*>);
 static_assert(CanPublish<PartyIntents, EquipmentEquipRequested>);
 static_assert(!CanPublish<PartyIntents, EquipmentEquipResolved> && !CanPublish<PartyIntents, PartyEvent>);
+static_assert(!CanPublish<PartyIntents, CombatAffinityChanged>);
 static_assert(CanPublish<StoryIntents, DialogueChoiceRequested>);
 static_assert(!CanPublish<StoryIntents, StoryFact> && !CanPublish<StoryIntents, DialogueResolved>);
 static_assert(!CanPublish<SessionSelectionIntents, SessionChanged> && !HasWorld<PartyIntents>);

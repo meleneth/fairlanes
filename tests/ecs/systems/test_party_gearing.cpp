@@ -273,4 +273,10 @@ TEST_CASE("Town affinity changes replace compatible armor without losing ownersh
   REQUIRE(member.closet().chest == leather);
   REQUIRE(inventory_count(party, heirloom) == 1);
   REQUIRE(inventory_count(party, locked_plate) == 1);
+
+  party.party_bus().emit(fl::events::CombatAffinityRequested{
+      hero, fl::primitives::CombatAffinity::Cloth});
+  REQUIRE(member.closet().chest == heirloom);
+  CHECK(inventory_count(party, heirloom) == 0);
+  CHECK(inventory_count(party, leather) == 1);
 }

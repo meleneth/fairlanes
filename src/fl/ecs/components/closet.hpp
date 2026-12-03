@@ -7,6 +7,7 @@
 #include <entt/entity/entity.hpp>
 
 #include "fl/loot/equipment_slot.hpp"
+#include "fl/loot/armor_kind.hpp"
 #include "fl/skills/skill.hpp"
 
 namespace fl::ecs::components {
@@ -55,6 +56,14 @@ struct Closet {
   [[nodiscard]] entt::entity& equipped_item(fl::loot::EquipmentSlot slot);
 
   bool empty() const;
+
+  void remember_armor(fl::loot::ArmorKind kind, fl::loot::EquipmentSlot slot, entt::entity item);
+  [[nodiscard]] std::optional<entt::entity> remembered_armor(
+      fl::loot::ArmorKind kind, fl::loot::EquipmentSlot slot) const;
+
+private:
+  // Borrowed item IDs. Inventory ownership and eligibility are checked on restore.
+  std::array<std::array<std::optional<entt::entity>, 8>, 4> armor_sets_{};
 };
 
 } // namespace fl::ecs::components

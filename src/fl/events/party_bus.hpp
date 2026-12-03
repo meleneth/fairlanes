@@ -159,6 +159,9 @@ struct CombatAffinityResolved {
   entt::entity member{entt::null};
   CombatAffinityOutcome outcome{};
 };
+struct CombatAffinityChanged {
+  entt::entity member{entt::null};
+};
 struct EquipmentEquipped {
   entt::entity member{entt::null};
   fl::loot::EquipmentSlot slot{fl::loot::EquipmentSlot::chest};
@@ -205,7 +208,7 @@ using PartyEvent = std::variant<
     PartyReturnedToTown, PartySummonedToRaid, PartyRaidResolved, PartyGainedXP, PartyGainedLevel,
     PartyHealed, PartyRevitalizeRequested, LootDropRequested, PartyTick, MonsterEncountered,
     SkillWitnessed, EquipmentEquipRequested, EquipmentEquipped, EquipmentEquipResolved,
-    SkillEquipRequested, SkillEquipResolved, CombatAffinityRequested, CombatAffinityResolved, PartyActivityChanged,
+    SkillEquipRequested, SkillEquipResolved, CombatAffinityRequested, CombatAffinityResolved, CombatAffinityChanged, PartyActivityChanged,
     MaterialGathered, MaterialsConsumed, ProductCrafted, ProfessionExperienceGained,
     SkillStudyCompleted, ProductionBlocked>;
 

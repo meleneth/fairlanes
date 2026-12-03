@@ -27,6 +27,9 @@ public:
   [[nodiscard]] std::span<const SkillKey> known_skills() const noexcept {
     return known_;
   }
+  void witness(SkillKey skill);
+  [[nodiscard]] std::span<const SkillKey> witnessed_skills() const noexcept { return witnessed_; }
+
   [[nodiscard]] bool previously_learned(SkillKey skill) const noexcept;
   [[nodiscard]] bool forgotten(SkillKey skill) const noexcept {
     return previously_learned(skill) && !knows(skill);
@@ -38,6 +41,7 @@ public:
 private:
   std::vector<SkillKey> known_;
   std::vector<SkillKey> learned_history_;
+  std::vector<SkillKey> witnessed_;
 };
 
 } // namespace fl::skills

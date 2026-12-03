@@ -305,7 +305,8 @@ std::optional<std::size_t> find_best_inventory_item(entt::registry& reg,
   return best_index;
 }
 
-void equip_party(fl::context::PartyCtx& ctx, std::vector<entt::entity>& inventory) {
+void equip_party(fl::context::PartyCtx& ctx, std::vector<entt::entity>& inventory,
+                 entt::entity switched_member) {
   auto& reg = ctx.reg();
 
   for (const auto& member : ctx.party_data().members()) {
@@ -327,13 +328,26 @@ void equip_party(fl::context::PartyCtx& ctx, std::vector<entt::entity>& inventor
     }
 
     if (preferred_kind) {
+      const bool restoring = member.member_id() == switched_member;
       for (auto slot : kArmorSlots) {
         auto& worn = slot_ref(closet, slot);
         const auto* current = worn == entt::null ? nullptr : reg.try_get<Equipment>(worn);
         const auto* comparable =
             current != nullptr && current->armor_kind() == *preferred_kind ? current : nullptr;
-        auto best_index = find_best_inventory_item(reg, inventory, slot, *preferred_kind,
-                                                   comparable, character_level);
+        std::optional<std::size_t> best_index;
+        if (restoring && !comparable) {
+          if (current && current->is_armor()) closet.remember_armor(current->armor_kind(), slot, worn);
+          if (const auto remembered = closet.remembered_armor(*preferred_kind, slot)) {
+            const auto found = std::ranges::find(inventory, *remembered);
+            const auto* stored = reg.valid(*remembered) ? reg.try_get<Equipment>(*remembered) : nullptr;
+            if (found != inventory.end() && stored && stored->slot() == slot &&
+                stored->armor_kind() == *preferred_kind && fl::loot::can_equip(*stored, character_level))
+              best_index = static_cast<std::size_t>(found - inventory.begin());
+          }
+        }
+        if (!best_index)
+          best_index = find_best_inventory_item(reg, inventory, slot, *preferred_kind,
+                                                comparable, character_level);
         if (!best_index) {
           continue;
         }
@@ -486,17 +500,26 @@ void upgrade_inventory(fl::context::PartyCtx& ctx, std::vector<entt::entity>& in
   }
 }
 
-} // namespace
-
-void PartyGearing::commit(fl::context::PartyCtx& ctx) {
+void apply_gearing(fl::context::PartyCtx& ctx, entt::entity switched_member) {
   auto inventory =
       std::vector<entt::entity>{ctx.party_data().items().begin(), ctx.party_data().items().end()};
 
-  equip_party(ctx, inventory);
+  equip_party(ctx, inventory, switched_member);
   remove_equipped_items_from_inventory(ctx, inventory);
   upgrade_inventory(ctx, inventory);
 
   ctx.party_data().replace_items(std::move(inventory));
+}
+
+} // namespace
+
+fl::events::ScopedPartyListener PartyGearing::bind_affinity_listener(fl::context::PartyCtx& ctx) {
+  return {ctx.bus(), std::in_place_type<fl::events::CombatAffinityChanged>,
+          [&ctx](const auto& event) { apply_gearing(ctx, event.member); }};
+}
+
+void PartyGearing::commit(fl::context::PartyCtx& ctx) {
+  apply_gearing(ctx, entt::null);
 }
 
 } // namespace fl::ecs::systems

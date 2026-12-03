@@ -90,4 +90,10 @@ TEST_CASE("Encounter and action producers publish discovery without learning", "
   sequencer.schedule(mouse, ctx.party_data().members()[0].member_id(), SkillId::Thump);
   REQUIRE(game.discoveries().knows(SkillId::Thump));
   REQUIRE(game.discoveries().skill_slots(MonsterKind::FieldMouse)[0] == SkillId::Thump);
+  const auto* grimoire = game.discoveries().monster_grimoire(MonsterKind::FieldMouse);
+  REQUIRE(grimoire != nullptr);
+  REQUIRE(grimoire->witnessed_skills().size() == 1);
+  CHECK(grimoire->witnessed_skills().front() == fl::skills::SkillKey{SkillId::Thump});
+  CHECK(grimoire->learned_history().empty());
+  CHECK_FALSE(ctx.party_data().members()[0].grimoire().knows(SkillId::Thump));
 }
