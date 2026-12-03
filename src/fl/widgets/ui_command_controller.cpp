@@ -70,7 +70,7 @@ std::string entity_label(entt::entity entity) {
   return std::to_string(static_cast<std::underlying_type_t<entt::entity>>(entity));
 }
 
-std::string entity_name(entt::registry& reg, entt::entity entity) {
+std::string entity_name(const entt::registry& reg, entt::entity entity) {
   if (entity == entt::null) {
     return "<none>";
   }
@@ -83,7 +83,7 @@ std::string entity_name(entt::registry& reg, entt::entity entity) {
   return "entity #" + entity_label(entity);
 }
 
-std::string debug_entity_label(entt::registry& reg, entt::entity entity) {
+std::string debug_entity_label(const entt::registry& reg, entt::entity entity) {
   if (entity == entt::null) {
     return "<none>";
   }
@@ -132,7 +132,7 @@ std::string current_render_target_line() {
          ")";
 }
 
-std::string ready_names(entt::registry& reg, const std::vector<entt::entity>& ready_queue) {
+std::string ready_names(const entt::registry& reg, const std::vector<entt::entity>& ready_queue) {
   if (ready_queue.empty()) {
     return "<empty>";
   }
@@ -145,7 +145,7 @@ std::string ready_names(entt::registry& reg, const std::vector<entt::entity>& re
   return join_strings(names, ", ");
 }
 
-std::size_t alive_count(entt::registry& reg, const std::vector<entt::entity>& entities) {
+std::size_t alive_count(const entt::registry& reg, const std::vector<entt::entity>& entities) {
   using fl::ecs::components::Stats;
 
   std::size_t count = 0;
@@ -159,7 +159,7 @@ std::size_t alive_count(entt::registry& reg, const std::vector<entt::entity>& en
   return count;
 }
 
-std::string combatant_debug_line(entt::registry& reg, std::string_view role, entt::entity entity,
+std::string combatant_debug_line(const entt::registry& reg, std::string_view role, entt::entity entity,
                                  const std::vector<entt::entity>& ready_queue,
                                  entt::entity active) {
   namespace c = fl::ecs::components;
@@ -226,8 +226,51 @@ std::string combatant_debug_line(entt::registry& reg, std::string_view role, ent
 
 UiCommandController::UiCommandController(std::deque<fl::primitives::AccountData>& accounts,
                                          fl::presentation::CombatLog& output_log,
-                                         fl::primitives::WorldClock& world_clock)
-    : accounts_(&accounts), output_log_(&output_log), world_clock_(&world_clock) {}
+                                         const fl::primitives::WorldClock& world_clock,
+                                         const entt::registry* registry,
+                                         fl::presentation::RateIntents rate,
+                                         fl::presentation::RateOutcomes rate_outcomes)
+    : accounts_(&accounts), output_log_(&output_log), world_clock_(&world_clock),
+      registry_(registry), rate_(rate),
+      rate_outcome_(rate_outcomes.subscribe<fl::events::SimulationRateApplied>([this](const auto& event) {
+        write("overdrive set to x" + std::to_string(event.multiplier) + " (" +
+              std::to_string(event.beats_per_second) + " beats/sec)");
+      })) {
+  bind_selected_events();
+}
+
+void UiCommandController::bind_selected_events() {
+  tower_outcome_.reset();
+  pending_tower_.reset();
+  tower_intents_ = {};
+  raid_outcome_.reset();
+  raid_intents_ = {};
+  if (account_index_ >= accounts_->size()) return;
+  auto& account = accounts_->at(account_index_);
+  auto& raid = account.raid_bus();
+  raid_intents_ = fl::events::EventPublisher<fl::events::RaidBus, fl::events::RaidSpawnRequested>{raid};
+  raid_outcome_ = raid.subscribe<fl::events::RaidSpawnResolved>([this](const auto& result) {
+    write(std::string(result.accepted ? "Summoned a new Visitor for account "
+                                     : "Could not summon a Visitor for account ") +
+          std::to_string(account_index_) + ".");
+  });
+  auto& parties = account.parties();
+  if (party_index_ >= parties.size()) return;
+  auto& bus = parties[party_index_].party_bus();
+  tower_intents_ = fl::presentation::PartyIntents{bus};
+  tower_outcome_ = fl::presentation::PartyOutcomes{bus}.subscribe<fl::events::TowerSelectionResolved>(
+      [this](const auto& outcome) {
+        if (!pending_tower_ || pending_tower_->biome_id != outcome.biome_id ||
+            (pending_tower_->floor && *pending_tower_->floor != outcome.floor)) return;
+        pending_tower_.reset();
+        if (!outcome.accepted) {
+          write("unknown or locked tower floor; use tower status to see the latest unlocked floor");
+          return;
+        }
+        write("selected " + outcome.biome_id + " floor " + std::to_string(outcome.floor) +
+              " for the next encounter");
+      });
+}
 
 void UiCommandController::set_show_account_view(ShowAccountView callback) {
   show_account_view_ = std::move(callback);
@@ -251,10 +294,6 @@ void UiCommandController::set_show_effect_gallery(ShowEffectGallery callback) {
 
 void UiCommandController::set_account_selected(AccountSelected callback) {
   account_selected_ = std::move(callback);
-}
-
-void UiCommandController::set_spawn_visitor(SpawnVisitor callback) {
-  spawn_visitor_ = std::move(callback);
 }
 
 void UiCommandController::set_start_sandbox(ShowEffectGallery callback) {
@@ -352,7 +391,7 @@ void UiCommandController::handle(std::string_view command) {
 
   if (verb == "raid") {
     if (words.size() == 2 && words[1] == "spawn") {
-      spawn_visitor();
+      request_visitor();
       return;
     }
     write("usage: raid spawn");
@@ -399,12 +438,8 @@ void UiCommandController::handle(std::string_view command) {
       }
       floor = requested;
     }
-    if (!party.select_tower(biome, floor)) {
-      write("unknown or locked tower floor; use tower status to see the latest unlocked floor");
-      return;
-    }
-    write("selected " + std::string(biome) + " floor " +
-          std::to_string(party.tower_route()->floor) + " for the next encounter");
+    pending_tower_ = fl::events::TowerSelectionRequested{biome, floor};
+    tower_intents_.publish(*pending_tower_);
     return;
   }
 
@@ -497,10 +532,7 @@ void UiCommandController::adjust_overdrive(int delta) {
   }
 
   const auto current = world_clock_->beat_rate_multiplier();
-  world_clock_->set_beat_rate_multiplier(current + delta);
-  const auto actual = world_clock_->beat_rate_multiplier();
-  write("overdrive set to x" + std::to_string(actual) + " (" +
-        std::to_string(world_clock_->effective_beats_per_wall_second()) + " beats/sec)");
+  rate_.publish(fl::events::SimulationRateRequested{current + delta});
 }
 
 void UiCommandController::select_account_relative(int delta) {
@@ -695,7 +727,11 @@ void UiCommandController::debug_party() {
   }
 
   auto& party = parties[party_index_];
-  auto& reg = party.party_ctx().reg();
+  if (!registry_) {
+    write("Combatant diagnostics are unavailable.");
+    return;
+  }
+  const auto& reg = *registry_;
 
   write("debug party account=" + std::to_string(account_index_) +
         " party=" + std::to_string(party_index_) + " name=" + std::string(party.name()) +
@@ -735,23 +771,13 @@ void UiCommandController::debug_party() {
   }
 }
 
-void UiCommandController::spawn_visitor() {
+void UiCommandController::request_visitor() {
   if (!accounts_ || account_index_ >= accounts_->size()) {
     write("No selected account.");
     return;
   }
 
-  if (!spawn_visitor_) {
-    write("Visitor spawning is unavailable.");
-    return;
-  }
-
-  if (spawn_visitor_(account_index_)) {
-    write("Summoned a new Visitor for account " + std::to_string(account_index_) + ".");
-    return;
-  }
-
-  write("Could not summon a Visitor for account " + std::to_string(account_index_) + ".");
+  raid_intents_.publish(fl::events::RaidSpawnRequested{});
 }
 
 void UiCommandController::set_overdrive(std::string_view multiplier) {
@@ -761,10 +787,9 @@ void UiCommandController::set_overdrive(std::string_view multiplier) {
     return;
   }
 
-  world_clock_->set_beat_rate_multiplier(static_cast<int>(value));
-  const auto actual = world_clock_->beat_rate_multiplier();
-  write("overdrive set to x" + std::to_string(actual) + " (" +
-        std::to_string(world_clock_->effective_beats_per_wall_second()) + " beats/sec)");
+  const auto rate = std::min(value,
+      static_cast<std::size_t>(fl::primitives::WorldClock::kMaxBeatRateMultiplier));
+  rate_.publish(fl::events::SimulationRateRequested{static_cast<int>(rate)});
 }
 
 void UiCommandController::select_account(std::size_t account_index) {
@@ -775,6 +800,7 @@ void UiCommandController::select_account(std::size_t account_index) {
 
   account_index_ = account_index;
   party_index_ = 0;
+  bind_selected_events();
   if (account_selected_) {
     account_selected_(account_index_, party_index_);
   }
@@ -794,6 +820,7 @@ void UiCommandController::select_party(std::size_t party_index) {
   }
 
   party_index_ = party_index;
+  bind_selected_events();
   if (show_party_view_) {
     show_party_view_(account_index_, party_index_);
   }

@@ -58,9 +58,10 @@ void FarmingChoiceState::set_focus(fl::primitives::FarmFocus focus) noexcept {
   selected_index_ = index_for_focus(focus);
 }
 
-FarmingChoiceView::FarmingChoiceView(fl::primitives::PartyData& party,
-                                     fl::primitives::GrimoireDiscipline discipline)
-    : party_{&party}, discipline_{discipline}, advice_{party.farming_choice_advice()} {
+FarmingChoiceView::FarmingChoiceView(const fl::primitives::PartyData& party,
+                                     fl::primitives::GrimoireDiscipline discipline,
+                                     fl::presentation::PartyIntents intents)
+    : party_{&party}, discipline_{discipline}, advice_{party.farming_choice_advice()}, intents_{intents} {
   initialize_selection_from_mode();
 }
 
@@ -182,7 +183,7 @@ void FarmingChoiceView::apply_selected_focus() {
   if (party_ == nullptr) {
     return;
   }
-  party_->select_farming_plan(discipline_, state_.selected_focus());
+  intents_.publish(fl::events::FarmingPlanRequested{discipline_, state_.selected_focus()});
 }
 
 ftxui::Element render_farming_plan_summary(const fl::primitives::FarmingPlan& plan, int width) {

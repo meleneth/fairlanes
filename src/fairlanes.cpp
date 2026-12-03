@@ -30,8 +30,11 @@ fl::DesktopSession make_desktop(fl::GrandCentral& game) {
           [&game] {
             auto& account = game.accounts().front();
             auto root = std::make_unique<fl::widgets::RootComponent>(
-                game.account_context(account), game.accounts(), game.game_log(), game.world_clock(),
-                &account.discoveries(), &game.raid_milestones().bus(), game.objectives());
+                fl::context::AccountReadCtx{game.account_context(account).reg(), account},
+                game.accounts(), game.game_log(), game.world_clock(), &account.discoveries(),
+                &game.raid_milestones().bus(), game.objectives(),
+                fl::presentation::RateIntents{game.session_bus()},
+                fl::presentation::RateOutcomes{game.session_bus()});
             auto adapter = std::make_unique<fl::widgets::FtxerUiAdapter>(std::move(root));
             return ftxui::Make<fl::generated::ftxer::CompositionRoot>(std::move(adapter));
           }};

@@ -7,6 +7,7 @@
 #include <ftxui/dom/elements.hpp>
 
 #include "fl/primitives/farming_plan.hpp"
+#include "fl/presentation/session_context.hpp"
 
 namespace fl::primitives {
 struct PartyData;
@@ -32,8 +33,9 @@ private:
 
 class FarmingChoiceView : public ftxui::ComponentBase {
 public:
-  FarmingChoiceView(fl::primitives::PartyData& party,
-                    fl::primitives::GrimoireDiscipline discipline);
+  FarmingChoiceView(const fl::primitives::PartyData& party,
+                    fl::primitives::GrimoireDiscipline discipline,
+                    fl::presentation::PartyIntents intents);
 
   bool OnEvent(ftxui::Event event) override;
   ftxui::Element Render() override;
@@ -46,9 +48,10 @@ private:
   void initialize_selection_from_mode();
   void apply_selected_focus();
 
-  fl::primitives::PartyData* party_{nullptr};
+  const fl::primitives::PartyData* party_{nullptr};
   fl::primitives::GrimoireDiscipline discipline_;
   fl::primitives::FarmingChoiceAdvice advice_;
+  fl::presentation::PartyIntents intents_;
   FarmingChoiceState state_;
 };
 

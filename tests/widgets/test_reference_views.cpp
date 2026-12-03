@@ -43,7 +43,7 @@ TEST_CASE("Libram resource policy and combat evaluator share selected-character 
   auto& party = game.accounts()[0].party(0);
   auto& journal = game.accounts()[0].discoveries();
   journal.witness(fl::skills::SkillId::ThumpAround);
-  fl::widgets::LibramView view{journal, fl::skills::SkillId::ThumpAround, &party};
+  fl::widgets::LibramView view{journal, fl::skills::SkillId::ThumpAround, &party, &party.party_ctx().reg()};
   const auto text = render(view);
   REQUIRE(text.find("cost 4 Adrenaline") != std::string::npos);
   REQUIRE(text.find("pre-cost snapshot") != std::string::npos);

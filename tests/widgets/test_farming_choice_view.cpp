@@ -20,7 +20,7 @@ TEST_CASE("Farming choice is applied once after grimoire discipline selection",
   fl::fsm::PartyLoop::Ops::enter_farming(party_ctx);
   REQUIRE_FALSE(party.has_encounter());
 
-  fl::widgets::FarmingChoiceView choice{party, fl::primitives::GrimoireDiscipline::Wisdom};
+  fl::widgets::FarmingChoiceView choice{party, fl::primitives::GrimoireDiscipline::Wisdom, fl::presentation::PartyIntents{party.party_bus()}};
   REQUIRE(choice.OnEvent(ftxui::Event::Character("2")));
   REQUIRE_FALSE(party.needs_farm_focus_choice());
   REQUIRE(party.farming_plan().discipline == fl::primitives::GrimoireDiscipline::Wisdom);
@@ -44,7 +44,7 @@ TEST_CASE("Guided progression control preselects the recommendation",
   party.select_grimoire_discipline(fl::primitives::GrimoireDiscipline::Wisdom);
   party.set_progression_control_mode(fl::primitives::ProgressionControlMode::Guided);
 
-  fl::widgets::FarmingChoiceView choice{party, fl::primitives::GrimoireDiscipline::Wisdom};
+  fl::widgets::FarmingChoiceView choice{party, fl::primitives::GrimoireDiscipline::Wisdom, fl::presentation::PartyIntents{party.party_bus()}};
 
   REQUIRE(choice.state().selected_focus() == fl::primitives::FarmFocus::Wisdom);
   REQUIRE(choice.OnEvent(ftxui::Event::Character("2")));
@@ -65,6 +65,6 @@ TEST_CASE("Previous farm focus is exposed for full-control display", "[farming][
                             fl::primitives::FarmFocus::Cunning);
 
   party.set_progression_control_mode(fl::primitives::ProgressionControlMode::Manual);
-  fl::widgets::FarmingChoiceView choice{party, fl::primitives::GrimoireDiscipline::Brawn};
+  fl::widgets::FarmingChoiceView choice{party, fl::primitives::GrimoireDiscipline::Brawn, fl::presentation::PartyIntents{party.party_bus()}};
   REQUIRE(choice.state().selected_focus() == fl::primitives::FarmFocus::Gear);
 }

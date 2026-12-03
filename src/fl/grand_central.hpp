@@ -150,7 +150,7 @@ private:
 
   fl::events::SessionBus session_bus_;
   fl::primitives::BeatScheduler beat_scheduler_{world_clock_, [this] { advance_beat(); }};
-  fl::primitives::BeatSchedulerWiring beat_wiring_{session_bus_, beat_scheduler_, world_clock_};
+  fl::primitives::BeatSchedulerWiring beat_wiring_{session_bus_, beat_scheduler_};
   fl::events::SessionBus::Subscription<fl::events::RenderPreparationRequested> render_sub_{
       session_bus_.subscribe<fl::events::RenderPreparationRequested>(
           [this](const auto&) { resolve_visuals_for_render(); })};

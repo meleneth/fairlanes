@@ -166,7 +166,8 @@ std::optional<std::string> line_at(const std::string& rendered, std::size_t targ
 }
 
 fl::test::ProductionUiHarness make_gameplay_root(fl::GrandCentral& gc) {
-  return {gc.account_context(0), gc.accounts(), gc.game_log(), gc.world_clock()};
+  return {gc.account_context(0), gc.accounts(), gc.game_log(), gc.world_clock(),
+          nullptr, nullptr, nullptr, &gc.session_bus()};
 }
 
 ftxui::Component make_all_account_surface(fl::GrandCentral& gc) {
@@ -268,7 +269,7 @@ TEST_CASE("Party battle divider identifies the selected tower floor",
   auto ctx = game.account_context(0);
   auto& party = ctx.account_data().party(0);
   REQUIRE(party.select_tower("origin_woodland_tower", 1));
-  fl::widgets::PartyBattleScreen view{ctx, 0};
+  fl::widgets::PartyBattleScreen view{{ctx.reg(), ctx.account_data()}, 0};
   auto screen = ftxui::Screen::Create(ftxui::Dimension::Fixed(120), ftxui::Dimension::Fixed(37));
   ftxui::Render(screen, view.Render());
   REQUIRE(screen_text(screen).find("Origin Woodland | Floor 1/100") != std::string::npos);
@@ -487,7 +488,7 @@ TEST_CASE("Account battle combatants keep fixed twenty-percent widths",
   auto& members = account_ctx.account_data().party(0).members();
   account_ctx.reg().get<fl::ecs::components::Stats>(members.front().member_id()).name_ =
       std::string(60, 'X');
-  fl::widgets::AccountBattleView view{account_ctx};
+  fl::widgets::AccountBattleView view{{account_ctx.reg(), account_ctx.account_data()}};
 
   fl::widgets::force_battle_render_target(fl::widgets::BattleLayoutProfile::Standard);
   auto element = view.Render() | ftxui::size(ftxui::WIDTH, ftxui::EQUAL, width) |
@@ -524,7 +525,7 @@ TEST_CASE("Account battle shows every party tower route", "[widgets][account-bat
   auto account_ctx = gc.account_context(0);
   REQUIRE(account_ctx.account_data().party(0).select_tower("origin_woodland_tower", 1));
   REQUIRE(account_ctx.account_data().party(1).select_tower("origin_woodland_tower", 1));
-  fl::widgets::AccountBattleView view{account_ctx};
+  fl::widgets::AccountBattleView view{{account_ctx.reg(), account_ctx.account_data()}};
 
   fl::widgets::force_battle_render_target(fl::widgets::BattleLayoutProfile::Standard);
   auto element = view.Render() | ftxui::size(ftxui::WIDTH, ftxui::EQUAL, width) |
@@ -546,7 +547,7 @@ TEST_CASE("Account battle rows stay fixed across encounter transitions",
   constexpr int height = 40;
   fl::GrandCentral gc{1, 2, 5};
   auto account_ctx = gc.account_context(0);
-  fl::widgets::AccountBattleView view{account_ctx};
+  fl::widgets::AccountBattleView view{{account_ctx.reg(), account_ctx.account_data()}};
   const auto anchor = account_ctx.reg()
                           .get<fl::ecs::components::Stats>(
                               account_ctx.account_data().party(1).members().front().member_id())
@@ -594,7 +595,7 @@ TEST_CASE("Account battle reveals ATB when the roster has vertical space",
     }
     fl::primitives::EncounterBuilder{party.party_ctx()}.thump_it_out();
   }
-  fl::widgets::AccountBattleView view{ctx};
+  fl::widgets::AccountBattleView view{{ctx.reg(), ctx.account_data()}};
   fl::widgets::force_battle_render_target(profile);
   auto screen = ftxui::Screen::Create(ftxui::Dimension::Fixed(target.width),
                                       ftxui::Dimension::Fixed(target.height));
@@ -631,7 +632,7 @@ TEST_CASE("Account battle log panes keep fixed fractional widths",
     account.parties()[i].log().clear();
     account.parties()[i].log().append_plain(std::string(i + 1, pane_markers[i + 1]));
   }
-  fl::widgets::AccountBattleView view{account_ctx};
+  fl::widgets::AccountBattleView view{{account_ctx.reg(), account_ctx.account_data()}};
 
   fl::widgets::force_battle_render_target(fl::widgets::BattleLayoutProfile::Standard);
   auto element = view.Render() | ftxui::size(ftxui::WIDTH, ftxui::EQUAL, width) |

@@ -71,6 +71,7 @@ public:
     return true;
   }
   bool spawn_visitor(fl::context::AccountCtx ctx);
+  void bind_manual_raid_requests(fl::context::AccountCtx ctx);
   bool normal_party_battle_mode() const noexcept {
     return normal_party_battle_mode_;
   }
@@ -156,6 +157,7 @@ private:
   std::unique_ptr<DiscoveryJournalListener> discovery_listener_;
   std::unique_ptr<fl::events::RaidBus> raid_bus_{std::make_unique<fl::events::RaidBus>()};
   std::unique_ptr<RaidStatistics> statistics_;
+  fl::events::ScopedRaidListener manual_raid_sub_;
   TowerBalance tower_balance_{};
   std::uint64_t raid_id_{0};
   std::unique_ptr<WorldClock> calendar_{std::make_unique<WorldClock>()};

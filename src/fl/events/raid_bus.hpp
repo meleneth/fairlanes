@@ -5,6 +5,8 @@
 
 namespace fl::events {
 enum class RaidResult { Victory, Defeat, MutualDestruction };
+struct RaidSpawnRequested {};
+struct RaidSpawnResolved { bool accepted; };
 struct RaidStarted {
   std::uint64_t id;
   entt::entity account;
@@ -25,7 +27,8 @@ struct RaidLootAwarded {
   entt::entity account;
   std::size_t items;
 };
-using RaidEvent = std::variant<RaidStarted, RaidResolved, RaidRecorded, RaidLootAwarded>;
+using RaidEvent = std::variant<RaidStarted, RaidResolved, RaidRecorded, RaidLootAwarded,
+                              RaidSpawnRequested, RaidSpawnResolved>;
 using RaidBus = seerin::VariantBus<RaidEvent>;
 using ScopedRaidListener = ScopedListener<RaidBus>;
 } // namespace fl::events

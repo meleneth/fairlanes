@@ -25,8 +25,11 @@ struct IntegratedRoot {
 
 IntegratedRoot make_root(fl::GrandCentral& game) {
   auto existing = std::make_unique<fl::widgets::RootComponent>(
-      game.account_context(0), game.accounts(), game.game_log(), game.world_clock(),
-      &game.discoveries(), &game.raid_milestones().bus(), game.objectives());
+      fl::context::AccountReadCtx{game.account_context(0).reg(), game.accounts().front()},
+      game.accounts(), game.game_log(), game.world_clock(), &game.discoveries(),
+      &game.raid_milestones().bus(), game.objectives(),
+      fl::presentation::RateIntents{game.session_bus()},
+      fl::presentation::RateOutcomes{game.session_bus()});
   auto* existing_ptr = existing.get();
   auto adapter = std::make_unique<fl::widgets::FtxerUiAdapter>(std::move(existing));
   auto component = ftxui::Make<fl::generated::ftxer::CompositionRoot>(std::move(adapter));

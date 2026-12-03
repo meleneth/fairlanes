@@ -61,6 +61,7 @@ void GrandCentral::_create_initial_accounts() {
                  std::to_string(
                      static_cast<std::underlying_type_t<entt::entity>>(account_data.account_id())) +
                  ")");
+    account_data.bind_manual_raid_requests(account_context(account_data));
     auto entity = account_data.account_id();
     reg_.emplace<fl::ecs::components::IsAccount>(entity, entity, account_data.log(), account_data);
 

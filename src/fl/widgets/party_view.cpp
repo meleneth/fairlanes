@@ -122,16 +122,17 @@ std::string entity_label(entt::entity entity) {
 
 } // namespace
 
-PartyView::PartyView(fl::context::AccountCtx context, std::size_t party_index)
-    : ctx_(std::move(context)), party_index_(party_index) {
+PartyView::PartyView(fl::context::AccountReadCtx context, std::size_t party_index,
+                     fl::presentation::PartyIntents intents)
+    : ctx_(context), party_index_(party_index) {
   if (party_index_ >= ctx_.account_data().parties().size()) {
     return;
   }
 
   auto& party = ctx_.account_data().party(party_index_);
-  farming_choice_ = ftxui::Make<FarmingChoiceView>(party, party.grimoire_discipline());
+  farming_choice_ = ftxui::Make<FarmingChoiceView>(party, party.grimoire_discipline(), intents);
   inventory_list_ = ftxui::Make<InventoryList>(ctx_.reg(), party,
-                                                fl::presentation::PartyIntents{party.party_bus()});
+                                                intents);
   player_details_ = ftxui::Make<PlayerDetailsPane>(
       ctx_.reg(), party,
       [this](entt::entity member) {
@@ -203,9 +204,9 @@ bool PartyView::OnEvent(ftxui::Event event) {
 ftxui::Element PartyView::Render() {
   using namespace ftxui;
 
-  auto* is_account = ctx_.reg().try_get<fl::ecs::components::IsAccount>(ctx_.self());
+  auto* is_account = ctx_.reg().try_get<fl::ecs::components::IsAccount>(ctx_.account_data().account_id());
   if (!is_account) {
-    return window(text("PartyView"), text("ctx_.self() is not an account")) |
+    return window(text("PartyView"), text("ctx_.account_data().account_id() is not an account")) |
            bgcolor(fl::lospec500::color_at(0)) | color(fl::lospec500::color_at(32));
   }
 

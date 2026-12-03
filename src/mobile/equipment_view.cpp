@@ -42,7 +42,7 @@ void draw_equipment(SDL_Renderer* renderer, const fl::context::AccountReadCtx& a
   auto& reg = account.reg();
   const auto summary=c.equipment.summary;
   label(renderer, summary.x, summary.y, "EQUIPMENT / " + std::string(fl::ecs::components::to_string(slot)));
-  button(renderer, c.equipment.back, "Back to character");
+  button(renderer, c.equipment.back, "Back");
   if (!reg.valid(member) || !reg.all_of<fl::ecs::components::PartyMember>(member)) {
     
     return;

@@ -37,7 +37,7 @@ std::string shorten(std::string value, std::size_t max_width) {
   return value;
 }
 
-ftxui::Decorator state_color(fl::primitives::PartyData& party) {
+ftxui::Decorator state_color(const fl::primitives::PartyData& party) {
   if (party.has_encounter()) {
     return ftxui::color(fl::lospec500::color_at(20)) | ftxui::bold;
   }
@@ -50,7 +50,7 @@ ftxui::Decorator state_color(fl::primitives::PartyData& party) {
   return ftxui::color(fl::lospec500::color_at(14));
 }
 
-std::string state_label(fl::primitives::PartyData& party) {
+std::string state_label(const fl::primitives::PartyData& party) {
   if (party.has_encounter()) {
     return "FIGHT";
   }
@@ -65,8 +65,8 @@ std::string state_label(fl::primitives::PartyData& party) {
 
 } // namespace
 
-AllAccountBattleScreen::AllAccountBattleScreen(entt::registry& registry,
-                                               std::deque<fl::primitives::AccountData>& accounts)
+AllAccountBattleScreen::AllAccountBattleScreen(const entt::registry& registry,
+                                               const std::deque<fl::primitives::AccountData>& accounts)
     : registry_(&registry), accounts_(&accounts) {}
 
 bool AllAccountBattleScreen::OnEvent(ftxui::Event event) {
@@ -245,7 +245,7 @@ ftxui::Element AllAccountBattleScreen::render_selected_party_log(int width, int 
 
 ftxui::Element AllAccountBattleScreen::render_party_row(std::size_t account_index,
                                                         std::size_t party_index,
-                                                        fl::primitives::PartyData& party, int width,
+                                                        const fl::primitives::PartyData& party, int width,
                                                         bool selected) const {
   using namespace ftxui;
 
@@ -325,7 +325,7 @@ ftxui::Element AllAccountBattleScreen::render_selected_party_detail(int width, i
 }
 
 ftxui::Element
-AllAccountBattleScreen::render_selected_party_battle(fl::primitives::PartyData& party, int width,
+AllAccountBattleScreen::render_selected_party_battle(const fl::primitives::PartyData& party, int width,
                                                      int height) const {
   using namespace ftxui;
 

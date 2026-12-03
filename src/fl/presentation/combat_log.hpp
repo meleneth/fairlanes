@@ -22,7 +22,7 @@ public:
   [[nodiscard]] std::size_t size() const noexcept { return entries_.size(); }
   [[nodiscard]] bool empty() const noexcept { return entries_.empty(); }
   [[nodiscard]] const std::deque<LogEntry>& entries() const noexcept { return entries_; }
-  std::string name_tag_for(entt::handle target);
+  std::string name_tag_for(entt::handle target) const;
 private:
   void append(std::string_view line, bool markup);
   std::size_t capacity_;

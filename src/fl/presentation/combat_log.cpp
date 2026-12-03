@@ -44,7 +44,7 @@ std::string player_name_tag_for(entt::handle target) {
 }
 } // namespace
 
-std::string CombatLog::name_tag_for(entt::handle target) {
+std::string CombatLog::name_tag_for(entt::handle target) const {
   using fl::ecs::components::PartyMember;
   using fl::ecs::components::Stats;
 

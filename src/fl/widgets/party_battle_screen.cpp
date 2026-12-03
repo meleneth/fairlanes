@@ -123,11 +123,12 @@ std::vector<entt::entity> member_entities(const fl::primitives::PartyRoster& mem
 
 } // namespace
 
-PartyBattleScreen::PartyBattleScreen(fl::context::AccountCtx ctx, std::size_t party_index)
-    : ctx_(std::move(ctx)), party_index_(party_index) {}
+PartyBattleScreen::PartyBattleScreen(fl::context::AccountReadCtx ctx, std::size_t party_index,
+                                    fl::presentation::PartyInteractions events)
+    : ctx_(ctx), party_events_(std::move(events)), party_index_(party_index) {}
 
 bool PartyBattleScreen::OnEvent(ftxui::Event event) {
-  auto* check_is_account = ctx_.reg().try_get<fl::ecs::components::IsAccount>(ctx_.self());
+  auto* check_is_account = ctx_.reg().try_get<fl::ecs::components::IsAccount>(ctx_.account_data().account_id());
   if (!check_is_account) {
     return false;
   }
@@ -153,7 +154,8 @@ bool PartyBattleScreen::OnEvent(ftxui::Event event) {
     auto& party = parties[selected];
     if (party.needs_farm_focus_choice()) {
       if (!farming_choice_ || farming_choice_party_index_ != selected) {
-        farming_choice_ = ftxui::Make<FarmingChoiceView>(party, party.grimoire_discipline());
+        farming_choice_ = ftxui::Make<FarmingChoiceView>(party, party.grimoire_discipline(),
+            party_events_ ? party_events_(selected).intents : fl::presentation::PartyIntents{});
         farming_choice_party_index_ = selected;
         Add(farming_choice_);
       }
@@ -178,11 +180,11 @@ bool PartyBattleScreen::OnEvent(ftxui::Event event) {
 ftxui::Element PartyBattleScreen::Render() {
   using namespace ftxui;
 
-  auto* check_is_account = ctx_.reg().try_get<fl::ecs::components::IsAccount>(ctx_.self());
+  auto* check_is_account = ctx_.reg().try_get<fl::ecs::components::IsAccount>(ctx_.account_data().account_id());
   if (!check_is_account) {
-    return window(text("PartyBattleScreen: ctx_.self() is not an "
+    return window(text("PartyBattleScreen: ctx_.account_data().account_id() is not an "
                        "account"),
-                  text("Missing IsAccount on ctx_.self()")) |
+                  text("Missing IsAccount on ctx_.account_data().account_id()")) |
            bgcolor(fl::lospec500::color_at(0)) | color(fl::lospec500::color_at(32));
   }
 
@@ -192,7 +194,7 @@ ftxui::Element PartyBattleScreen::Render() {
 
   std::vector<entt::entity> attackers;
   std::vector<entt::entity> defenders;
-  fl::primitives::PartyData* primary_party = nullptr;
+  const fl::primitives::PartyData* primary_party = nullptr;
   if (!parties.empty()) {
     const auto selected = std::min(party_index_, parties.size() - 1);
     primary_party = &parties[selected];
@@ -220,7 +222,8 @@ ftxui::Element PartyBattleScreen::Render() {
       const auto selected = std::min(party_index_, parties.size() - 1);
       if (!farming_choice_ || farming_choice_party_index_ != selected) {
         farming_choice_ =
-            ftxui::Make<FarmingChoiceView>(*primary_party, primary_party->grimoire_discipline());
+            ftxui::Make<FarmingChoiceView>(*primary_party, primary_party->grimoire_discipline(),
+                party_events_ ? party_events_(selected).intents : fl::presentation::PartyIntents{});
         farming_choice_party_index_ = selected;
         Add(farming_choice_);
       }

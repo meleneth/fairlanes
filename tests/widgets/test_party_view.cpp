@@ -45,7 +45,8 @@ std::string render_party_view(fl::widgets::PartyView& view) {
 TEST_CASE("Party inventory shares only the bottom row with player details",
           "[widgets][party][layout]") {
   fl::GrandCentral gc{1, 1, 5};
-  fl::widgets::PartyView view{gc.account_context(0), 0};
+  const auto account = gc.account_context(0);
+  fl::widgets::PartyView view{{account.reg(), account.account_data()}, 0};
   fl::widgets::force_battle_render_target(fl::widgets::BattleLayoutProfile::Wide);
   auto element = view.Render() | ftxui::size(ftxui::WIDTH, ftxui::EQUAL, 180) |
                  ftxui::size(ftxui::HEIGHT, ftxui::EQUAL, 48);
@@ -61,7 +62,8 @@ TEST_CASE("Party inventory shares only the bottom row with player details",
 TEST_CASE("Party player pane cycles members with left and right arrows",
           "[widgets][party][player]") {
   fl::GrandCentral gc{1, 1, 5};
-  fl::widgets::PartyView view{gc.account_context(0), 0};
+  const auto account = gc.account_context(0);
+  fl::widgets::PartyView view{{account.reg(), account.account_data()}, 0};
 
   REQUIRE_FALSE(view.OnEvent(ftxui::Event::ArrowRight));
   REQUIRE(render_party_view(view).find("Member 1/5") != std::string::npos);
@@ -84,7 +86,7 @@ TEST_CASE("Party player skill selection replaces inventory with skill details",
   const auto member = party.members().front().member_id();
   auto& closet = account_ctx.reg().get<fl::ecs::components::PartyMember>(member).closet();
   closet.skill_slots[1] = fl::skills::SkillId::Thump;
-  fl::widgets::PartyView view{account_ctx, 0};
+  fl::widgets::PartyView view{{account_ctx.reg(), account_ctx.account_data()}, 0};
 
   REQUIRE(view.OnEvent(ftxui::Event::Tab));
   REQUIRE(view.OnEvent(ftxui::Event::ArrowDown));
@@ -132,7 +134,7 @@ TEST_CASE("Party player inventory equips filtered gear through party events",
   const auto member = party.members().front().member_id();
   reg.get<fl::ecs::components::TrackXP>(member).level_ = 100;
   auto& closet = reg.get<fl::ecs::components::PartyMember>(member).closet();
-  fl::widgets::PartyView view{account_ctx, 0};
+  fl::widgets::PartyView view{{account_ctx.reg(), account_ctx.account_data()}, 0};
 
   REQUIRE(view.OnEvent(ftxui::Event::Tab));
   for (int i = 0; i < fl::ecs::components::Closet::kSkillSlotCount; ++i) {

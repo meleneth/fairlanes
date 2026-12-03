@@ -438,6 +438,10 @@ private:
   fl::events::ScopedPartyListener skill_equip_sub_{};
   fl::events::ScopedPartyListener affinity_sub_{};
   fl::events::ScopedPartyListener affinity_gearing_sub_{};
+  fl::events::ScopedPartyListener farming_plan_sub_{};
+  fl::events::ScopedPartyListener forgotten_skill_sub_{};
+  fl::events::ScopedPartyListener activity_request_sub_{};
+  fl::events::ScopedPartyListener stored_item_sub_{};
   fl::events::ScopedPartyListener tower_selection_sub_{};
   fl::events::ScopedPartyListener tower_progress_sub_{};
   int town_penalty_beats_remaining_{0};

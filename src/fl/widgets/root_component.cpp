@@ -27,15 +27,19 @@ namespace fl::widgets {
 
 namespace generated = fl::generated::ftxer;
 
-RootComponent::RootComponent(fl::context::AccountCtx ctx,
+RootComponent::RootComponent(fl::context::AccountReadCtx ctx,
                              std::deque<fl::primitives::AccountData>& accounts,
-                             fl::presentation::CombatLog& console_log, fl::primitives::WorldClock& world_clock,
+                             fl::presentation::CombatLog& console_log, const fl::primitives::WorldClock& world_clock,
                              const fl::primitives::DiscoveryJournal* discoveries,
                              fl::events::AchievementBus* achievements,
-                             fl::primitives::ObjectiveSystem* objectives)
-    : ctx_(std::move(ctx)), accounts_(&accounts), console_log_(&console_log),
-      world_clock_(&world_clock), commands_(accounts, console_log, world_clock),
-      discoveries_(discoveries), objectives_(objectives) {
+                             fl::primitives::ObjectiveSystem* objectives,
+                             fl::presentation::RateIntents rate,
+                             fl::presentation::RateOutcomes rate_outcomes)
+    : ctx_(ctx), accounts_(&accounts), console_log_(&console_log),
+      world_clock_(&world_clock), commands_(accounts, console_log, world_clock, &ctx.reg(), rate, rate_outcomes),
+      discoveries_(discoveries), objectives_(objectives),
+      story_intents_(objectives ? fl::presentation::StoryIntents{objectives->bus()} : fl::presentation::StoryIntents{}),
+      story_outcomes_(objectives ? fl::presentation::StoryOutcomes{objectives->bus()} : fl::presentation::StoryOutcomes{}) {
   important_notices_.set_auto_acknowledge(objectives_ && objectives_->autoplay_enabled());
   console_overlay_ = ftxui::Make<ConsoleOverlay>(console_log_);
   console_overlay()->set_on_command(
@@ -63,7 +67,7 @@ RootComponent::RootComponent(fl::context::AccountCtx ctx,
   });
   autoplay_confirmation_ = ftxui::CatchEvent(autoplay_body, [this](const ftxui::Event& event) {
     if (event == ftxui::Event::Return || event == ftxui::Event::Character("y")) {
-      if (objectives_) objectives_->request_autoplay(true);
+      if (objectives_) story_intents_.publish(fl::events::AutoplayRequested{true});
       shell_.close_overlay(generated::OverlayId::AutoplayConfirmation);
       return true;
     }
@@ -121,10 +125,6 @@ RootComponent::RootComponent(fl::context::AccountCtx ctx,
     ctx_ = make_context(account_index);
     if (shell_.refresh) shell_.refresh();
   });
-  commands_.set_spawn_visitor([this](std::size_t account_index) {
-    auto context = make_context(account_index);
-    return context.account_data().spawn_visitor(context);
-  });
   if (objectives_)
     commands_.set_start_sandbox(
         [this] { shell_.open_overlay(generated::OverlayId::SandboxConfirmation); });
@@ -157,14 +157,14 @@ RootComponent::RootComponent(fl::context::AccountCtx ctx,
   }
   if (objectives_) {
     objective_sub_ = fl::events::ScopedStoryListener{
-        objectives_->bus(), std::in_place_type<fl::events::ObjectiveRevealed>,
+        objectives->bus(), std::in_place_type<fl::events::ObjectiveRevealed>,
         [this](const fl::events::ObjectiveRevealed& event) {
           for (const auto& objective : fl::story::generated_content::kObjectives)
             if (objective.id == event.id)
               important_notices_.enqueue({"OBJECTIVE REVEALED", std::string(objective.title), 27});
         }};
     autoplay_sub_ = fl::events::ScopedStoryListener{
-        objectives_->bus(), std::in_place_type<fl::events::AutoplayChanged>,
+        objectives->bus(), std::in_place_type<fl::events::AutoplayChanged>,
         [this](const fl::events::AutoplayChanged& event) {
           important_notices_.set_auto_acknowledge(event.enabled);
           console_log_->append_plain(event.enabled ? "Story autoplay enabled."
@@ -184,22 +184,27 @@ generated::ScreenId RootComponent::initial_screen(generated::ScreenId declared) 
 ftxui::Component RootComponent::make_raid() {
   auto* raid = ctx_.account_data().raid();
   if (!raid || (!raid->active() && ctx_.account_data().normal_party_battle_mode())) return {};
-  return ftxui::Make<RaidView>(fl::context::AccountReadCtx{ctx_.reg(), ctx_.account_data()});
+  return ftxui::Make<RaidView>(ctx_);
 }
 
 ftxui::Component RootComponent::make_party() {
   if (raid_locked()) return {};
-  return ftxui::Make<PartyView>(ctx_, commands_.party_index());
+  const auto index = commands_.party_index();
+  return ftxui::Make<PartyView>(ctx_,
+      index, party_interactions()(index).intents);
 }
 
 ftxui::Component RootComponent::make_account_battle() {
   if (raid_locked()) return {};
-  return ftxui::Make<AccountBattleView>(ctx_);
+  return ftxui::Make<AccountBattleView>(
+      ctx_, party_interactions());
 }
 
 ftxui::Component RootComponent::make_party_battle() {
   if (raid_locked()) return {};
-  return ftxui::Make<PartyBattleScreen>(ctx_, commands_.party_index());
+  return ftxui::Make<PartyBattleScreen>(
+      ctx_, commands_.party_index(),
+      party_interactions());
 }
 
 ftxui::Component RootComponent::make_effect_gallery() {
@@ -212,7 +217,9 @@ ftxui::Component RootComponent::make_libram() {
   auto& parties = ctx_.account_data().parties();
   auto* party =
       parties.empty() ? nullptr : &parties[std::min(commands_.party_index(), parties.size() - 1)];
-  auto screen = ftxui::Make<LibramView>(ctx_.account_data().discoveries(), selected_skill_, party);
+  const auto index = parties.empty() ? 0 : std::min(commands_.party_index(), parties.size() - 1);
+  auto screen = ftxui::Make<LibramView>(ctx_.account_data().discoveries(), selected_skill_,
+                                     party, &ctx_.reg(), party_interactions()(index));
   selected_skill_.reset();
   return screen;
 }
@@ -237,9 +244,8 @@ ftxui::Component RootComponent::make_story_screen(bool village) {
   if (parties.empty()) return {};
   auto& party = parties[std::min(commands_.party_index(), parties.size() - 1)];
   return ftxui::Make<StoryScreen>(
-      *objectives_, party, fl::presentation::StoryIntents{objectives_->bus()},
-      fl::presentation::StoryOutcomes{objectives_->bus()},
-      fl::presentation::PartyIntents{party.party_bus()},
+      *objectives_, party, story_intents_, story_outcomes_,
+      party_interactions()(std::min(commands_.party_index(), parties.size() - 1)).intents,
       village ? StoryScreen::Start::Village : StoryScreen::Start::Objectives);
 }
 
@@ -251,7 +257,9 @@ ftxui::Component RootComponent::make_village() {
 }
 ftxui::Component RootComponent::make_production() {
   if (raid_locked() || ctx_.account_data().parties().empty()) return {};
-  return ftxui::Make<ProductionView>(ctx_, commands_.party_index());
+  const auto index = commands_.party_index();
+  return ftxui::Make<ProductionView>(ctx_,
+      index, party_interactions()(index).intents);
 }
 
 ftxui::Component RootComponent::make_console_overlay() {
@@ -271,14 +279,8 @@ ftxui::Component RootComponent::make_keybind_help_overlay() {
 }
 ftxui::Component RootComponent::make_character_management_overlay() {
   const auto index = commands_.party_index();
-  auto& account = ctx_.account_data();
-  fl::presentation::PartyInteraction events;
-  if (index < account.parties().size()) {
-    auto& bus = account.party(index).party_bus();
-    events = {fl::presentation::PartyIntents{bus}, fl::presentation::PartyOutcomes{bus}};
-  }
   character_management_ = ftxui::Make<CharacterOverlay>(
-      fl::context::AccountReadCtx{ctx_.reg(), account}, index, events);
+      ctx_, index, party_interactions()(index));
   return character_management_;
 }
 
@@ -327,7 +329,7 @@ void RootComponent::overlay_closed(generated::OverlayId overlay) {
 bool RootComponent::toggle_autoplay(generated::ScreenId) {
   if (!objectives_) return false;
   if (objectives_->autoplay_enabled())
-    objectives_->request_autoplay(false);
+    story_intents_.publish(fl::events::AutoplayRequested{false});
   else
     shell_.open_overlay(generated::OverlayId::AutoplayConfirmation);
   return true;
@@ -349,8 +351,8 @@ bool RootComponent::return_to_town(generated::ScreenId screen) {
     return false;
   auto& parties = ctx_.account_data().parties();
   if (parties.empty()) return false;
-  parties[std::min(commands_.party_index(), parties.size() - 1)].party_bus().emit(
-      fl::events::PartyEvent{fl::events::PartyReturnToTownRequested{}});
+  party_interactions()(std::min(commands_.party_index(), parties.size() - 1)).intents.publish(
+      fl::events::PartyReturnToTownRequested{});
   return true;
 }
 
@@ -409,8 +411,17 @@ const ConsoleOverlay* RootComponent::console_overlay() const {
   return dynamic_cast<const ConsoleOverlay*>(console_overlay_.get());
 }
 
-fl::context::AccountCtx RootComponent::make_context(std::size_t account_index) {
-  return fl::context::AccountCtx{ctx_.reg(), ctx_.rng(), accounts_->at(account_index)};
+fl::presentation::PartyInteractions RootComponent::party_interactions() {
+  auto& account = accounts_->at(commands_.account_index());
+  return [&account](std::size_t index) -> fl::presentation::PartyInteraction {
+    if (index >= account.parties().size()) return {};
+    auto& bus = account.party(index).party_bus();
+    return {fl::presentation::PartyIntents{bus}, fl::presentation::PartyOutcomes{bus}};
+  };
+}
+
+fl::context::AccountReadCtx RootComponent::make_context(std::size_t account_index) {
+  return fl::context::AccountReadCtx{ctx_.reg(), accounts_->at(account_index)};
 }
 
 bool RootComponent::raid_locked() const noexcept {

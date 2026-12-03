@@ -32,14 +32,13 @@ public:
   // ---- construction --------------------------------------------------------
   FancyLog();
   explicit FancyLog(Options opt);
-  explicit FancyLog(fl::presentation::CombatLog& model);
+  explicit FancyLog(const fl::presentation::CombatLog& model);
 
   // ---- append --------------------------------------------------------------
   // Parses "[tag](text)" markup; unknown tags become plain text.
   void append_markup(std::string_view utf8_line);
 
   void append_plain(std::string_view utf8);
-  fl::presentation::CombatLog& model() noexcept { return *model_; }
 
   // ---- styles --------------------------------------------------------------
   void style(std::string tag, Decorator deco); // upsert a single style
@@ -79,7 +78,7 @@ private:
 
   // data
   std::unique_ptr<fl::presentation::CombatLog> owned_model_;
-  fl::presentation::CombatLog* model_;
+  const fl::presentation::CombatLog* model_;
   Options opts;
   StyleMap style_map;
   int cursor_{0};

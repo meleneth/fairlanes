@@ -55,6 +55,7 @@ static_assert(!CanPublish<PartyIntents, EquipmentEquipResolved> && !CanPublish<P
 static_assert(!CanPublish<PartyIntents, CombatAffinityChanged>);
 static_assert(CanPublish<StoryIntents, DialogueChoiceRequested>);
 static_assert(!CanPublish<StoryIntents, StoryFact> && !CanPublish<StoryIntents, DialogueResolved>);
+static_assert(!CanPublish<SessionIntents, SimulationRateApplied>);
 static_assert(!CanPublish<SessionSelectionIntents, SessionChanged> && !HasWorld<PartyIntents>);
 static_assert(CanCommitAffinity<PartyCtx> && !CanCommitAffinity<PartyIntents>);
 } // namespace

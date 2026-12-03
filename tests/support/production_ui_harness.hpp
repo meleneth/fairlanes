@@ -16,9 +16,13 @@ public:
                       fl::presentation::CombatLog& console_log, fl::primitives::WorldClock& world_clock,
                       const fl::primitives::DiscoveryJournal* discoveries = nullptr,
                       fl::events::AchievementBus* achievements = nullptr,
-                      fl::primitives::ObjectiveSystem* objectives = nullptr) {
+                      fl::primitives::ObjectiveSystem* objectives = nullptr,
+                      fl::events::SessionBus* session = nullptr) {
     auto presentation = std::make_unique<fl::widgets::RootComponent>(
-        std::move(ctx), accounts, console_log, world_clock, discoveries, achievements, objectives);
+        fl::context::AccountReadCtx{ctx.reg(), ctx.account_data()}, accounts, console_log, world_clock,
+        discoveries, achievements, objectives,
+        session ? fl::presentation::RateIntents{*session} : fl::presentation::RateIntents{},
+        session ? fl::presentation::RateOutcomes{*session} : fl::presentation::RateOutcomes{});
     presentation_ = presentation.get();
     auto adapter = std::make_unique<fl::widgets::FtxerUiAdapter>(std::move(presentation));
     component_ = ftxui::Make<fl::generated::ftxer::CompositionRoot>(std::move(adapter));

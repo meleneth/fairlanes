@@ -22,10 +22,12 @@
 
 namespace fl::widgets {
 
-AccountBattleView::AccountBattleView(fl::context::AccountCtx ctx) : ctx_(std::move(ctx)) {}
+AccountBattleView::AccountBattleView(fl::context::AccountReadCtx ctx,
+                                     fl::presentation::PartyInteractions events)
+    : ctx_(ctx), party_events_(std::move(events)) {}
 
 bool AccountBattleView::OnEvent(ftxui::Event event) {
-  auto* check_is_account = ctx_.reg().try_get<fl::ecs::components::IsAccount>(ctx_.self());
+  auto* check_is_account = ctx_.reg().try_get<fl::ecs::components::IsAccount>(ctx_.account_data().account_id());
   if (!check_is_account) {
     return false;
   }
@@ -65,7 +67,8 @@ bool AccountBattleView::OnEvent(ftxui::Event event) {
   if (farm_choice_index != static_cast<std::size_t>(-1)) {
     auto& party = account.parties()[farm_choice_index];
     if (!farming_choice_ || farming_choice_party_index_ != farm_choice_index) {
-      farming_choice_ = ftxui::Make<FarmingChoiceView>(party, party.grimoire_discipline());
+      farming_choice_ = ftxui::Make<FarmingChoiceView>(party, party.grimoire_discipline(),
+          party_events_ ? party_events_(farm_choice_index).intents : fl::presentation::PartyIntents{});
       farming_choice_party_index_ = farm_choice_index;
       Add(farming_choice_);
     }
@@ -83,14 +86,14 @@ bool AccountBattleView::OnEvent(ftxui::Event event) {
 
 ftxui::Element AccountBattleView::Render() {
   std::vector<ftxui::Element> rows;
-  auto* check_is_account = ctx_.reg().try_get<fl::ecs::components::IsAccount>(ctx_.self());
+  auto* check_is_account = ctx_.reg().try_get<fl::ecs::components::IsAccount>(ctx_.account_data().account_id());
   if (!check_is_account) {
-    return ftxui::window(ftxui::text("AccountBattleView: ctx_.self() is not an account"),
-                         ftxui::text("Missing IsAccount on ctx_.self()")) |
+    return ftxui::window(ftxui::text("AccountBattleView: ctx_.account_data().account_id() is not an account"),
+                         ftxui::text("Missing IsAccount on ctx_.account_data().account_id()")) |
            ftxui::bgcolor(fl::lospec500::color_at(0)) | ftxui::color(fl::lospec500::color_at(32));
   }
 
-  auto& is_account = ctx_.reg().get<fl::ecs::components::IsAccount>(ctx_.self());
+  auto& is_account = ctx_.reg().get<fl::ecs::components::IsAccount>(ctx_.account_data().account_id());
   auto& parties = is_account.account_data().parties();
   focused_log_ = std::clamp(focused_log_, 0, std::max(0, static_cast<int>(parties.size())));
   constexpr std::size_t column_count = 5;

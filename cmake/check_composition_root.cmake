@@ -31,6 +31,17 @@ foreach(source IN LISTS sources)
     message(FATAL_ERROR "Writable context forbidden in mobile frontend: ${relative}")
   endif()
 
+  if(relative MATCHES "^src/fl/widgets/" AND
+     NOT relative STREQUAL "src/fl/widgets/effect_gallery_view.cpp" AND contents MATCHES
+     "(^|[^a-zA-Z0-9_])(AccountCtx|PartyCtx|EncounterCtx|EntityCtx|BuildCtx|AttackCtx)([^a-zA-Z0-9_]|$)")
+    message(FATAL_ERROR "Writable gameplay context forbidden in terminal frontend: ${relative}")
+  endif()
+
+  if(relative MATCHES "^src/fl/widgets/" AND contents MATCHES
+     "([.]|->)(select_farming_plan|farm_for_forgotten_skill|request_activity|distribute_item|select_tower|spawn_visitor|set_beat_rate_multiplier|request_autoplay)[ \t\r\n]*[(]")
+    message(FATAL_ERROR "Direct gameplay command forbidden in terminal frontend: ${relative}")
+  endif()
+
   # Frontends may publish requests, but must never invoke a domain commit directly.
   if(relative MATCHES "^src/mobile/" AND contents MATCHES "::commit[ \t\r\n]*\\(")
     message(FATAL_ERROR "Direct domain commit forbidden in mobile frontend: ${relative}")

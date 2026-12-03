@@ -8,9 +8,18 @@
 namespace fl::widgets {
 
 LibramView::LibramView(const fl::primitives::DiscoveryJournal& journal,
-                       std::optional<fl::skills::SkillId> selected,
-                       fl::primitives::PartyData* party)
-    : journal_(journal), party_(party) {
+                      std::optional<fl::skills::SkillId> selected,
+                      const fl::primitives::PartyData* party, const entt::registry* reg,
+                      fl::presentation::PartyInteraction events)
+    : journal_(journal), party_(party), reg_(reg), intents_(events.intents),
+      farm_outcome_(events.outcomes.subscribe<fl::events::ForgottenSkillFarmResolved>(
+          [this](const auto& result) {
+            if (!party_ || member_ < 0 || static_cast<std::size_t>(member_) >= party_->members().size() ||
+                result.member != party_->members()[static_cast<std::size_t>(member_)].member_id())
+              return;
+            action_status_ = result.accepted ? "Farming request accepted for the next encounter boundary."
+                                            : "No accessible teacher for this character and party.";
+          })) {
   refresh();
   if (selected) {
     const auto found = std::ranges::find(skills_, *selected);
@@ -36,9 +45,8 @@ bool LibramView::OnEvent(ftxui::Event event) {
     member_ = std::clamp(member_, 0, static_cast<int>(party_->members().size()) - 1);
     const auto member = party_->members()[static_cast<std::size_t>(member_)].member_id();
     const fl::skills::SkillKey skill{skills_[static_cast<std::size_t>(selected_)]};
-    action_status_ = party_->farm_for_forgotten_skill(member, skill)
-                         ? "Farming request accepted for the next encounter boundary."
-                         : "No accessible teacher for this character and party.";
+    intents_.publish(fl::events::ForgottenSkillFarmRequested{member, skill});
+
     return true;
   }
   return ComponentBase::OnEvent(event);
@@ -81,7 +89,7 @@ ftxui::Element LibramView::Render() {
                    paragraph("Resources: " +
                              fl::skills::describe_resource_policy(entry.resources) +
                              ". Scaling uses the pre-cost snapshot.")};
-  if (party_ && !party_->members().empty()) {
+  if (party_ && reg_ && !party_->members().empty()) {
     member_ = std::clamp(member_, 0, static_cast<int>(party_->members().size()) - 1);
     const auto& member = party_->members()[static_cast<std::size_t>(member_)];
     const fl::skills::SkillKey skill{entry.key.base};
@@ -91,14 +99,14 @@ ftxui::Element LibramView::Render() {
                                                           : "not learned";
     details.push_back(separator());
     details.push_back(text(member.name() + ": " + state));
-    const auto current = fl::skills::evaluate_scaling(party_->party_ctx().reg(), member.member_id(),
+    const auto current = fl::skills::evaluate_scaling(*reg_, member.member_id(),
                                                       entry.scaling, entry.scaling.base_effect,
                                                       skill);
     details.push_back(text("Current " +
                            std::string(fl::skills::to_string(entry.scaling.dimension)) + ": " +
                            std::to_string(current.total)));
     const auto eligibility = fl::ecs::systems::CombatResourceSystem::eligibility(
-        party_->party_ctx().reg(), member.member_id(), skill);
+        *reg_, member.member_id(), skill);
     details.push_back(text(eligibility.eligible ? "READY"
                                                : "UNAVAILABLE: " + eligibility.reason));
     if (grimoire.forgotten(skill)) details.push_back(text("f: Farm for this skill"));

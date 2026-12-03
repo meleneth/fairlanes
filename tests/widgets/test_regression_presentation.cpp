@@ -7,7 +7,7 @@
 TEST_CASE("Rendering the combat view does not consume gameplay randomness",
           "[regression][presentation]") {
   const auto rendered = completed_recording(1, [](fl::context::AccountCtx account) {
-    return [view = ftxui::Make<fl::widgets::PartyBattleScreen>(account, 0)] {
+    return [view = ftxui::Make<fl::widgets::PartyBattleScreen>(fl::context::AccountReadCtx{account.reg(), account.account_data()}, 0)] {
       (void)view->Render();
     };
   });

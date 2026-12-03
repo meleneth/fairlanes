@@ -10,7 +10,7 @@
 
 #include <ftxui/component/component.hpp>
 
-#include "fl/context.hpp"
+#include "fl/presentation/session_context.hpp"
 #include "fl/events/party_bus.hpp"
 #include "fl/events/raid_bus.hpp"
 #include "fl/fwd.hpp"
@@ -32,11 +32,12 @@ class ConsoleOverlay;
 // generated CompositionRoot is the sole owner of navigation and overlay state.
 class RootComponent {
 public:
-  RootComponent(fl::context::AccountCtx ctx, std::deque<fl::primitives::AccountData>& accounts,
-                fl::presentation::CombatLog& console_log, fl::primitives::WorldClock& world_clock,
+  RootComponent(fl::context::AccountReadCtx ctx, std::deque<fl::primitives::AccountData>& accounts,
+                fl::presentation::CombatLog& console_log, const fl::primitives::WorldClock& world_clock,
                 const fl::primitives::DiscoveryJournal* discoveries = nullptr,
                 fl::events::AchievementBus* achievements = nullptr,
-                fl::primitives::ObjectiveSystem* objectives = nullptr);
+                fl::primitives::ObjectiveSystem* objectives = nullptr,
+                fl::presentation::RateIntents rate = {}, fl::presentation::RateOutcomes rate_outcomes = {});
 
   void bind_shell(fl::generated::ftxer::ShellCallbacks callbacks);
   fl::generated::ftxer::ScreenId initial_screen(fl::generated::ftxer::ScreenId declared) const;
@@ -90,7 +91,8 @@ public:
 private:
   ConsoleOverlay* console_overlay();
   const ConsoleOverlay* console_overlay() const;
-  fl::context::AccountCtx make_context(std::size_t account_index);
+  fl::presentation::PartyInteractions party_interactions();
+  fl::context::AccountReadCtx make_context(std::size_t account_index);
   bool raid_locked() const noexcept;
   bool select_account(int delta);
   bool select_party(int delta);
@@ -102,13 +104,15 @@ private:
   ftxui::Element render_help_hint() const;
   ftxui::Element render_keybind_help() const;
 
-  fl::context::AccountCtx ctx_;
+  fl::context::AccountReadCtx ctx_;
   std::deque<fl::primitives::AccountData>* accounts_{nullptr};
   fl::presentation::CombatLog* console_log_{nullptr};
-  fl::primitives::WorldClock* world_clock_{nullptr};
+  const fl::primitives::WorldClock* world_clock_{nullptr};
   UiCommandController commands_;
   const fl::primitives::DiscoveryJournal* discoveries_{nullptr};
-  fl::primitives::ObjectiveSystem* objectives_{nullptr};
+  const fl::primitives::ObjectiveSystem* objectives_{};
+  fl::presentation::StoryIntents story_intents_;
+  fl::presentation::StoryOutcomes story_outcomes_;
   fl::generated::ftxer::ShellCallbacks shell_;
   std::optional<fl::monster::MonsterKind> return_monster_;
   std::optional<fl::skills::SkillId> selected_skill_;

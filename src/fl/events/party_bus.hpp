@@ -4,6 +4,7 @@
 #include <entt/entity/fwd.hpp>
 
 #include <functional>
+#include <optional>
 #include <cstdint>
 #include <string>
 #include <utility>
@@ -12,6 +13,8 @@
 #include "fl/loot/equipment_slot.hpp"
 #include "fl/monsters/monster_kind.hpp"
 #include "fl/primitives/cycle.hpp"
+#include "fl/primitives/farming_plan.hpp"
+#include "fl/primitives/party_activity.hpp"
 #include "fl/primitives/combat_affinity.hpp"
 #include "fl/resources/combat_resource.hpp"
 #include "fl/skills/skill.hpp"
@@ -42,7 +45,7 @@ struct TowerCompleted {
 // User intent is distinct from the existing accepted-destination notification.
 struct TowerSelectionRequested {
   std::string biome_id;
-  int floor{1};
+  std::optional<int> floor;
 };
 struct TowerSelectionResolved {
   std::string biome_id;
@@ -57,6 +60,24 @@ struct TowerDestinationRequested {
 struct TowerDestinationChanged {
   std::string biome_id;
   int floor{1};
+};
+struct FarmingPlanRequested {
+  fl::primitives::GrimoireDiscipline discipline;
+  fl::primitives::FarmFocus focus;
+};
+struct ForgottenSkillFarmRequested {
+  entt::entity member;
+  fl::skills::SkillKey skill;
+};
+struct ForgottenSkillFarmResolved {
+  entt::entity member;
+  bool accepted;
+};
+struct PartyActivityRequested {
+  fl::primitives::PartyActivityAssignment assignment;
+};
+struct StoredItemRequested {
+  entt::entity item;
 };
 struct FarmingTargetRequested {
   std::string focus;
@@ -202,7 +223,8 @@ struct ProductionBlocked {
 using PartyEvent = std::variant<
     PartyCreated, MemberJoined, PartyWiped, PartyVictory, PartyEncounterBoundary, TowerFloorCleared,
     TowerCompleted, TowerSelectionRequested, TowerSelectionResolved, TowerDestinationRequested, TowerDestinationChanged, FarmingTargetRequested,
-    FarmingTargetChanged, RosterTransferRequested, RosterTransferCommitted,
+    FarmingTargetChanged, FarmingPlanRequested, ForgottenSkillFarmRequested, ForgottenSkillFarmResolved,
+    PartyActivityRequested, StoredItemRequested, RosterTransferRequested, RosterTransferCommitted,
     RecruitmentOpportunityUnlocked, HeroRecruited, PartyRosterCompleted, PartyUnlocked,
     BiomeUnlocked, CycleUnlocked, PartyCombatStarted, PartyLeftCombat, PartyReturnToTownRequested,
     PartyReturnedToTown, PartySummonedToRaid, PartyRaidResolved, PartyGainedXP, PartyGainedLevel,

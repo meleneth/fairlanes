@@ -6,7 +6,7 @@ TEST_CASE("Wall-time events drive deterministic bounded beats through scoped wir
   fl::primitives::WorldClock clock;
   fl::events::SessionBus bus;
   fl::primitives::BeatScheduler scheduler{clock, [&] { clock.advance_beat(); }};
-  fl::primitives::BeatSchedulerWiring wiring{bus, scheduler, clock};
+  fl::primitives::BeatSchedulerWiring wiring{bus, scheduler};
   const auto elapsed = [&](double seconds) {
     bus.emit(fl::events::SessionEvent{fl::events::WallTimeElapsed{seconds}});
   };
@@ -16,7 +16,13 @@ TEST_CASE("Wall-time events drive deterministic bounded beats through scoped wir
   elapsed(interval / 2);
   CHECK(clock.elapsed_beats() == 1);
   elapsed(interval / 2);
+  int applied = 0;
+  auto rate = bus.subscribe<fl::events::SimulationRateApplied>([&](const auto& event) {
+    applied = event.multiplier;
+    CHECK(event.beats_per_second == 2 * clock.kBeatsPerSecond);
+  });
   bus.emit(fl::events::SessionEvent{fl::events::SimulationRateRequested{2}});
+  CHECK(applied == 2);
   elapsed(interval / 4);
   CHECK(clock.elapsed_beats() == 1);
   elapsed(interval / 4);
@@ -36,7 +42,7 @@ TEST_CASE("Scheduler listener lifetime is scoped", "[clock][events][architecture
   fl::events::SessionBus bus;
   fl::primitives::BeatScheduler scheduler{clock, [&] { clock.advance_beat(); }};
   {
-    fl::primitives::BeatSchedulerWiring wiring{bus, scheduler, clock};
+    fl::primitives::BeatSchedulerWiring wiring{bus, scheduler};
     bus.emit(fl::events::SessionEvent{fl::events::WallTimeElapsed{1.0}});
     REQUIRE(clock.elapsed_beats() > 0);
   }
@@ -49,7 +55,7 @@ TEST_CASE("View suspension and autoplay do not reinterpret accumulated time", "[
   fl::primitives::WorldClock clock;
   fl::events::SessionBus bus;
   fl::primitives::BeatScheduler scheduler{clock, [&] { clock.advance_beat(); }};
-  fl::primitives::BeatSchedulerWiring wiring{bus, scheduler, clock};
+  fl::primitives::BeatSchedulerWiring wiring{bus, scheduler};
   const double interval = 1.0 / clock.effective_beats_per_wall_second();
   const auto elapsed = [&](double seconds) {
     bus.emit(fl::events::SessionEvent{fl::events::WallTimeElapsed{seconds}});

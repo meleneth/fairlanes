@@ -13,19 +13,31 @@ namespace fl::presentation {
 
 using PartyIntents = fl::events::EventPublisher<fl::events::PartyBus,
     fl::events::SkillEquipRequested, fl::events::EquipmentEquipRequested,
-    fl::events::CombatAffinityRequested, fl::events::TowerSelectionRequested>;
+    fl::events::CombatAffinityRequested, fl::events::TowerSelectionRequested,
+    fl::events::FarmingPlanRequested, fl::events::ForgottenSkillFarmRequested,
+    fl::events::PartyActivityRequested, fl::events::StoredItemRequested,
+    fl::events::PartyReturnToTownRequested>;
 using PartyOutcomes = fl::events::EventObserver<fl::events::PartyBus,
     fl::events::SkillEquipResolved, fl::events::EquipmentEquipResolved,
-    fl::events::CombatAffinityResolved, fl::events::TowerSelectionResolved>;
+    fl::events::CombatAffinityResolved, fl::events::TowerSelectionResolved,
+    fl::events::ForgottenSkillFarmResolved>;
 struct PartyInteraction {
   PartyIntents intents;
   PartyOutcomes outcomes;
 };
 
+using PartyInteractions = std::function<PartyInteraction(std::size_t)>;
+
 using StoryIntents = fl::events::EventPublisher<fl::events::StoryBus,
     fl::events::DialogueOpenRequested, fl::events::DialogueChoiceRequested,
-    fl::events::VillagePurchaseRequested, fl::events::RecruitmentClaimRequested>;
+    fl::events::VillagePurchaseRequested, fl::events::RecruitmentClaimRequested,
+    fl::events::AutoplayRequested>;
 using StoryOutcomes = fl::events::EventObserver<fl::events::StoryBus, fl::events::DialogueResolved>;
+
+using RateIntents = fl::events::EventPublisher<fl::events::SessionBus,
+    fl::events::SimulationRateRequested>;
+using RateOutcomes = fl::events::EventObserver<fl::events::SessionBus,
+    fl::events::SimulationRateApplied>;
 
 using SessionIntents = fl::events::EventPublisher<fl::events::SessionBus,
     fl::events::WallTimeElapsed, fl::events::SimulationSuspended,
@@ -40,7 +52,7 @@ struct SessionContext {
   const fl::primitives::ObjectiveSystem* story;
   StoryIntents story_intents;
   StoryOutcomes story_outcomes;
-  std::function<PartyInteraction(std::size_t)> party_events;
+  PartyInteractions party_events;
   std::function<bool()> autoplay;
 };
 

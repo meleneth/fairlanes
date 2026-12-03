@@ -32,7 +32,7 @@ constexpr std::array<std::string_view, 5> kModes{"Combat", "Idle", "Gather", "Cr
 
 using StudyChoice = std::pair<entt::entity, fl::skills::SkillKey>;
 
-std::vector<StudyChoice> study_choices(const fl::context::AccountCtx& ctx,
+std::vector<StudyChoice> study_choices(const fl::context::AccountReadCtx& ctx,
                                        const fl::primitives::PartyData& party) {
   std::vector<StudyChoice> result;
   for (const auto& member : party.members())
@@ -43,8 +43,9 @@ std::vector<StudyChoice> study_choices(const fl::context::AccountCtx& ctx,
 
 } // namespace
 
-ProductionView::ProductionView(fl::context::AccountCtx ctx, std::size_t party_index)
-    : ctx_(ctx), party_index_(party_index) {}
+ProductionView::ProductionView(fl::context::AccountReadCtx ctx, std::size_t party_index,
+                               fl::presentation::PartyIntents intents)
+    : ctx_(ctx), intents_(intents), party_index_(party_index) {}
 
 std::size_t ProductionView::option_count() const {
   if (mode_ == 2) return fl::economy::generated_content::kMaterials.size();
@@ -59,8 +60,8 @@ bool ProductionView::OnEvent(ftxui::Event event) {
       party_index_ < ctx_.account_data().parties().size() &&
       !ctx_.account_data().economy().items().empty()) {
     const auto item = ctx_.account_data().economy().items().front();
-    return ctx_.account_data().economy().distribute_item(
-        ctx_.account_data().party(party_index_), item);
+    intents_.publish(fl::events::StoredItemRequested{item});
+    return true;
   }
   if (event == ftxui::Event::ArrowRight || event == ftxui::Event::Character("l")) {
     mode_ = (mode_ + 1) % kModes.size();
@@ -91,25 +92,28 @@ bool ProductionView::OnEvent(ftxui::Event event) {
 void ProductionView::apply() {
   if (party_index_ >= ctx_.account_data().parties().size()) return;
   auto& party = ctx_.account_data().party(party_index_);
+  const auto request = [&](fl::primitives::PartyActivityAssignment assignment) {
+    intents_.publish(fl::events::PartyActivityRequested{std::move(assignment)});
+  };
   if (mode_ == 0) {
-    party.request_activity({.activity = fl::primitives::PartyActivity::CombatProgression});
+    request({.activity = fl::primitives::PartyActivity::CombatProgression});
   } else if (mode_ == 1) {
-    party.request_activity({.activity = fl::primitives::PartyActivity::Idle});
+    request({.activity = fl::primitives::PartyActivity::Idle});
   } else if (mode_ == 2 && option_ < fl::economy::generated_content::kMaterials.size()) {
     const auto& material = fl::economy::generated_content::kMaterials[option_];
-    party.request_activity({.activity = fl::primitives::PartyActivity::Gathering,
+    request({.activity = fl::primitives::PartyActivity::Gathering,
                             .profession = material.profession,
                             .biome_id = std::string(material.biome_id),
                             .material = material.id});
   } else if (mode_ == 3 && option_ < fl::economy::generated_content::kRecipes.size()) {
     const auto& recipe = fl::economy::generated_content::kRecipes[option_];
-    party.request_activity({.activity = fl::primitives::PartyActivity::Crafting,
+    request({.activity = fl::primitives::PartyActivity::Crafting,
                             .profession = recipe.profession,
                             .recipe = recipe.id});
   } else if (mode_ == 4) {
     const auto choices = study_choices(ctx_, party);
     if (option_ < choices.size())
-      party.request_activity({.activity = fl::primitives::PartyActivity::SkillStudy,
+      request({.activity = fl::primitives::PartyActivity::SkillStudy,
                               .profession = fl::economy::Profession::Study,
                               .student = choices[option_].first,
                               .skill = choices[option_].second});

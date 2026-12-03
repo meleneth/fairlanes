@@ -49,6 +49,13 @@ bool AccountData::try_start_visitor(fl::context::AccountCtx ctx) {
   return true;
 }
 
+void AccountData::bind_manual_raid_requests(fl::context::AccountCtx ctx) {
+  manual_raid_sub_ = {*raid_bus_, std::in_place_type<fl::events::RaidSpawnRequested>,
+      [this, ctx](const auto&) {
+        raid_bus_->emit(fl::events::RaidSpawnResolved{spawn_visitor(ctx)});
+      }};
+}
+
 bool AccountData::spawn_visitor(fl::context::AccountCtx ctx) {
   return start_raid(ctx, fl::monster::generated_content::raid_bosses());
 }

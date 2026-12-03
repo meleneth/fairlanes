@@ -25,7 +25,7 @@ std::string entity_label(entt::entity entity) {
   return "#" + std::to_string(static_cast<std::underlying_type_t<entt::entity>>(entity));
 }
 
-ftxui::Element equipment_label(entt::registry& reg, entt::entity equipment_id) {
+ftxui::Element equipment_label(const entt::registry& reg, entt::entity equipment_id) {
   if (equipment_id == entt::null || !reg.valid(equipment_id)) {
     return ftxui::text("-");
   }
@@ -39,7 +39,7 @@ ftxui::Element equipment_label(entt::registry& reg, entt::entity equipment_id) {
 
 } // namespace
 
-PlayerDetailsPane::PlayerDetailsPane(entt::registry& reg, fl::primitives::PartyData& party,
+PlayerDetailsPane::PlayerDetailsPane(const entt::registry& reg, const fl::primitives::PartyData& party,
                                      InventorySelected on_inventory_selected,
                                      SkillSelected on_skill_selected)
     : reg_(reg), party_(party), on_inventory_selected_(std::move(on_inventory_selected)),

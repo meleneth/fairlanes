@@ -28,7 +28,7 @@ FancyLog::FancyLog(Options opt)
   initialize_styles();
 }
 
-FancyLog::FancyLog(fl::presentation::CombatLog& model)
+FancyLog::FancyLog(const fl::presentation::CombatLog& model)
     : model_(&model), opts{} {
   initialize_styles();
 }
@@ -45,12 +45,12 @@ void FancyLog::initialize_styles() {
 // ---- append ---------------------------------------------------------------
 
 void FancyLog::append_markup(std::string_view utf8_line) {
-  model_->append_markup(utf8_line);
+  if (owned_model_) owned_model_->append_markup(utf8_line);
   sync_cursor();
 }
 
 void FancyLog::append_plain(std::string_view utf8) {
-  model_->append_plain(utf8);
+  if (owned_model_) owned_model_->append_plain(utf8);
   sync_cursor();
 }
 
@@ -71,7 +71,7 @@ void FancyLog::clear_styles() {
 // ---- housekeeping ---------------------------------------------------------
 
 void FancyLog::clear() {
-  model_->clear();
+  if (owned_model_) owned_model_->clear();
 }
 
 // ---- sizing / scrolling ---------------------------------------------------
@@ -85,7 +85,7 @@ int FancyLog::max_rows() const {
 }
 
 void FancyLog::set_max_entries(size_t n) {
-  model_->set_max_entries(n);
+  if (owned_model_) owned_model_->set_max_entries(n);
 }
 
 size_t FancyLog::max_entries() const {

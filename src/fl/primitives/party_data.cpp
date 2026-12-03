@@ -103,13 +103,29 @@ PartyData::PartyData(entt::entity party_id, fl::context::AccountCtx& account_ctx
         }
         party_bus_.emit(fl::events::PartyEvent{fl::events::CombatAffinityResolved{request.member, outcome}});
       }};
+  farming_plan_sub_ = {party_bus_, std::in_place_type<fl::events::FarmingPlanRequested>,
+                       [this](const auto& request) {
+                         select_farming_plan(request.discipline, request.focus);
+                       }};
+  forgotten_skill_sub_ = {party_bus_, std::in_place_type<fl::events::ForgottenSkillFarmRequested>,
+                          [this](const auto& request) {
+                            const bool accepted = farm_for_forgotten_skill(request.member, request.skill);
+                            party_bus_.emit(fl::events::ForgottenSkillFarmResolved{request.member, accepted});
+                          }};
+  activity_request_sub_ = {party_bus_, std::in_place_type<fl::events::PartyActivityRequested>,
+                           [this](const auto& request) { request_activity(request.assignment); }};
+  stored_item_sub_ = {party_bus_, std::in_place_type<fl::events::StoredItemRequested>,
+                      [this](const auto& request) {
+                        party_ctx_.account_data().economy().distribute_item(*this, request.item);
+                      }};
   tower_selection_sub_ = fl::events::ScopedPartyListener{
       party_bus_, std::in_place_type<fl::events::TowerSelectionRequested>,
       [this](const fl::events::TowerSelectionRequested& request) {
         const bool queued = has_encounter();
         const bool accepted = select_tower(request.biome_id, request.floor);
         party_bus_.emit(fl::events::PartyEvent{fl::events::TowerSelectionResolved{
-            request.biome_id, request.floor, accepted, accepted && queued}});
+            request.biome_id, request.floor.value_or(latest_tower_floor(request.biome_id)),
+            accepted, accepted && queued}});
       }};
   tower_progress_sub_ = fl::events::ScopedPartyListener{
       party_bus_, std::in_place_type<fl::events::PartyVictory>,
