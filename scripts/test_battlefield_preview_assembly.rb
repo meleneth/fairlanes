@@ -1,0 +1,63 @@
+# frozen_string_literal: true
+require 'minitest/autorun'
+require 'tmpdir'
+require 'fileutils'
+require_relative 'battlefield_codegen'
+require_relative 'battlefield_preview_assembly'
+
+class BattlefieldPreviewAssemblyTest < Minitest::Test
+  ASSETS = File.expand_path('../assets/mobile', __dir__)
+
+  def setup
+    @compiler = BattlefieldCompiler.new(File.join(ASSETS, 'meshes'))
+    path = File.join(ASSETS, 'scenes', 'woodland.rb')
+    @compiler.instance_eval(File.read(path), path)
+    @models = @compiler.preview_models
+  end
+
+  def test_wolf_assembly_preserves_named_parts_and_source_textures
+    parts = @models.fetch('monster/grass_wolf')
+    assert_equal 13, parts.size
+    assert_equal parts.size, parts.map { |part| part[:id] }.uniq.size
+    head = parts.find { |part| part[:id] == 'head' }
+    assert_equal 'head', head.fetch(:mesh)
+    assert_equal 'monsters/wolf/head', head.fetch(:texture)
+    assert head.fetch(:explicit)
+    assert_in_delta 0.75, head.fetch(:at)[1]
+    assert_equal [0.36, 0.36, 0.39], head.fetch(:size)
+    manifest = BattlefieldPreviewAssembly.manifest('monster/grass_wolf', parts, ASSETS)
+    assert_equal 1, manifest.fetch(:schema)
+    assert manifest.fetch(:tint)
+    manifest.fetch(:parts).each do |part|
+      assert File.file?(part.fetch(:obj))
+      assert File.file?(part.fetch(:png))
+    end
+  end
+
+  def test_variant_inherits_explicit_uv_maps
+    parts = @models.fetch('monster/moss_wolf')
+    head = parts.find { |part| part[:id] == 'skin_head' }
+    assert_equal 'monsters/wolf/head', head.fetch(:texture)
+    assert head.fetch(:explicit)
+  end
+
+  def test_legacy_monster_and_hero_fallbacks
+    mouse = @models.fetch('monster/field_mouse').first
+    assert_equal 'monsters/field_mouse', mouse.fetch(:texture)
+    refute mouse.fetch(:explicit)
+    sword = @models.fetch('hero/chibi').find { |part| part[:id] == 'sword' }
+    assert_equal 'characters/weapon', sword.fetch(:texture)
+    refute sword.fetch(:explicit)
+  end
+
+  def test_primitive_and_raw_mode
+    part = @models.fetch('arena/woodland_clearing').first
+    manifest = BattlefieldPreviewAssembly.manifest('terrain', [part], ASSETS, tint: false)
+    refute manifest.fetch(:tint)
+    terrain = manifest.fetch(:parts).first
+    assert_nil terrain.fetch(:obj)
+    assert_equal 'plane', terrain.fetch(:shape)
+    assert_equal 7, terrain.fetch(:repeat)
+    assert_equal File.join(ASSETS, 'materials', 'ground.png'), terrain.fetch(:png)
+  end
+end

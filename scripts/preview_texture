@@ -57,7 +57,7 @@ tinted = true
 loop do
   if mode == :models
     names = models.keys
-    index = names.index(last&.last) if last&.first == '@model'
+    index = last&.first == '@model' ? names.index(last.last) : nil
     choice = prompt.select("Complete model / #{tinted ? 'DSL tint' : 'raw texture'}", filter: true, per_page: 18, cycle: true, default: (index || 0) + 1) do |menu|
       names.each { |name| menu.choice "#{name} (#{models.fetch(name).size} parts)", name }
       menu.choice '[Toggle tint]', :tint
