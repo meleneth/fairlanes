@@ -28,7 +28,8 @@ def main():
         raise RuntimeError("OBJ contains no mesh objects")
 
     material = bpy.data.materials.new(texture.stem)
-    material.use_nodes = True
+    if material.node_tree is None:
+        material.use_nodes = True
     nodes = material.node_tree.nodes
     links = material.node_tree.links
     bsdf = nodes.get("Principled BSDF")

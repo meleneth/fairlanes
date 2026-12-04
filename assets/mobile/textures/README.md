@@ -18,10 +18,19 @@ or the previous combatant textures. Never add a Flame Wave texture.
 
 ## Interactive Blender preview
 
-From the repository root, run `scripts/preview_texture`. Select a number or
-filter by mesh, texture, model or part name. The chooser evaluates the Ruby
-scene DSL and lists unique explicit OBJ/PNG associations (including instances).
-Legacy implicit material fallbacks are deliberately excluded. Use
-`scripts/preview_texture --list` for a non-interactive inventory, or set
-`BLENDER=/path/to/blender` to choose a different executable. No additional Ruby
-gems are required. Blender opens in a fresh scene with its splash disabled.
+Install the host-only Ruby picker dependency once:
+
+```sh
+gem install tty-prompt -v '~> 0.23'
+scripts/preview_texture
+```
+
+Use arrow keys and Enter; type to filter live. The category and advanced
+filter menu entries narrow large inventories. Advanced filters support
+`mesh:head model:wolf part:ear !skin` (AND matching, ! exclusion).
+The selected mesh/texture identity is saved per checkout under XDG_STATE_HOME
+(default ~/.local/state), restored on startup, and selected again after Blender
+closes. Ctrl-C exits. The chooser evaluates the DSL, including instances;
+legacy implicit fallbacks are excluded. `--list` needs no gem.
+Set BLENDER to override the executable. The preview Python script disables
+the splash through Blender preferences, not the unsupported --no-splash flag.

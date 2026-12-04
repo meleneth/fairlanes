@@ -1,6 +1,8 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 require_relative 'battlefield_codegen'
+require_relative 'texture_preview_selection'
+require 'io/console'
 
 root = File.expand_path('..', __dir__)
 asset_root = File.join(root, 'assets/mobile')
@@ -27,34 +29,54 @@ end
 abort 'Usage: scripts/preview_texture [--list]' unless ARGV.empty?
 abort 'Interactive selection requires a terminal; use --list to inspect pairs.' unless $stdin.tty?
 
-filtered = pairs
+begin
+  require 'tty-prompt'
+rescue LoadError
+  abort 'Install the picker dependency: gem install tty-prompt -v "~> 0.23"'
+end
+
+prompt = TTY::Prompt.new(interrupt: :exit)
+state = TexturePreviewSelection.state_path(root)
+last = TexturePreviewSelection.load(state)
+categories = pairs.map { |p| p[:texture].split('/').first }.uniq.sort
+scope = 'all'
 loop do
-  puts "\nFairlanes source texture preview (#{filtered.size}/#{pairs.size} pairs)"
-  filtered.each_with_index do |pair, index|
-    puts format('%3d. %-20s %s.png', index + 1, "#{pair[:mesh]}.obj", pair[:texture])
+  visible = pairs.select { |p| scope == 'all' || p[:texture].start_with?("#{scope}/") }
+  default = visible.index { |p| TexturePreviewSelection.identity(p) == last }
+  page = [[$stdout.winsize.first - 8, 5].max, 25].min
+  choice = prompt.select("Texture workbench / #{scope} (#{visible.size} pairs)", filter: true,
+                         per_page: page, cycle: true, default: (default || 0) + 1) do |menu|
+    visible.each do |pair|
+      usage = pair[:usages].map { |u| u.split('/').first }.uniq.join(', ')
+      menu.choice "#{pair[:mesh]}.obj -> #{pair[:texture]}.png [#{usage}]", pair
+    end
+    menu.choice '[Change category]', :scope
+    menu.choice '[Advanced filter]', :filter
+    menu.choice '[Quit]', :quit
   end
-  print "\nNumber to open, text to filter, * to reset, q to quit: "
-  $stdout.flush
-  input = $stdin.gets
-  exit unless input
-  input = input.strip
-  exit if input == 'q'
-  if input == '*'
-    filtered = pairs
-  elsif input.match?(/\A\d+\z/)
-    index = input.to_i - 1
-    unless index.between?(0, filtered.size - 1)
-      warn 'Invalid selection.'
+  case choice
+  when :quit
+    break
+  when :scope
+    scope = prompt.select('Asset category', ['all'] + categories, default: (['all'] + categories).index(scope) + 1)
+    next
+  when :filter
+    query = prompt.ask('Filter (mesh:head model:wolf part:ear !skin etc.)', default: '')
+    results = visible.select { |p| TexturePreviewSelection.matches?(p, query.to_s) }
+    if results.empty?
+      warn 'No matching pairs.'
       next
     end
-    pair = filtered.fetch(index)
-    blender = ENV.fetch('BLENDER', 'blender')
-    exec blender, '--factory-startup', '--no-splash', '--python-exit-code', '1',
-         '--python', File.join(__dir__, 'preview_texture.py'), '--', pair[:obj], pair[:png]
-  elsif !input.empty?
-    query = input.downcase
-    filtered = pairs.select do |pair|
-      ([pair[:mesh], pair[:texture]] + pair[:usages]).any? { |value| value.downcase.include?(query) }
+    choice = prompt.select('Filtered assets', filter: true, per_page: page,
+                           default: (results.index { |p| TexturePreviewSelection.identity(p) == last } || 0) + 1) do |menu|
+      results.each { |p| menu.choice "#{p[:mesh]}.obj -> #{p[:texture]}.png", p }
+      menu.choice '[Back]', :back
     end
+    next if choice == :back
+  end
+  last = TexturePreviewSelection.identity(choice)
+  TexturePreviewSelection.save(state, last)
+  unless system(*TexturePreviewSelection.command(choice, __dir__))
+    warn "Blender failed (status #{$?.exitstatus}); returning to chooser."
   end
 end
