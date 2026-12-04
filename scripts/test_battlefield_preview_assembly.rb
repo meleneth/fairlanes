@@ -505,6 +505,16 @@ class BattlefieldPreviewAssemblyTest < Minitest::Test
     })
   end
 
+  def test_sludge_saint_component_textures
+    assert_component_textures('monster/sludge_saint', 'monsters/sludge_saint', {
+      'body' => %w[skin_body],
+      'crown' => %w[skin_crown],
+      'eye' => %w[skin_eye_0 skin_eye_1],
+      'arm' => %w[arm_0 arm_1],
+      'frond' => %w[frond_0 frond_1 frond_2 frond_3 frond_4],
+    })
+  end
+
   def test_primitive_and_raw_mode
     part = @models.fetch('arena/woodland_clearing').first
     manifest = BattlefieldPreviewAssembly.manifest('terrain', [part], ASSETS, tint: false)

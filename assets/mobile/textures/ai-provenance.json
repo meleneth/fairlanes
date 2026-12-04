@@ -899,6 +899,31 @@
       "original_blob": "bf9d8aa3fb8f72c9b5b782f39ca7d1eef2a997f1",
       "origin": "ai-assisted procedural UV-aligned component painting",
       "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/sludge_saint/body.png": {
+      "original_blob": "8a5a838c4248de6dc7a5cde30d10760649f39b58",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/sludge_saint/crown.png": {
+      "original_blob": "59305cbeae5558e45c898f291259016f32ef526e",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/sludge_saint/eye.png": {
+      "original_blob": "66c8471a3cf6b616ce2e38b2b2888d613c2e01d4",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/sludge_saint/arm.png": {
+      "original_blob": "74d44e2ee6a57112020804741c6fd3ac6f3f2c0f",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/sludge_saint/frond.png": {
+      "original_blob": "142a7b0e7e2b7a60f5b768e2c24a2ddbeed3a29f",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
     }
   }
 }

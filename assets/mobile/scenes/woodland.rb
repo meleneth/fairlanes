@@ -139,6 +139,18 @@ model :toad do
   end
 end
 
+model :skin_sludge_saint do
+  instance :skin, of: :slime, palette: [0.67,0.42,0.81], texture_prefix: "monsters/sludge_saint"
+  [-1,1].each_with_index do |sign,i|
+    part :"arm_#{i}", shape: :oval, mesh: :arm, texture: "monsters/sludge_saint/arm", at: [sign*0.59,0.39,0.13], size: [0.32,0.16,0.19], material: :ground, tint: [0.69,0.62,0.76]
+  end
+  5.times do |i|
+    angle = i*2*Math::PI/5
+    part :"frond_#{i}", shape: :oval, mesh: :reptile_crest, texture: "monsters/sludge_saint/frond", at: [0.37*Math.cos(angle),0.96,0.33*Math.sin(angle)], size: [0.12,0.16,0.13], material: :ground, tint: [0.68,0.82,0.56]
+  end
+end
+monster_model :sludge_saint, of: :skin_sludge_saint
+
 model :barkling do
   part :trunk, shape: :oval, mesh: :torso, texture: "monsters/barkling/trunk", at: [0,0.79,0], size: [0.48,0.69,0.42], material: :cloth, tint: [0.53,0.30,0.13]
   part :head, shape: :oval, mesh: :head, texture: "monsters/barkling/head", at: [0,1.43,0], size: [0.46,0.39,0.38], material: :cloth, tint: [0.60,0.39,0.17]
@@ -457,7 +469,6 @@ monster_model :prairie_meerkat, of: :meerkat
 {
   moss_wolf: [:wolf, [0.32,0.70,0.27]],
   rimefang_hare: [:hare, [0.62,0.89,1.0]],
-  sludge_saint: [:slime, [0.67,0.42,0.81]],
   powder_rat: [:mouse, [0.38,0.35,0.32]],
   rifle_hare: [:hare, [0.38,0.48,0.29]],
   trench_wolf: [:wolf, [0.39,0.42,0.34]],
