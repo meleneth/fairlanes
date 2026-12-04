@@ -40,9 +40,9 @@ class BattlefieldCompiler
     # Leave an open central combat lane in the shallow perspective view.
     # Offset the rear ranks to keep silhouettes from stacking vertically.
     @formations[@scene_name] = [-1,1].map do |side|
-      [4.0,5.8].each_with_index.flat_map do |distance, rank|
+      [4.0,6.43].each_with_index.flat_map do |distance, rank|
         [-1,0,1].map do |column|
-          [(column*2.1 + rank*side*0.65)*width,0.065,distance*side*depth]
+          [(column*2.625 + rank*side*0.85)*width,0.065,distance*side*depth]
         end
       end
     end
