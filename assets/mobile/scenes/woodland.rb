@@ -484,11 +484,26 @@ model :dragonfly_cutter do
 end
 monster_model :dragonfly_cutter, of: :dragonfly_cutter
 
+# Owlshade: broad feathered wings, facial discs and hooked beak.
+model :owlshade do
+  part :body, shape: :oval, mesh: :torso, texture: "monsters/owlshade/body", at: [0,1.0,0], size: [0.40,0.55,0.32], material: :cloth, tint: [0.36,0.30,0.49]
+  part :head, shape: :oval, mesh: :head, texture: "monsters/owlshade/head", at: [0,1.43,0.19], size: [0.37,0.31,0.29], material: :cloth, tint: [0.40,0.33,0.53]
+  [-1,1].each_with_index do |sign,i|
+    part :"wing_#{i}", shape: :oval, mesh: sign == -1 ? :wing_left : :wing_right, texture: "monsters/owlshade/wing_#{i}", at: [sign*0.54,1.15,-0.1], size: [0.72,0.55,0.15], material: :cloth, tint: [0.44,0.36,0.58]
+    part :"disc_#{i}", shape: :oval, mesh: :head, texture: "monsters/owlshade/disc", at: [sign*0.17,1.43,0.43], size: [0.19,0.21,0.075], material: :cloth, tint: [0.73,0.65,0.79]
+    part :"eye_#{i}", shape: :oval, mesh: :eye, texture: "monsters/owlshade/eye", at: [sign*0.17,1.46,0.51], size: [0.10,0.11,0.045], material: :cloth, tint: [1,0.76,0.24]
+    part :"tuft_#{i}", shape: :oval, mesh: :horn, texture: "monsters/owlshade/tuft", at: [sign*0.24,1.72,0.16], size: [0.09,0.17,0.09], material: :cloth, tint: [0.36,0.29,0.48]
+    part :"talon_#{i}", shape: :oval, mesh: :boot, texture: "monsters/owlshade/talon", at: [sign*0.17,0.51,0.14], size: [0.12,0.11,0.18], material: :cloth, tint: [0.63,0.48,0.29]
+  end
+  part :beak, shape: :oval, mesh: :stinger, texture: "monsters/owlshade/beak", at: [0,1.31,0.47], size: [0.08,0.12,0.09], material: :metal, tint: [0.76,0.54,0.24]
+  part :tail, shape: :oval, mesh: :arm, texture: "monsters/owlshade/tail", at: [0,0.65,-0.35], size: [0.19,0.28,0.17], material: :cloth, tint: [0.35,0.29,0.48]
+end
+monster_model :owlshade, of: :owlshade
+
 # Flying insects and birds: narrow or broad bodies, distinct wing palettes.
 {
   mosquito_choir: [[0.17,0.22,0.60], [0.53,0.26,0.28], [0.77,0.85,0.72], true],
   carrion_dragonfly: [[0.23,0.25,0.72], [0.40,0.25,0.51], [0.76,0.49,0.72], true],
-  owlshade: [[0.40,0.55,0.32], [0.27,0.21,0.40], [0.44,0.36,0.58], false],
   mine_canary_revenant: [[0.25,0.36,0.27], [0.72,0.83,0.36], [0.83,0.96,0.64], false],
   smoke_crow: [[0.32,0.44,0.38], [0.18,0.20,0.23], [0.38,0.40,0.48], false]
 }.each do |kind,(body,color,wing,insect)|
