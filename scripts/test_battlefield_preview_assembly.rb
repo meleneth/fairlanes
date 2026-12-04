@@ -23,8 +23,8 @@ class BattlefieldPreviewAssemblyTest < Minitest::Test
     assert_equal 'head', head.fetch(:mesh)
     assert_equal 'monsters/wolf/head', head.fetch(:texture)
     assert head.fetch(:explicit)
-    assert_in_delta 0.75, head.fetch(:at)[1]
-    assert_equal [0.36, 0.36, 0.39], head.fetch(:size)
+    assert_in_delta 0.61, head.fetch(:at)[1]
+    assert_equal [0.36, 0.32, 0.39], head.fetch(:size)
     manifest = BattlefieldPreviewAssembly.manifest('monster/grass_wolf', parts, ASSETS)
     assert_equal 1, manifest.fetch(:schema)
     assert manifest.fetch(:tint)
