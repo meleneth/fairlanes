@@ -2099,6 +2099,181 @@
       "original_blob": "7c65a3222db12a5f7fe12d1373df42ad7305b078",
       "origin": "ai-assisted procedural UV-aligned component painting",
       "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/ceiling_grudge/torso.png": {
+      "original_blob": "2cacdbacaa97e4e9d4c98680333e655efb759bad",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/ceiling_grudge/head.png": {
+      "original_blob": "5793be7280cba54f39e6a743520596efefbbc374",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/ceiling_grudge/core.png": {
+      "original_blob": "8efd841afde50790b5f26350624895f9cc7324f2",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/ceiling_grudge/shoulder.png": {
+      "original_blob": "7810efebc8f267353dcdc553810d2d4977a87b26",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/ceiling_grudge/arm.png": {
+      "original_blob": "3dce5efe0670fb8a51dad6a1d8188bc2c6457326",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/ceiling_grudge/fist.png": {
+      "original_blob": "019dee8cdea8ab36dc22163e4feede32147b6686",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/ceiling_grudge/leg.png": {
+      "original_blob": "00f329557fe0340e76a964fae8b585bc68e43961",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/ceiling_grudge/eye.png": {
+      "original_blob": "533bfba638db654b1ce9aad38b4ffed80902a9a0",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/rust_loader/torso.png": {
+      "original_blob": "142b7f8c408df3b7ae10c7207eecca466452fc9d",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/rust_loader/head.png": {
+      "original_blob": "707843357b24a1be01ea0e3ff71d1a0955968317",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/rust_loader/core.png": {
+      "original_blob": "61a8812f4efff013104576416e7ca81aff08d2a2",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/rust_loader/shoulder.png": {
+      "original_blob": "c94c3abaeabd5000b9ecc3989b280c20a1cd1916",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/rust_loader/arm.png": {
+      "original_blob": "e542ada0b6ebbe0bb85c330b08818bf4af9b851f",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/rust_loader/fist.png": {
+      "original_blob": "cf1fa413776b862c65e7711b80fab48de36c32c0",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/rust_loader/leg.png": {
+      "original_blob": "28ae844a9ba25dfeb9e15779cea2935f98dfb799",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/rust_loader/eye.png": {
+      "original_blob": "9f598ad7767fe00cedb8a80b140580a8111c17b3",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/rust_loader/joint.png": {
+      "original_blob": "3493d0338f952bf90cf2777a617a6b27c727d819",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/kernel_grudge/torso.png": {
+      "original_blob": "5b364a5f1cfd7f0a7e90950da150c1a2da5f6349",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/kernel_grudge/head.png": {
+      "original_blob": "a39e0d7177877d7b206de1d412907b9014277a32",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/kernel_grudge/core.png": {
+      "original_blob": "61a5c5cc3a993b08ab7fd9f254b5077679fb6883",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/kernel_grudge/shoulder.png": {
+      "original_blob": "ef5accb088e7fab6f07096cc10b8772fe0bec3c1",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/kernel_grudge/arm.png": {
+      "original_blob": "9ecad9bbfb98b2e6e645831dd1eb045f03b0d18b",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/kernel_grudge/fist.png": {
+      "original_blob": "2e8c21537ac1380aa43788949cabce6a9a80098f",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/kernel_grudge/leg.png": {
+      "original_blob": "3d826553fca764ec503cb8e3652995baf63d9472",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/kernel_grudge/eye.png": {
+      "original_blob": "db08d624e698646ee12467a81004f51551dbba51",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/kernel_grudge/joint.png": {
+      "original_blob": "b3354d0a70ce6f53865bb530fdf55f710f524586",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/segfault_loader/torso.png": {
+      "original_blob": "1699862391a2b61f889b390f59643585ed518680",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/segfault_loader/head.png": {
+      "original_blob": "639caf131f926f05e4a7ef34f28a8cf4ee520983",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/segfault_loader/core.png": {
+      "original_blob": "14d293ea949c35850fa14d0230bbb286e1cf0c5d",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/segfault_loader/shoulder.png": {
+      "original_blob": "e62f0fb17e32fa718f7900acee7280b289661862",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/segfault_loader/arm.png": {
+      "original_blob": "768c89e99f5c399ff1a92e0146f30db03b27a009",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/segfault_loader/fist.png": {
+      "original_blob": "4f7c00ef395269dbf7c2d1892837f39bce8f57e1",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/segfault_loader/leg.png": {
+      "original_blob": "186efa8150c38793b181165d413fb83e8f583210",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/segfault_loader/eye.png": {
+      "original_blob": "7b424572c032259bbb63cda2aa41603ad72d296a",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/segfault_loader/joint.png": {
+      "original_blob": "59279ba96fd20bcb34844aacc1d5df47f899da61",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
     }
   }
 }

@@ -409,23 +409,23 @@ end
 
 # Stone and mechanical constructs share independent hands, limbs and cores.
 {
-  grudge: [[0.55,0.57,0.60], [0.94,0.63,0.21], false],
-  rust_construct: [[0.69,0.36,0.19], [0.96,0.72,0.22], true],
-  kernel_construct: [[0.39,0.43,0.60], [0.46,0.91,1], true],
-  segfault_construct: [[0.46,0.36,0.66], [1,0.24,0.62], true]
+  ceiling_grudge: [[0.55,0.57,0.60], [0.94,0.63,0.21], false],
+  rust_loader: [[0.69,0.36,0.19], [0.96,0.72,0.22], true],
+  kernel_grudge: [[0.39,0.43,0.60], [0.46,0.91,1], true],
+  segfault_loader: [[0.46,0.36,0.66], [1,0.24,0.62], true]
 }.each do |name,(stone,energy,machine)|
   model name do
-    part :torso, shape: :oval, mesh: :stone_block, at: [0,0.93,0], size: [0.58,0.61,0.42], material: :metal, tint: stone
-    part :head, shape: :oval, mesh: :stone_block, at: [0,1.65,0], size: [0.36,0.34,0.31], material: :metal, tint: stone
-    part :core, shape: :oval, mesh: :mechanical_core, at: [0,1.05,0.42], size: [0.24,0.24,0.11], material: :metal, tint: energy
+    part :torso, shape: :oval, mesh: :stone_block, texture: "monsters/#{name}/torso", at: [0,0.93,0], size: [0.58,0.61,0.42], material: :metal, tint: stone
+    part :head, shape: :oval, mesh: :stone_block, texture: "monsters/#{name}/head", at: [0,1.65,0], size: [0.36,0.34,0.31], material: :metal, tint: stone
+    part :core, shape: :oval, mesh: :mechanical_core, texture: "monsters/#{name}/core", at: [0,1.05,0.42], size: [0.24,0.24,0.11], material: :metal, tint: energy
     [-1,1].each_with_index do |sign,i|
-      part :"shoulder_#{i}", shape: :oval, mesh: :stone_block, at: [sign*0.63,1.24,0], size: [0.28,0.29,0.29], material: :metal, tint: stone
-      part :"arm_#{i}", shape: :oval, mesh: :stone_block, at: [sign*0.69,0.89,0], size: [0.21,0.34,0.23], material: :metal, tint: stone
-      part :"fist_#{i}", shape: :oval, mesh: :rock_fist, at: [sign*0.75,0.51,0.10], size: [0.30,0.28,0.29], material: :metal, tint: stone
-      part :"leg_#{i}", shape: :oval, mesh: :stone_block, at: [sign*0.25,0.33,0], size: [0.23,0.33,0.25], material: :metal, tint: stone
-      part :"eye_#{i}", shape: :oval, mesh: :eye, at: [sign*0.13,1.70,0.31], size: [0.085,0.065,0.04], material: :metal, tint: energy
+      part :"shoulder_#{i}", shape: :oval, mesh: :stone_block, texture: "monsters/#{name}/shoulder", at: [sign*0.63,1.24,0], size: [0.28,0.29,0.29], material: :metal, tint: stone
+      part :"arm_#{i}", shape: :oval, mesh: :stone_block, texture: "monsters/#{name}/arm", at: [sign*0.69,0.89,0], size: [0.21,0.34,0.23], material: :metal, tint: stone
+      part :"fist_#{i}", shape: :oval, mesh: :rock_fist, texture: "monsters/#{name}/fist", at: [sign*0.75,0.51,0.10], size: [0.30,0.28,0.29], material: :metal, tint: stone
+      part :"leg_#{i}", shape: :oval, mesh: :stone_block, texture: "monsters/#{name}/leg", at: [sign*0.25,0.33,0], size: [0.23,0.33,0.25], material: :metal, tint: stone
+      part :"eye_#{i}", shape: :oval, mesh: :eye, texture: "monsters/#{name}/eye", at: [sign*0.13,1.70,0.31], size: [0.085,0.065,0.04], material: :metal, tint: energy
       if machine
-        part :"joint_#{i}", shape: :oval, mesh: :mechanical_core, at: [sign*0.65,1.01,0.21], size: [0.15,0.15,0.09], material: :metal, tint: energy
+        part :"joint_#{i}", shape: :oval, mesh: :mechanical_core, texture: "monsters/#{name}/joint", at: [sign*0.65,1.01,0.21], size: [0.15,0.15,0.09], material: :metal, tint: energy
       end
     end
   end
@@ -441,10 +441,10 @@ monster_model :salamander, of: :salamander
 monster_model :glass_lizard, of: :glass_lizard
 monster_model :prism_newt, of: :prism_newt
 monster_model :chrome_gecko, of: :chrome_gecko
-monster_model :ceiling_grudge, of: :grudge
-monster_model :rust_loader, of: :rust_construct
-monster_model :kernel_grudge, of: :kernel_construct
-monster_model :segfault_loader, of: :segfault_construct
+monster_model :ceiling_grudge, of: :ceiling_grudge
+monster_model :rust_loader, of: :rust_loader
+monster_model :kernel_grudge, of: :kernel_grudge
+monster_model :segfault_loader, of: :segfault_loader
 
 # Arena recipes: authored landmarks and fixed terrain, with separate formation metadata.
 # All coordinates are world units; props remain outside the central combat lanes.

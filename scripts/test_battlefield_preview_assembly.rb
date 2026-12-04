@@ -915,6 +915,61 @@ class BattlefieldPreviewAssemblyTest < Minitest::Test
     })
   end
 
+  def test_ceiling_grudge_component_textures
+    assert_component_textures('monster/ceiling_grudge', 'monsters/ceiling_grudge', {
+      'torso' => %w[torso],
+      'head' => %w[head],
+      'core' => %w[core],
+      'shoulder' => %w[shoulder_0 shoulder_1],
+      'arm' => %w[arm_0 arm_1],
+      'fist' => %w[fist_0 fist_1],
+      'leg' => %w[leg_0 leg_1],
+      'eye' => %w[eye_0 eye_1],
+    })
+  end
+
+  def test_rust_loader_component_textures
+    assert_component_textures('monster/rust_loader', 'monsters/rust_loader', {
+      'torso' => %w[torso],
+      'head' => %w[head],
+      'core' => %w[core],
+      'shoulder' => %w[shoulder_0 shoulder_1],
+      'arm' => %w[arm_0 arm_1],
+      'fist' => %w[fist_0 fist_1],
+      'leg' => %w[leg_0 leg_1],
+      'eye' => %w[eye_0 eye_1],
+      'joint' => %w[joint_0 joint_1],
+    })
+  end
+
+  def test_kernel_grudge_component_textures
+    assert_component_textures('monster/kernel_grudge', 'monsters/kernel_grudge', {
+      'torso' => %w[torso],
+      'head' => %w[head],
+      'core' => %w[core],
+      'shoulder' => %w[shoulder_0 shoulder_1],
+      'arm' => %w[arm_0 arm_1],
+      'fist' => %w[fist_0 fist_1],
+      'leg' => %w[leg_0 leg_1],
+      'eye' => %w[eye_0 eye_1],
+      'joint' => %w[joint_0 joint_1],
+    })
+  end
+
+  def test_segfault_loader_component_textures
+    assert_component_textures('monster/segfault_loader', 'monsters/segfault_loader', {
+      'torso' => %w[torso],
+      'head' => %w[head],
+      'core' => %w[core],
+      'shoulder' => %w[shoulder_0 shoulder_1],
+      'arm' => %w[arm_0 arm_1],
+      'fist' => %w[fist_0 fist_1],
+      'leg' => %w[leg_0 leg_1],
+      'eye' => %w[eye_0 eye_1],
+      'joint' => %w[joint_0 joint_1],
+    })
+  end
+
   def test_primitive_and_raw_mode
     part = @models.fetch('arena/woodland_clearing').first
     manifest = BattlefieldPreviewAssembly.manifest('terrain', [part], ASSETS, tint: false)
