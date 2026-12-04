@@ -574,6 +574,46 @@
       "original_blob": "3fdbcc47615cb290776e91a35ea123244ef67b78",
       "origin": "ai-assisted procedural UV-aligned paint-over",
       "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/wolf/body.png": {
+      "original_blob": "ab45ba9bc2908eceeafe396bea9e56628e34637e",
+      "origin": "ai-assisted procedural UV-aligned paint-over",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/wolf/head.png": {
+      "original_blob": "f6f15e26fb5d8ed20c0a9f17164f26a0bb2fd88c",
+      "origin": "ai-assisted procedural UV-aligned paint-over",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/wolf/ear.png": {
+      "original_blob": "b64635970d3e03efcda9cf874a6eee944a9e6655",
+      "origin": "ai-assisted procedural UV-aligned paint-over",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/wolf/eye.png": {
+      "original_blob": "75022c326b0754ea89b95ae933369c8a825d9aed",
+      "origin": "ai-assisted procedural UV-aligned paint-over",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/wolf/paw.png": {
+      "original_blob": "3756925f015a2aebdf9ac73d76d28de49b50cc5f",
+      "origin": "ai-assisted procedural UV-aligned paint-over",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/wolf/muzzle.png": {
+      "original_blob": "9ad5a5aa9e9c6f8b9bc9ca5e5dbde7562f0f0331",
+      "origin": "ai-assisted procedural UV-aligned paint-over",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/wolf/nose.png": {
+      "original_blob": "a83dfce655083dc0a9571a547cbb6141ab4ff396",
+      "origin": "ai-assisted procedural UV-aligned paint-over",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/wolf/tail.png": {
+      "original_blob": "9b65914b85196e992cbc4da4b73a62b0f7193ad3",
+      "origin": "ai-assisted procedural UV-aligned paint-over",
+      "human_reviewed": false
     }
   }
 }
