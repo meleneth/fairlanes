@@ -92,6 +92,42 @@ module BattlefieldAtlas
     [w, h, rgba]
   end
 
+  # Extend RGB into transparent texels without changing source alpha. Each
+  # pass reads only the previous frontier; ties resolve in fixed neighbor order.
+  # Effects are excluded: transparent effect pixels carry intentional semantics.
+  def dilate(width, height, source, radius: PADDING)
+    result = source.dup
+    known = Array.new(width * height) { |i| source.getbyte(i * 4 + 3) > 0 }
+    radius.times do
+      additions = []
+      known.each_index do |i|
+        next if known[i]
+        x, y = i % width, i / width
+        donor = nil
+        [-1, 0, 1].each do |dy|
+          [-1, 0, 1].each do |dx|
+            next if dx.zero? && dy.zero?
+            nx, ny = x + dx, y + dy
+            next unless nx.between?(0, width - 1) && ny.between?(0, height - 1)
+            j = ny * width + nx
+            if known[j]
+              donor = j
+              break
+            end
+          end
+          break if donor
+        end
+        additions << [i, donor] if donor
+      end
+      break if additions.empty?
+      additions.each do |i, donor|
+        result[i * 4, 3] = result.byteslice(donor * 4, 3)
+        known[i] = true
+      end
+    end
+    result
+  end
+
   def power_of_two(value)
     1 << (value - 1).bit_length
   end
@@ -125,7 +161,9 @@ module BattlefieldAtlas
     images = files.map do |file|
       name = file.delete_prefix(root + '/').delete_suffix('.png')
       raise ArgumentError, "invalid texture key #{name}" unless name.match?(/\A[a-z0-9_]+(?:\/[a-z0-9_]+)*\z/)
-      [name, *decode(File.binread(file))]
+      w, h, source = decode(File.binread(file))
+      source = dilate(w, h, source) unless name.start_with?('effects/')
+      [name, w, h, source]
     rescue StandardError => e
       raise ArgumentError, "#{file}: #{e.message}"
     end

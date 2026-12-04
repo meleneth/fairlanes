@@ -28,6 +28,26 @@ class BattlefieldAtlasTest < Minitest::Test
     end
   end
 
+  def test_dilation_preserves_source_and_alpha
+    clear = "\0".b * 4
+    red = [190, 20, 40, 255].pack('C4')
+    source = clear * 3 + red + clear * 3
+    result = BattlefieldAtlas.dilate(7, 1, source)
+    assert_equal clear * 3 + red + clear * 3, source
+    assert_equal clear, result.byteslice(0, 4)
+    assert_equal clear, result.byteslice(24, 4)
+    assert_equal [190, 20, 40, 0].pack('C4'), result.byteslice(4, 4)
+    assert_equal red, result.byteslice(12, 4)
+    assert_equal [190, 20, 40, 0].pack('C4'), result.byteslice(20, 4)
+  end
+
+  def test_dilation_never_crosses_image_boundary
+    red = [255, 0, 0, 255].pack('C4')
+    clear = "\0".b * 4
+    result = BattlefieldAtlas.dilate(4, 2, clear * 3 + red + clear * 4, radius: 1)
+    assert_equal clear, result.byteslice(4 * 4, 4)
+  end
+
   def test_rejects_bad_input
     assert_raises(ArgumentError) { BattlefieldAtlas.decode('not a png') }
     Dir.mktmpdir { |root| assert_raises(ArgumentError) { BattlefieldAtlas.compile(root) } }
