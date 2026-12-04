@@ -564,7 +564,7 @@ class BattlefieldScene {
             if(part.id=="shield" && appearance.offhand!=HandVisual::Shield) continue;
             if((part.id=="sword" || part.id=="sword_guard") && appearance.mainhand!=HandVisual::Blade) continue;
             if(part.id.ends_with("_boot") && appearance.boots==ArmorVisual::Plate) {
-              part.material=Material::Metal; part.tint={0.72F,0.78F,0.89F};
+              part.material=Material::Metal; part.texture={}; part.tint={0.72F,0.78F,0.89F};
             }
           }
           emit_character_part(part);

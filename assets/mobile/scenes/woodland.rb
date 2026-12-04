@@ -1,14 +1,14 @@
 # frozen_string_literal: true
 # Prototype models in local coordinates, facing +Z. Parts are independently named.
 model :chibi do
-  part :torso, shape: :oval, mesh: :torso, at: [0,0.75,0], size: [0.53,0.61,0.38], material: :cloth, tint: [0.40,0.63,0.95]
-  part :head, shape: :oval, mesh: :head, at: [0,1.55,0], size: [0.63,0.61,0.54], material: :cloth, tint: [1,0.86,0.72]
-  part :helmet, shape: :oval, mesh: :helmet, at: [0,1.90,0], size: [0.66,0.35,0.57], material: :metal, tint: [0.40,0.63,0.95]
+  part :torso, shape: :oval, mesh: :torso, texture: "characters/parts/torso", at: [0,0.75,0], size: [0.53,0.61,0.38], material: :cloth, tint: [0.40,0.63,0.95]
+  part :head, shape: :oval, mesh: :head, texture: "characters/parts/head", at: [0,1.55,0], size: [0.63,0.61,0.54], material: :cloth, tint: [1,0.86,0.72]
+  part :helmet, shape: :oval, mesh: :helmet, texture: "characters/parts/helmet", at: [0,1.90,0], size: [0.66,0.35,0.57], material: :metal, tint: [0.40,0.63,0.95]
   %i[left right].zip([-1,1]).each do |side, sign|
-    part :"#{side}_boot", shape: :oval, mesh: :boot, at: [sign*0.26,0.23,0], size: [0.23,0.25,0.31], material: :cloth, tint: [0.43,0.32,0.25]
-    part :"#{side}_shoulder", shape: :oval, mesh: :shoulder, at: [sign*0.58,0.91,0], size: [0.25,0.24,0.26], material: :metal, tint: [0.40,0.63,0.95]
-    part :"#{side}_arm", shape: :oval, mesh: :arm, at: [sign*0.58,0.62,0], size: [0.18,0.34,0.18], material: :cloth, tint: [1,0.86,0.72]
-    part :"#{side}_eye", shape: :oval, mesh: :eye, at: [sign*0.22,1.58,0.50], size: [0.078,0.10,0.045], material: :cloth, tint: [0.11,0.12,0.10]
+    part :"#{side}_boot", shape: :oval, mesh: :boot, texture: "characters/parts/boot", at: [sign*0.26,0.23,0], size: [0.23,0.25,0.31], material: :cloth, tint: [0.43,0.32,0.25]
+    part :"#{side}_shoulder", shape: :oval, mesh: :shoulder, texture: "characters/parts/shoulder", at: [sign*0.58,0.91,0], size: [0.25,0.24,0.26], material: :metal, tint: [0.40,0.63,0.95]
+    part :"#{side}_arm", shape: :oval, mesh: :arm, texture: "characters/parts/arm", at: [sign*0.58,0.62,0], size: [0.18,0.34,0.18], material: :cloth, tint: [1,0.86,0.72]
+    part :"#{side}_eye", shape: :oval, mesh: :eye, texture: "characters/parts/eye", at: [sign*0.22,1.58,0.50], size: [0.078,0.10,0.045], material: :cloth, tint: [0.11,0.12,0.10]
   end
   part :shield, shape: :oval, mesh: :shield, at: [-0.76,0.69,0.22], size: [0.36,0.49,0.12], material: :metal, tint: [0.4,0.63,0.95]
   part :sword, shape: :box, mesh: :sword, at: [0.80,1.03,0], size: [0.14,0.71,0.13], material: :metal, tint: [0.95,0.97,1]
@@ -17,7 +17,7 @@ end
 
 # Alternative equipment parts share the same local attachment coordinates.
 model :gear_variants do
-  part :cloth_helm, shape: :oval, mesh: :wizard_hat, at: [0,2.45,0], size: [0.88,0.35,0.79], material: :cloth, tint: [0.49,0.35,0.82]
+  part :cloth_helm, shape: :oval, mesh: :wizard_hat, texture: "characters/parts/wizard_hat", at: [0,2.45,0], size: [0.88,0.35,0.79], material: :cloth, tint: [0.49,0.35,0.82]
   part :leather_helm, shape: :oval, mesh: :leather_cap, at: [0,1.91,0], size: [0.67,0.32,0.58], material: :cloth, tint: [0.64,0.40,0.24]
   part :plate_chest, shape: :oval, mesh: :plate_chest, at: [0,0.75,0], size: [0.56,0.60,0.40], material: :metal, tint: [0.72,0.78,0.89]
   part :leather_chest, shape: :oval, mesh: :leather_chest, at: [0,0.75,0], size: [0.55,0.60,0.40], material: :cloth, tint: [0.68,0.43,0.26]
@@ -75,18 +75,18 @@ end
   wolf: [[0.47,0.45,0.69], [0.36,0.36,0.39], [0.14,0.25,0.10], [0.51,0.63,0.45]]
 }.each do |name, (body, head, ear, fur)|
   model name do
-    part :body, shape: :oval, mesh: :torso, at: [0,body[1]+0.15,0], size: body, material: :cloth, tint: fur
-    part :head, shape: :oval, mesh: :head, at: [0,body[1]+0.30,body[2]*0.75], size: head, material: :cloth, tint: fur
+    part :body, shape: :oval, mesh: :torso, texture: (name == :wolf ? "monsters/wolf/body" : nil), at: [0,body[1]+0.15,0], size: body, material: :cloth, tint: fur
+    part :head, shape: :oval, mesh: :head, texture: (name == :wolf ? "monsters/wolf/head" : nil), at: [0,body[1]+0.30,body[2]*0.75], size: head, material: :cloth, tint: fur
     [-1,1].each_with_index do |sign, index|
-      part :"ear_#{index}", shape: :oval, mesh: :arm, at: [sign*head[0]*0.65,body[1]+0.30+head[1]*0.8,body[2]*0.72], size: ear, material: :cloth, tint: fur
-      part :"eye_#{index}", shape: :oval, mesh: :eye, at: [sign*head[0]*0.55,body[1]+0.37,body[2]*0.75+head[2]*0.84], size: [0.055,0.066,0.035], material: :cloth, tint: [0.08,0.06,0.05]
+      part :"ear_#{index}", shape: :oval, mesh: :arm, texture: (name == :wolf ? "monsters/wolf/ear" : nil), at: [sign*head[0]*0.65,body[1]+0.30+head[1]*0.8,body[2]*0.72], size: ear, material: :cloth, tint: fur
+      part :"eye_#{index}", shape: :oval, mesh: :eye, texture: (name == :wolf ? "monsters/wolf/eye" : nil), at: [sign*head[0]*0.55,body[1]+0.37,body[2]*0.75+head[2]*0.84], size: [0.055,0.066,0.035], material: :cloth, tint: [0.08,0.06,0.05]
       [-1,1].each_with_index do |rank, row|
-        part :"paw_#{index}_#{row}", shape: :oval, mesh: :boot, at: [sign*body[0]*0.65,0.17,rank*body[2]*0.58], size: [0.13,0.18,0.19], material: :cloth, tint: fur
+        part :"paw_#{index}_#{row}", shape: :oval, mesh: :boot, texture: (name == :wolf ? "monsters/wolf/paw" : nil), at: [sign*body[0]*0.65,0.17,rank*body[2]*0.58], size: [0.13,0.18,0.19], material: :cloth, tint: fur
       end
     end
-    part :muzzle, shape: :oval, mesh: :head, at: [0,body[1]+0.19,body[2]*0.75+head[2]*0.8], size: [head[0]*0.64,0.13,0.20], material: :cloth, tint: [0.89,0.83,0.72]
-    part :nose, shape: :oval, mesh: :eye, at: [0,body[1]+0.24,body[2]*0.75+head[2]+0.14], size: [0.085,0.06,0.05], material: :cloth, tint: [0.13,0.09,0.07]
-    part :tail, shape: :oval, mesh: :arm, at: [0,body[1]+0.10,-body[2]-0.15], size: [0.09,name == :hare ? 0.13 : 0.16,name == :hare ? 0.13 : 0.37], material: :cloth, tint: fur
+    part :muzzle, shape: :oval, mesh: :head, texture: (name == :wolf ? "monsters/wolf/muzzle" : nil), at: [0,body[1]+0.19,body[2]*0.75+head[2]*0.8], size: [head[0]*0.64,0.13,0.20], material: :cloth, tint: [0.89,0.83,0.72]
+    part :nose, shape: :oval, mesh: :eye, texture: (name == :wolf ? "monsters/wolf/nose" : nil), at: [0,body[1]+0.24,body[2]*0.75+head[2]+0.14], size: [0.085,0.06,0.05], material: :cloth, tint: [0.13,0.09,0.07]
+    part :tail, shape: :oval, mesh: :arm, texture: (name == :wolf ? "monsters/wolf/tail" : nil), at: [0,body[1]+0.10,-body[2]-0.15], size: [0.09,name == :hare ? 0.13 : 0.16,name == :hare ? 0.13 : 0.37], material: :cloth, tint: fur
   end
 end
 
