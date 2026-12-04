@@ -347,20 +347,20 @@ monster_model :miasma_toad, of: :skin_miasma_toad
 
 # Fungal kit: separate stem, cap, spores, arms and feet.
 {
-  mushroom_sprout: [[0.59,0.42,0.57], [0.91,0.24,0.19], 0.85],
-  mushroom_elder: [[0.82,0.52,0.76], [0.54,0.34,0.73], 1.15]
-}.each do |name,(cap,color,height)|
+  mushroom_sprout: [:gorecap_sprout, [0.59,0.42,0.57], [0.91,0.24,0.19], 0.85],
+  mushroom_elder: [:rotcap_elder, [0.82,0.52,0.76], [0.54,0.34,0.73], 1.15]
+}.each do |name,(kind,cap,color,height)|
   model name do
-    part :stalk, shape: :oval, mesh: :mushroom_stalk, at: [0,height*0.55,0], size: [0.33,height*0.55,0.29], material: :cloth, tint: [0.91,0.82,0.64]
-    part :cap, shape: :oval, mesh: :mushroom_cap, at: [0,height,0], size: cap, material: :cloth, tint: color
+    part :stalk, shape: :oval, mesh: :mushroom_stalk, texture: "monsters/#{kind}/stalk", at: [0,height*0.55,0], size: [0.33,height*0.55,0.29], material: :cloth, tint: [0.91,0.82,0.64]
+    part :cap, shape: :oval, mesh: :mushroom_cap, texture: "monsters/#{kind}/cap", at: [0,height,0], size: cap, material: :cloth, tint: color
     [-1,1].each_with_index do |sign,i|
-      part :"arm_#{i}", shape: :oval, mesh: :arm, at: [sign*0.40,height*0.48,0], size: [0.18,0.25,0.17], material: :cloth, tint: [0.87,0.78,0.59]
-      part :"foot_#{i}", shape: :oval, mesh: :boot, at: [sign*0.18,0.13,0.10], size: [0.17,0.14,0.20], material: :cloth, tint: [0.78,0.66,0.46]
-      part :"eye_#{i}", shape: :oval, mesh: :eye, at: [sign*0.13,height*0.65,0.27], size: [0.07,0.09,0.04], material: :cloth, tint: [0.14,0.08,0.10]
-      part :"cap_spot_#{i}", shape: :oval, mesh: :eye, at: [sign*cap[0]*0.45,height+cap[1]*0.66,cap[2]*0.52], size: [0.12,0.06,0.09], material: :cloth, tint: [1,0.87,0.61]
+      part :"arm_#{i}", shape: :oval, mesh: :arm, texture: "monsters/#{kind}/arm", at: [sign*0.40,height*0.48,0], size: [0.18,0.25,0.17], material: :cloth, tint: [0.87,0.78,0.59]
+      part :"foot_#{i}", shape: :oval, mesh: :boot, texture: "monsters/#{kind}/foot", at: [sign*0.18,0.13,0.10], size: [0.17,0.14,0.20], material: :cloth, tint: [0.78,0.66,0.46]
+      part :"eye_#{i}", shape: :oval, mesh: :eye, texture: "monsters/#{kind}/eye", at: [sign*0.13,height*0.65,0.27], size: [0.07,0.09,0.04], material: :cloth, tint: [0.14,0.08,0.10]
+      part :"cap_spot_#{i}", shape: :oval, mesh: :eye, texture: "monsters/#{kind}/cap_spot", at: [sign*cap[0]*0.45,height+cap[1]*0.66,cap[2]*0.52], size: [0.12,0.06,0.09], material: :cloth, tint: [1,0.87,0.61]
     end
     if name == :mushroom_elder
-      part :spore_crown, shape: :oval, mesh: :mushroom_cap, at: [0,height+0.42,-0.15], size: [0.32,0.26,0.32], material: :cloth, tint: [0.78,0.48,0.88]
+      part :spore_crown, shape: :oval, mesh: :mushroom_cap, texture: "monsters/#{kind}/spore_crown", at: [0,height+0.42,-0.15], size: [0.32,0.26,0.32], material: :cloth, tint: [0.78,0.48,0.88]
     end
   end
 end

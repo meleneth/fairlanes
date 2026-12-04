@@ -469,6 +469,29 @@ class BattlefieldPreviewAssemblyTest < Minitest::Test
     })
   end
 
+  def test_gorecap_sprout_component_textures
+    assert_component_textures('monster/gorecap_sprout', 'monsters/gorecap_sprout', {
+      'stalk' => %w[stalk],
+      'cap' => %w[cap],
+      'arm' => %w[arm_0 arm_1],
+      'foot' => %w[foot_0 foot_1],
+      'eye' => %w[eye_0 eye_1],
+      'cap_spot' => %w[cap_spot_0 cap_spot_1],
+    })
+  end
+
+  def test_rotcap_elder_component_textures
+    assert_component_textures('monster/rotcap_elder', 'monsters/rotcap_elder', {
+      'stalk' => %w[stalk],
+      'cap' => %w[cap],
+      'arm' => %w[arm_0 arm_1],
+      'foot' => %w[foot_0 foot_1],
+      'eye' => %w[eye_0 eye_1],
+      'cap_spot' => %w[cap_spot_0 cap_spot_1],
+      'spore_crown' => %w[spore_crown],
+    })
+  end
+
   def test_primitive_and_raw_mode
     part = @models.fetch('arena/woodland_clearing').first
     manifest = BattlefieldPreviewAssembly.manifest('terrain', [part], ASSETS, tint: false)

@@ -794,6 +794,71 @@
       "original_blob": "04a762d64bdecc20ed936da9a5a66ec948ec2125",
       "origin": "ai-assisted procedural UV-aligned component painting",
       "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/gorecap_sprout/stalk.png": {
+      "original_blob": "3e9fe37dd0ec92196e0e5143ca9704f8e840c1b6",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/gorecap_sprout/cap.png": {
+      "original_blob": "1d44de3181db556574b5a96dc954d2cee2b986bc",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/gorecap_sprout/arm.png": {
+      "original_blob": "720596af6014cb720245d6093dc9331dfe408a37",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/gorecap_sprout/foot.png": {
+      "original_blob": "24e241ae36c4862fe62c7c612b7c715a452456e7",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/gorecap_sprout/eye.png": {
+      "original_blob": "18757227d1752b1c1361d8c5bcfde04ffe3f01a4",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/gorecap_sprout/cap_spot.png": {
+      "original_blob": "0597e1fd0b75036b787cd2db638e20d5ded6e06c",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/rotcap_elder/stalk.png": {
+      "original_blob": "aa2cd40630a7e8580473cd874d5dc576d21d0401",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/rotcap_elder/cap.png": {
+      "original_blob": "158e4d7b3bb547c46430121b27e563fd36f0e7c4",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/rotcap_elder/arm.png": {
+      "original_blob": "3767ef365079a4a9513a556f3823154a4223251c",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/rotcap_elder/foot.png": {
+      "original_blob": "97e56905355e362653da0e25214da08bf200e90c",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/rotcap_elder/eye.png": {
+      "original_blob": "8edae10a5c97bca2243ad2f9a4c8304090420fea",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/rotcap_elder/cap_spot.png": {
+      "original_blob": "20aefbb87f72226e307c2b7704da27907644c44b",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/rotcap_elder/spore_crown.png": {
+      "original_blob": "4663f07db668402efb0bc594b29754d71e5096b6",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
     }
   }
 }
