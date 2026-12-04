@@ -114,6 +114,18 @@ class BattlefieldPreviewAssemblyTest < Minitest::Test
     end
   end
 
+  def test_squirrel_component_maps_and_plume
+    parts = @models.fetch('monster/squirrel_brigand')
+    assert_equal 8, parts.map { |part| part.fetch(:texture) }.uniq.size
+    assert_equal 4, parts.count { |part| part.fetch(:id).start_with?('tail_') }
+    refute parts.any? { |part| part.fetch(:id).start_with?('inner_ear_') }
+    parts.each do |part|
+      assert part.fetch(:explicit)
+      assert_match %r{\Amonsters/squirrel/}, part.fetch(:texture)
+      assert File.file?(File.join(ASSETS, 'textures', "#{part.fetch(:texture)}.png"))
+    end
+  end
+
   def test_woodland_animal_silhouettes_have_distinct_named_parts
     mouse = @models.fetch('monster/field_mouse').map { |part| part.fetch(:id) }
     hare = @models.fetch('monster/bumpkin_hare').map { |part| part.fetch(:id) }
