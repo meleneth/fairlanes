@@ -662,12 +662,15 @@ end
 monster_model :drill_beetle, of: :drill_beetle
 
 model :neon_orchid do
-  part :stem, shape: :oval, mesh: :arm, at: [0,0.65,0], size: [0.15,0.65,0.15], material: :cloth, tint: [0.23,0.73,0.48]
+  part :stem, shape: :oval, mesh: :arm, texture: "monsters/neon_orchid/stem", at: [0,0.65,0], size: [0.15,0.65,0.15], material: :cloth, tint: [0.23,0.73,0.48]
   6.times do |i|
     a = i*Math::PI/3
-    part :"petal_#{i}", shape: :oval, at: [0.43*Math.cos(a),1.38+0.43*Math.sin(a),0], size: [0.31,0.31,0.16], material: :metal, tint: [0.85,0.24,0.82]
+    part :"petal_#{i}", shape: :oval, mesh: :head, texture: "monsters/neon_orchid/petal", at: [0.43*Math.cos(a),1.38+0.43*Math.sin(a),0], size: [0.31,0.31,0.16], material: :metal, tint: [0.85,0.24,0.82]
   end
-  part :core, shape: :oval, mesh: :focus, at: [0,1.38,0.20], size: [0.26,0.26,0.24], material: :metal, tint: [0.43,1,0.65]
+  [-1,1].each_with_index do |sign,i|
+    part :"root_#{i}", shape: :oval, mesh: :arm, texture: "monsters/neon_orchid/root", at: [sign*0.18,0.16,0.06], size: [0.28,0.09,0.22], material: :cloth, tint: [0.42,0.78,0.62]
+  end
+  part :core, shape: :oval, mesh: :focus, texture: "monsters/neon_orchid/core", at: [0,1.38,0.20], size: [0.26,0.26,0.24], material: :metal, tint: [0.43,1,0.65]
 end
 monster_model :neon_orchid, of: :neon_orchid
 

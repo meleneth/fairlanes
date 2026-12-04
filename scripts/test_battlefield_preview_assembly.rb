@@ -1021,6 +1021,15 @@ class BattlefieldPreviewAssemblyTest < Minitest::Test
     })
   end
 
+  def test_neon_orchid_component_textures
+    assert_component_textures('monster/neon_orchid', 'monsters/neon_orchid', {
+      'stem' => %w[stem],
+      'petal' => %w[petal_0 petal_1 petal_2 petal_3 petal_4 petal_5],
+      'root' => %w[root_0 root_1],
+      'core' => %w[core],
+    })
+  end
+
   def test_primitive_and_raw_mode
     part = @models.fetch('arena/woodland_clearing').first
     manifest = BattlefieldPreviewAssembly.manifest('terrain', [part], ASSETS, tint: false)

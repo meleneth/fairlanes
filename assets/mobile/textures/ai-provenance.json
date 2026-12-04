@@ -2409,6 +2409,26 @@
       "original_blob": "e2a4f72a3081e1909f06138c482b7a0e69400f3b",
       "origin": "ai-assisted procedural UV-aligned component painting",
       "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/neon_orchid/stem.png": {
+      "original_blob": "54d6f4820a3d0eb9d9f8fa0ccd811aa0ce679de0",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/neon_orchid/petal.png": {
+      "original_blob": "35f97053dd75d8c68e9bf9b117a2d3ad45d21ffa",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/neon_orchid/root.png": {
+      "original_blob": "6e02ec1baa92bbb4af024faf78a7a954f74b8681",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/neon_orchid/core.png": {
+      "original_blob": "0b5145713926303973e3e61171df2c53742953dc",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
     }
   }
 }
