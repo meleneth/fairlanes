@@ -265,18 +265,18 @@ end
 end
 
 {
-  wisp: [0.62,0.84,1],
-  null_wisp: [0.53,0.24,0.86],
-  ice_wisp: [0.77,0.95,1]
+  choir_wisp: [0.62,0.84,1],
+  null_mote: [0.53,0.24,0.86],
+  ice_mote: [0.77,0.95,1]
 }.each do |name,color|
   model name do
-    part :core, shape: :oval, mesh: :focus, at: [0,1.07,0], size: [0.37,0.48,0.37], material: :metal, tint: color
-    part :crown, shape: :oval, mesh: :horn, at: [0,1.59,0], size: [0.22,0.43,0.20], material: :metal, tint: color
+    part :core, shape: :oval, mesh: :focus, texture: "monsters/#{name}/core", at: [0,1.07,0], size: [0.37,0.48,0.37], material: :metal, tint: color
+    part :crown, shape: :oval, mesh: :horn, texture: "monsters/#{name}/crown", at: [0,1.59,0], size: [0.22,0.43,0.20], material: :metal, tint: color
     [-1,1].each_with_index do |sign,i|
-      part :"satellite_#{i}", shape: :oval, mesh: :focus, at: [sign*0.54,0.92,0], size: [0.15,0.22,0.15], material: :metal, tint: color
-      part :"eye_#{i}", shape: :oval, mesh: :eye, at: [sign*0.13,1.14,0.33], size: [0.07,0.09,0.04], material: :cloth, tint: [0.12,0.12,0.24]
+      part :"satellite_#{i}", shape: :oval, mesh: :focus, texture: "monsters/#{name}/satellite", at: [sign*0.54,0.92,0], size: [0.15,0.22,0.15], material: :metal, tint: color
+      part :"eye_#{i}", shape: :oval, mesh: :eye, texture: "monsters/#{name}/eye", at: [sign*0.13,1.14,0.33], size: [0.07,0.09,0.04], material: :cloth, tint: [0.12,0.12,0.24]
     end
-    part :trail, shape: :oval, mesh: :stinger, at: [0,0.49,0], size: [0.20,0.33,0.20], material: :metal, tint: color
+    part :trail, shape: :oval, mesh: :stinger, texture: "monsters/#{name}/trail", at: [0,0.49,0], size: [0.20,0.33,0.20], material: :metal, tint: color
   end
 end
 
@@ -290,9 +290,14 @@ monster_model :echo_moth, of: :moth
 monster_model :fire_drake, of: :drake
 monster_model :bog_snail, of: :snail
 monster_model :snail_lantern, of: :lantern_snail
-monster_model :choir_wisp, of: :wisp
-monster_model :null_mote, of: :null_wisp
-monster_model :ice_mote, of: :ice_wisp
+monster_model :choir_wisp, of: :choir_wisp
+monster_model :null_mote, of: :null_mote
+monster_model :ice_mote, of: :ice_mote
+
+model :skin_blue_screen_wisp do
+  instance :skin, of: :choir_wisp, palette: [0.18,0.40,1.0], texture_prefix: "monsters/blue_screen_wisp"
+end
+monster_model :blue_screen_wisp, of: :skin_blue_screen_wisp
 
 # Large quadrupeds share a body kit but have independent tusks, antlers,
 # shoulder humps and muzzle attachments.
@@ -454,8 +459,7 @@ monster_model :prairie_meerkat, of: :meerkat
   trench_wolf: [:wolf, [0.39,0.42,0.34]],
   grenadier_badger: [:badger, [0.45,0.49,0.31]],
   holo_tarantula: [:tarantula, [0.28,0.88,0.95]],
-  cache_bat: [:bat, [0.25,0.72,0.83]],
-  blue_screen_wisp: [:wisp, [0.18,0.40,1.0]]
+  cache_bat: [:bat, [0.25,0.72,0.83]]
 }.each do |kind, (base, color)|
   name = :"skin_#{kind}"
   model name do

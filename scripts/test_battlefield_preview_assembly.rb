@@ -2,16 +2,22 @@
 require 'minitest/autorun'
 require 'tmpdir'
 require 'fileutils'
+require_relative 'battlefield_atlas'
 require_relative 'battlefield_codegen'
 require_relative 'battlefield_preview_assembly'
+require_relative 'battlefield_uv_coverage'
 
 class BattlefieldPreviewAssemblyTest < Minitest::Test
   ASSETS = File.expand_path('../assets/mobile', __dir__)
 
   def setup
-    @compiler = BattlefieldCompiler.new(File.join(ASSETS, 'meshes'))
-    path = File.join(ASSETS, 'scenes', 'woodland.rb')
-    @compiler.instance_eval(File.read(path), path)
+    mesh_root = File.join(ASSETS, 'meshes')
+    @mesh_reader = BattlefieldMeshCompiler.new(mesh_root)
+    @uv_masks = {}
+    @compiler = BattlefieldCompiler.new(mesh_root)
+    Dir.glob(File.join(ASSETS, 'scenes', '*.rb')).sort.each do |path|
+      @compiler.instance_eval(File.read(path), path)
+    end
     @models = @compiler.preview_models
   end
 
@@ -413,6 +419,46 @@ class BattlefieldPreviewAssemblyTest < Minitest::Test
     end
   end
 
+  def test_choir_wisp_component_textures
+    assert_component_textures('monster/choir_wisp', 'monsters/choir_wisp', {
+      'core' => %w[core],
+      'crown' => %w[crown],
+      'satellite' => %w[satellite_0 satellite_1],
+      'eye' => %w[eye_0 eye_1],
+      'trail' => %w[trail],
+    })
+  end
+
+  def test_ice_mote_component_textures
+    assert_component_textures('monster/ice_mote', 'monsters/ice_mote', {
+      'core' => %w[core],
+      'crown' => %w[crown],
+      'satellite' => %w[satellite_0 satellite_1],
+      'eye' => %w[eye_0 eye_1],
+      'trail' => %w[trail],
+    })
+  end
+
+  def test_blue_screen_wisp_component_textures
+    assert_component_textures('monster/blue_screen_wisp', 'monsters/blue_screen_wisp', {
+      'core' => %w[skin_core],
+      'crown' => %w[skin_crown],
+      'satellite' => %w[skin_satellite_0 skin_satellite_1],
+      'eye' => %w[skin_eye_0 skin_eye_1],
+      'trail' => %w[skin_trail],
+    })
+  end
+
+  def test_null_mote_component_textures
+    assert_component_textures('monster/null_mote', 'monsters/null_mote', {
+      'core' => %w[core],
+      'crown' => %w[crown],
+      'satellite' => %w[satellite_0 satellite_1],
+      'eye' => %w[eye_0 eye_1],
+      'trail' => %w[trail],
+    })
+  end
+
   def test_primitive_and_raw_mode
     part = @models.fetch('arena/woodland_clearing').first
     manifest = BattlefieldPreviewAssembly.manifest('terrain', [part], ASSETS, tint: false)
@@ -422,5 +468,37 @@ class BattlefieldPreviewAssemblyTest < Minitest::Test
     assert_equal 'plane', terrain.fetch(:shape)
     assert_equal 7, terrain.fetch(:repeat)
     assert_equal File.join(ASSETS, 'materials', 'ground.png'), terrain.fetch(:png)
+  end
+
+  private
+
+  def assert_component_textures(model, prefix, roles)
+    expected = roles.flat_map do |role, ids|
+      ids.map { |id| [id, "#{prefix}/#{role}"] }
+    end.to_h
+    parts = @models.fetch(model)
+    assert_equal expected.size, parts.size, model
+    assert_equal expected, parts.to_h { |part| [part.fetch(:id), part.fetch(:texture)] }, model
+    assert_source_component_textures(model, parts)
+  end
+
+  def assert_source_component_textures(model, parts)
+    parts.group_by { |part| part.fetch(:texture) }.each do |key, users|
+      assert_match %r{\Amonsters/[a-z0-9_]+/[a-z0-9_]+\z}, key, model
+      assert users.all? { |part| part.fetch(:explicit) }, "#{model} #{key}"
+      assert_equal 1, users.map { |part| part.fetch(:material) }.uniq.size, key
+      meshes = users.map { |part| part.fetch(:mesh) }.uniq
+      assert_equal 1, meshes.size, key
+      mesh = meshes.first
+      assert mesh, key
+
+      path = File.join(ASSETS, 'textures', "#{key}.png")
+      assert File.file?(path), path
+      png = File.binread(path)
+      assert_equal [64, 64, 8, 6, 0, 0, 0], png.byteslice(16, 13).unpack('NNCCCCC'), key
+      width, height, pixels = BattlefieldAtlas.decode(png)
+      mask = @uv_masks[mesh] ||= BattlefieldUvCoverage.mask(@mesh_reader.read(mesh), width, height)
+      assert_equal pixels, BattlefieldUvCoverage.apply(pixels, mask), key
+    end
   end
 end

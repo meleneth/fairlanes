@@ -62,13 +62,17 @@ class BattlefieldCompiler
     @parts[name] = [shape, at, size, material, tint, repeat, mesh, texture]
   end
 
-  def instance(name, of:, at: [0,0,0], facing: 1, overrides: {}, omit: [], palette: nil)
+  def instance(name, of:, at: [0,0,0], facing: 1, overrides: {}, omit: [], palette: nil, texture_prefix: nil)
     raise ArgumentError, "instance outside definition" unless @parts
     raise ArgumentError, "invalid transform" unless [-1,1].include?(facing) && at.size == 3 && at.all? { |n| n.is_a?(Numeric) && n.finite? }
     model = @models.fetch(of)
     raise ArgumentError, "unknown override or omitted part" unless ((overrides.keys + omit) - model.keys).empty?
     model.each do |id, (shape, pos, size, material, tint, repeat, mesh, texture)|
       next if omit.include?(id)
+      if texture_prefix
+        raise ArgumentError, "texture prefix requires an explicit component map for #{id}" unless texture&.include?('/')
+        texture = "#{texture_prefix}/#{File.basename(texture)}"
+      end
       part(:"#{name}_#{id}", shape: shape,
            at: [at[0]+pos[0]*facing, at[1]+pos[1], at[2]+pos[2]*facing],
            size: size, material: material, tint: overrides.fetch(id) { palette && !id.to_s.match?(/eye|nose|fang|tusk/) ? tint.zip(palette).map { |a,b| 0.25*a+0.75*b } : tint }, repeat: repeat, mesh: mesh, texture: texture)

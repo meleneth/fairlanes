@@ -669,6 +669,106 @@
       "original_blob": "d3b0425eb9476bfeed30a8f620aec1d169fa42a8",
       "origin": "ai-assisted procedural UV-aligned paint-over",
       "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/choir_wisp/core.png": {
+      "original_blob": "564124fec84ce131eb5f7814e11b3acc42f28770",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/choir_wisp/crown.png": {
+      "original_blob": "b10b690bb1ca548bea0f7ec7e3c9bf2eff308ece",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/choir_wisp/satellite.png": {
+      "original_blob": "ccd684daf304252875dbc0f96dc964b32e953e5e",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/choir_wisp/eye.png": {
+      "original_blob": "e89364f0ed7a8c6e13f5115d51200435730e8bc0",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/choir_wisp/trail.png": {
+      "original_blob": "064b88a8673769e1c8784b6c23310f3d359a107d",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/ice_mote/core.png": {
+      "original_blob": "d816df719c5cb7875f934e6350d3c95bb0e475e8",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/ice_mote/crown.png": {
+      "original_blob": "ebfaabeeea4ee0160c4d800f75307207808d79e6",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/ice_mote/satellite.png": {
+      "original_blob": "afd903dc9c963543c1c89d2ced874c3e93c0bc88",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/ice_mote/eye.png": {
+      "original_blob": "dc743d9f71a90f575639ead0350411389b09dfaa",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/ice_mote/trail.png": {
+      "original_blob": "9d017aa6eba3960e10427f5e91e4e5c8bc7e3b92",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/blue_screen_wisp/core.png": {
+      "original_blob": "67b70950d934c7530cb473c6a3f1287a283e157f",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/blue_screen_wisp/crown.png": {
+      "original_blob": "f33bfaec42dedc89fa2c00e69eda42db5bdefdef",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/blue_screen_wisp/satellite.png": {
+      "original_blob": "c8334f81eac00e1f337433c882c061361670a5af",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/blue_screen_wisp/eye.png": {
+      "original_blob": "3bc9c57ca52f09c84510d41b4df240bd057edaf1",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/blue_screen_wisp/trail.png": {
+      "original_blob": "416f83a20f1f94245ecf4c455b12d48adba6e8af",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/null_mote/core.png": {
+      "original_blob": "958040cf67090139e9beca4fc1fe6137a8ddecd5",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/null_mote/crown.png": {
+      "original_blob": "55b6913d64eb24bccbc707c7a45aa3e2bfe2708a",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/null_mote/satellite.png": {
+      "original_blob": "24bc257db009538cd23e85552ea086d06d65df70",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/null_mote/eye.png": {
+      "original_blob": "fa64807dde778dbef02f994a0ec4d186843affe9",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/null_mote/trail.png": {
+      "original_blob": "683850e767ec4d38d2eefef8d8d2348624459ca6",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
     }
   }
 }
