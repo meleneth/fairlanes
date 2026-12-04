@@ -16,9 +16,12 @@ def main():
         if not path.is_file():
             parser.error(f"File not found: {path}")
 
-    bpy.ops.object.select_all(action="SELECT")
-    bpy.ops.object.delete(use_global=False)
-    bpy.ops.wm.obj_import(filepath=str(mesh), forward_axis="NEGATIVE_Z", up_axis="Y")
+    print(f"Fairlanes preview: {mesh} + {texture}", flush=True)
+    for obj in list(bpy.context.scene.objects):
+        bpy.data.objects.remove(obj, do_unlink=True)
+    result = bpy.ops.wm.obj_import(filepath=str(mesh), forward_axis="NEGATIVE_Z", up_axis="Y")
+    if "FINISHED" not in result:
+        raise RuntimeError(f"OBJ import failed: {result}")
     objects = [obj for obj in bpy.context.selected_objects if obj.type == "MESH"]
     if not objects:
         raise RuntimeError("OBJ contains no mesh objects")
@@ -53,6 +56,12 @@ def main():
         for polygon in obj.data.polygons:
             polygon.material_index = 0
 
+    print(f"Fairlanes preview loaded: {len(objects)} mesh object(s), {image.image.size[:]} texture", flush=True)
+    if not bpy.app.background:
+        bpy.app.timers.register(frame_preview, first_interval=0.5)
+
+
+def frame_preview():
     for window in bpy.context.window_manager.windows:
         for area in window.screen.areas:
             if area.type != "VIEW_3D":
@@ -62,7 +71,7 @@ def main():
             if region:
                 with bpy.context.temp_override(window=window, area=area, region=region):
                     bpy.ops.view3d.view_selected(use_all_regions=False)
+    return None
 
 
-if __name__ == "__main__":
-    main()
+main()
