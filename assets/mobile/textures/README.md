@@ -34,3 +34,20 @@ closes. Ctrl-C exits. The chooser evaluates the DSL, including instances;
 legacy implicit fallbacks are excluded. `--list` needs no gem.
 Set BLENDER to override the executable. The preview Python script disables
 the splash through Blender preferences, not the unsupported --no-splash flag.
+
+## Complete models
+
+Choose [Complete models] in the texture workbench, then type a monster name
+or navigate with the arrow keys. Each DSL part is a separate named Blender
+object parented to a common root. Preview uses the static authored pose,
+not combat animation or entity-specific equipment. The chibi entry is the
+base model with its declared parts, not a generated equipment loadout.
+Toggle tint to compare raw textures against authored colors.
+
+Direct commands (no TUI gem needed):
+
+```sh
+scripts/preview_texture --list-models
+scripts/preview_texture --model monster/grass_wolf
+scripts/preview_texture --model monster/grass_wolf --raw
+```
