@@ -634,6 +634,26 @@
       "original_blob": "6cecc67244b9de3b13f320403bf23e50d5a9e8f4",
       "origin": "ai-assisted procedural UV-aligned paint-over",
       "human_reviewed": false
+    },
+    "assets/mobile/textures/characters/parts/leather_cap.png": {
+      "original_blob": "8df2da289631bea0cea0a1264c443d3ec524e575",
+      "origin": "ai-assisted procedural UV-aligned paint-over",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/characters/parts/leather_chest.png": {
+      "original_blob": "52391b25b6860a055ec3caeaf139481d8a36e2b8",
+      "origin": "ai-assisted procedural UV-aligned paint-over",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/characters/parts/axe_head.png": {
+      "original_blob": "7ff2b8ff3247509f0f2214bcad346c725368290d",
+      "origin": "ai-assisted procedural UV-aligned paint-over",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/characters/parts/bow.png": {
+      "original_blob": "dced48e58cb633ac6e80bec2b5d37056c5e0b525",
+      "origin": "ai-assisted procedural UV-aligned paint-over",
+      "human_reviewed": false
     }
   }
 }

@@ -18,12 +18,12 @@ end
 # Alternative equipment parts share the same local attachment coordinates.
 model :gear_variants do
   part :cloth_helm, shape: :oval, mesh: :wizard_hat, texture: "characters/parts/wizard_hat", at: [0,2.45,0], size: [0.88,0.35,0.79], material: :cloth, tint: [0.49,0.35,0.82]
-  part :leather_helm, shape: :oval, mesh: :leather_cap, at: [0,1.91,0], size: [0.67,0.32,0.58], material: :cloth, tint: [0.64,0.40,0.24]
+  part :leather_helm, shape: :oval, mesh: :leather_cap, texture: "characters/parts/leather_cap", at: [0,1.91,0], size: [0.67,0.32,0.58], material: :cloth, tint: [0.64,0.40,0.24]
   part :plate_chest, shape: :oval, mesh: :plate_chest, texture: "characters/parts/plate_chest", at: [0,0.75,0], size: [0.56,0.60,0.40], material: :metal, tint: [0.72,0.78,0.89]
-  part :leather_chest, shape: :oval, mesh: :leather_chest, at: [0,0.75,0], size: [0.55,0.60,0.40], material: :cloth, tint: [0.68,0.43,0.26]
-  part :axe, shape: :oval, mesh: :axe_head, at: [0.80,1.35,0], size: [0.36,0.34,0.19], material: :metal, tint: [0.88,0.90,0.94]
+  part :leather_chest, shape: :oval, mesh: :leather_chest, texture: "characters/parts/leather_chest", at: [0,0.75,0], size: [0.55,0.60,0.40], material: :cloth, tint: [0.68,0.43,0.26]
+  part :axe, shape: :oval, mesh: :axe_head, texture: "characters/parts/axe_head", at: [0.80,1.35,0], size: [0.36,0.34,0.19], material: :metal, tint: [0.88,0.90,0.94]
   part :staff, shape: :oval, mesh: :staff, at: [0.80,1.02,0], size: [0.24,0.97,0.24], material: :cloth, tint: [0.75,0.52,0.25]
-  part :bow, shape: :oval, mesh: :bow, at: [0.80,0.95,0], size: [0.32,0.75,0.19], material: :cloth, tint: [0.83,0.58,0.28]
+  part :bow, shape: :oval, mesh: :bow, texture: "characters/parts/bow", at: [0.80,0.95,0], size: [0.32,0.75,0.19], material: :cloth, tint: [0.83,0.58,0.28]
   part :focus, shape: :oval, mesh: :focus, at: [-0.76,0.8,0.16], size: [0.24,0.24,0.24], material: :metal, tint: [0.57,0.83,1.0]
   part :cape, shape: :oval, mesh: :cape, at: [0,0.96,-0.46], size: [0.54,0.39,0.18], material: :cloth, tint: [0.48,0.22,0.65]
 end
