@@ -849,6 +849,72 @@ class BattlefieldPreviewAssemblyTest < Minitest::Test
     })
   end
 
+  def test_salamander_component_textures
+    assert_component_textures('monster/salamander', 'monsters/salamander', {
+      'body' => %w[body],
+      'head' => %w[head],
+      'muzzle' => %w[muzzle],
+      'eye' => %w[eye_0 eye_1],
+      'leg' => %w[leg_0_0 leg_0_1 leg_1_0 leg_1_1],
+      'foot' => %w[foot_0_0 foot_0_1 foot_1_0 foot_1_1],
+      'tail' => %w[tail_0 tail_1 tail_2 tail_3],
+    })
+  end
+
+  def test_fire_drake_component_textures
+    assert_component_textures('monster/fire_drake', 'monsters/fire_drake', {
+      'body' => %w[body],
+      'head' => %w[head],
+      'wing_0' => %w[wing_0],
+      'horn' => %w[horn_0 horn_1],
+      'eye' => %w[eye_0 eye_1],
+      'foot' => %w[foot_0 foot_1],
+      'wing_1' => %w[wing_1],
+      'crest' => %w[crest],
+      'muzzle' => %w[muzzle],
+      'tail' => %w[tail_0 tail_1 tail_2],
+    })
+  end
+
+  def test_glass_lizard_component_textures
+    assert_component_textures('monster/glass_lizard', 'monsters/glass_lizard', {
+      'body' => %w[body],
+      'head' => %w[head],
+      'muzzle' => %w[muzzle],
+      'eye' => %w[eye_0 eye_1],
+      'leg' => %w[leg_0_0 leg_0_1 leg_1_0 leg_1_1],
+      'foot' => %w[foot_0_0 foot_0_1 foot_1_0 foot_1_1],
+      'tail' => %w[tail_0 tail_1 tail_2 tail_3],
+      'crest' => %w[crest_0 crest_1 crest_2 crest_3],
+    })
+  end
+
+  def test_prism_newt_component_textures
+    assert_component_textures('monster/prism_newt', 'monsters/prism_newt', {
+      'body' => %w[body],
+      'head' => %w[head],
+      'muzzle' => %w[muzzle],
+      'eye' => %w[eye_0 eye_1],
+      'leg' => %w[leg_0_0 leg_0_1 leg_1_0 leg_1_1],
+      'foot' => %w[foot_0_0 foot_0_1 foot_1_0 foot_1_1],
+      'tail' => %w[tail_0 tail_1 tail_2 tail_3],
+      'crest' => %w[crest_0 crest_1 crest_2 crest_3],
+    })
+  end
+
+  def test_chrome_gecko_component_textures
+    assert_component_textures('monster/chrome_gecko', 'monsters/chrome_gecko', {
+      'body' => %w[body],
+      'head' => %w[head],
+      'muzzle' => %w[muzzle],
+      'eye' => %w[eye_0 eye_1],
+      'leg' => %w[leg_0_0 leg_0_1 leg_1_0 leg_1_1],
+      'foot' => %w[foot_0_0 foot_0_1 foot_1_0 foot_1_1],
+      'tail' => %w[tail_0 tail_1 tail_2 tail_3],
+      'crest' => %w[crest_0 crest_1 crest_2 crest_3],
+    })
+  end
+
   def test_primitive_and_raw_mode
     part = @models.fetch('arena/woodland_clearing').first
     manifest = BattlefieldPreviewAssembly.manifest('terrain', [part], ASSETS, tint: false)

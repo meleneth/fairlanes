@@ -1894,6 +1894,211 @@
       "original_blob": "63f44bf93655090c401a1373002e0fc98ad64086",
       "origin": "ai-assisted procedural UV-aligned component painting",
       "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/salamander/body.png": {
+      "original_blob": "68f19b73996b04744766154d189742accf5a9997",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/salamander/head.png": {
+      "original_blob": "1f54cc8e993f9528e5a4d398462f6e3bc8f322ae",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/salamander/muzzle.png": {
+      "original_blob": "50478ccab31c28d73dec65dfc04165cdc85a8adf",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/salamander/eye.png": {
+      "original_blob": "d68479d5e609b8ab4dbe638e15aa3ec25189294f",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/salamander/leg.png": {
+      "original_blob": "8fa1a75153b44b72a88c22824792a4e8329ae455",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/salamander/foot.png": {
+      "original_blob": "5b0390481a9fc02645e290cfe4dc9eba90610bfe",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/salamander/tail.png": {
+      "original_blob": "2407b01c318686de80055c9e75ab7f645a55d90d",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/fire_drake/body.png": {
+      "original_blob": "fe5793ea3fbbba593b208736c001da31682d1a22",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/fire_drake/head.png": {
+      "original_blob": "5120a2413cee2d9df467fe64ea0a6f1ccfb887eb",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/fire_drake/wing_0.png": {
+      "original_blob": "6f79c98de8bdad6d7cc081428ed6b3566292c302",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/fire_drake/horn.png": {
+      "original_blob": "e47b74b4c75e0b2765b514a59c3aa2483df702a0",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/fire_drake/eye.png": {
+      "original_blob": "438d72783576f26cfffa8c5a0423777d040bf203",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/fire_drake/foot.png": {
+      "original_blob": "00190ebe150c82ac2c745bcd926c89a3e6932fe5",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/fire_drake/wing_1.png": {
+      "original_blob": "684dc1204156e809bfd1e06705c101e9e28f16ee",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/fire_drake/crest.png": {
+      "original_blob": "de1ec5fd880e4e791f95e28350c706b883292df3",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/fire_drake/muzzle.png": {
+      "original_blob": "d023f31e65fcafbc9940ba050a34ffd312200ea6",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/fire_drake/tail.png": {
+      "original_blob": "4062206a6709bc50f900754474f67e6bbb957d10",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/glass_lizard/body.png": {
+      "original_blob": "2e9e6fc5f991069bf50772082fbc9ddbd4dd6d5b",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/glass_lizard/head.png": {
+      "original_blob": "7173794e451dad24670b8b026048f0fec2ca04d5",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/glass_lizard/muzzle.png": {
+      "original_blob": "33d8d771d448bbcbde8e18a7ca82d7caeafc3607",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/glass_lizard/eye.png": {
+      "original_blob": "90b5a75f40680ca0f8994d001bad8b61413fe4d5",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/glass_lizard/leg.png": {
+      "original_blob": "9f536eaf481a24b9474afa457998887616b2c143",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/glass_lizard/foot.png": {
+      "original_blob": "9597aba4e031a078c2832e86693c0df98f782554",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/glass_lizard/tail.png": {
+      "original_blob": "cc4f2267667f149ae1e212ef257abfd401755366",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/glass_lizard/crest.png": {
+      "original_blob": "07f70295f6cc8741189a0cdc3811c53733d23d60",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/prism_newt/body.png": {
+      "original_blob": "76814c06338847c04fb67f2c232a8766e2cf3f6a",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/prism_newt/head.png": {
+      "original_blob": "e1a0f66e62e6eea5b31427c8a981df39e4fcaf7e",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/prism_newt/muzzle.png": {
+      "original_blob": "37002d092041ccc0d922e9bc3b6afb06f74fc34f",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/prism_newt/eye.png": {
+      "original_blob": "fbebc0cebdc508d96c0865238bc63a739d30f572",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/prism_newt/leg.png": {
+      "original_blob": "497bae94587295585c82dacbdca976bafa2e756d",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/prism_newt/foot.png": {
+      "original_blob": "4450694825085a5733b9932b0a51a337fa4da4c6",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/prism_newt/tail.png": {
+      "original_blob": "05d518cd5344a14410f14e269c65145bea7de838",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/prism_newt/crest.png": {
+      "original_blob": "092d96b7102a40a982f9802ea5040c9a2c346a2f",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/chrome_gecko/body.png": {
+      "original_blob": "bfc06b55a64c1fc872fa4a2616676ab67a289df1",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/chrome_gecko/head.png": {
+      "original_blob": "af01ad9b069e1cc8103c8d0c4d60d5ce09fc9f4e",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/chrome_gecko/muzzle.png": {
+      "original_blob": "9d2b8fc7ebe4f625ba92b5cc98feccd182ee8a62",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/chrome_gecko/eye.png": {
+      "original_blob": "9a66bc3488e82f8eb663f0fc45641d3bf5aabcef",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/chrome_gecko/leg.png": {
+      "original_blob": "2a16d2cb063fea142b70c411afee21cb91edc1df",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/chrome_gecko/foot.png": {
+      "original_blob": "68a521d5775373d2636352a4cb56effdf2d744a1",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/chrome_gecko/tail.png": {
+      "original_blob": "37a7d0c964c7e5914f4025a6a9141fcfff392155",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/chrome_gecko/crest.png": {
+      "original_blob": "7c65a3222db12a5f7fe12d1373df42ad7305b078",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
     }
   }
 }
