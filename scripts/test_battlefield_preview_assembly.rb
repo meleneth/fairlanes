@@ -1076,6 +1076,37 @@ class BattlefieldPreviewAssemblyTest < Minitest::Test
     })
   end
 
+  def test_registered_bestiary_uses_dedicated_uv_masked_component_textures
+    content_library = File.expand_path('../ruby/fairlanes_content/lib', __dir__)
+    $LOAD_PATH.unshift(content_library) unless $LOAD_PATH.include?(content_library)
+    require 'fairlanes_content/declaration_set'
+    declarations = FairlanesContent::DeclarationSet.load_file(
+      File.join(__dir__, 'fairlanes_content_declarations.rb')
+    )
+    bestiary = @models.select { |name, _| name.start_with?('monster/') }
+    assert_equal declarations.monsters.map { |monster| "monster/#{monster.id}" }.sort, bestiary.keys.sort
+
+    # Preserve the original directories of the earliest dedicated kits.
+    texture_sets = {
+      antler_stag: 'stag', bark_smack: 'barkling', bog_snail: 'snail',
+      bristle_boar: 'boar', bumpkin_hare: 'hare', cave_bat: 'bat',
+      dragonfly_cutter: 'dragonfly', echo_moth: 'moth', field_mouse: 'mouse',
+      grass_wolf: 'wolf', honey_badger: 'badger', mire_squish: 'slime',
+      mosquito_choir: 'mosquito', poison_toad: 'toad', prairie_meerkat: 'meerkat',
+      scaredy_cat: 'cat', snail_lantern: 'lantern_snail', squirrel_brigand: 'squirrel',
+      tarantula_nomad: 'tarantula', webling_spider: 'spider'
+    }
+    bestiary.each do |name, parts|
+      id = name.delete_prefix('monster/')
+      prefix = "monsters/#{texture_sets.fetch(id.to_sym, id)}/"
+      refute_empty parts, name
+      assert_source_component_textures(name, parts)
+      parts.each do |part|
+        assert part.fetch(:texture).start_with?(prefix), "#{name}/#{part.fetch(:id)}"
+      end
+    end
+  end
+
   def test_primitive_and_raw_mode
     part = @models.fetch('arena/woodland_clearing').first
     manifest = BattlefieldPreviewAssembly.manifest('terrain', [part], ASSETS, tint: false)
@@ -1101,13 +1132,20 @@ class BattlefieldPreviewAssemblyTest < Minitest::Test
 
   def assert_source_component_textures(model, parts)
     parts.group_by { |part| part.fetch(:texture) }.each do |key, users|
-      assert_match %r{\Amonsters/[a-z0-9_]+/[a-z0-9_]+\z}, key, model
       assert users.all? { |part| part.fetch(:explicit) }, "#{model} #{key}"
+      assert_match %r{\Amonsters/[a-z0-9_]+/[a-z0-9_]+\z}, key, model
       assert_equal 1, users.map { |part| part.fetch(:material) }.uniq.size, key
       meshes = users.map { |part| part.fetch(:mesh) }.uniq
       assert_equal 1, meshes.size, key
       mesh = meshes.first
       assert mesh, key
+      if mesh.end_with?('_left', '_right')
+        side = mesh.end_with?('_left') ? '0' : '1'
+        users.each do |part|
+          id = part.fetch(:id)
+          assert id.end_with?("_#{side}"), "#{model}/#{id} uses #{mesh}"
+        end
+      end
 
       path = File.join(ASSETS, 'textures', "#{key}.png")
       assert File.file?(path), path

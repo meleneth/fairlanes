@@ -13,8 +13,11 @@ under assets/mobile/textures; the atlas is a build artifact.
 
 Ruby part declarations accept an explicit texture: "characters/parts/head"
 key (without the PNG extension). Geometry and texture can be reused
-independently. During migration, parts without a key use existing materials
-or the previous combatant textures. Never add a Flame Wave texture.
+independently. Each registered monster part uses a source OBJ and an explicit
+64×64 RGBA PNG under its creature's component directory. A palette variant
+can set `texture_prefix:` on its `instance` to keep the base part layout and
+select its own maps by component filename. Use separate maps for left and
+right meshes with different UVs. Never add a Flame Wave texture.
 
 ## Interactive Blender preview
 
@@ -60,3 +63,6 @@ Run `scripts/check_texture_coverage` to check, or `scripts/check_texture_coverag
 to clear unused source texels. This command never updates AI provenance hashes;
 normalization is not human review. Effects and legacy implicit maps are excluded.
 Atlas compilation dilates RGB into transparent texels without altering source PNGs.
+
+Record new AI-assisted source maps in `ai-provenance.json` using their initial
+Git blob SHA-1 and leave `human_reviewed` false until a human reviews them.

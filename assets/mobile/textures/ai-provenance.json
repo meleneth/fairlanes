@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "hash_algorithm": "git-blob-sha1",
-  "note": "Immutable original AI-assisted procedural placeholder hashes. A changed hash is not proof of human authorship; record explicit human review separately. Never overwrite original hashes.",
+  "note": "Immutable original hashes of AI-assisted source artwork, including placeholders and UV-painted components. A changed hash is not proof of human authorship; record explicit human review separately. Never overwrite original hashes.",
   "assets": {
     "assets/mobile/textures/characters/skin.png": {
       "original_blob": "33600a93578d03ae840bc8944f7e828a6b9151de",

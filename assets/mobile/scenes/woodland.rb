@@ -139,18 +139,6 @@ model :toad do
   end
 end
 
-model :skin_sludge_saint do
-  instance :skin, of: :slime, palette: [0.67,0.42,0.81], texture_prefix: "monsters/sludge_saint"
-  [-1,1].each_with_index do |sign,i|
-    part :"arm_#{i}", shape: :oval, mesh: :arm, texture: "monsters/sludge_saint/arm", at: [sign*0.59,0.39,0.13], size: [0.32,0.16,0.19], material: :ground, tint: [0.69,0.62,0.76]
-  end
-  5.times do |i|
-    angle = i*2*Math::PI/5
-    part :"frond_#{i}", shape: :oval, mesh: :reptile_crest, texture: "monsters/sludge_saint/frond", at: [0.37*Math.cos(angle),0.96,0.33*Math.sin(angle)], size: [0.12,0.16,0.13], material: :ground, tint: [0.68,0.82,0.56]
-  end
-end
-monster_model :sludge_saint, of: :skin_sludge_saint
-
 model :barkling do
   part :trunk, shape: :oval, mesh: :torso, texture: "monsters/barkling/trunk", at: [0,0.79,0], size: [0.48,0.69,0.42], material: :cloth, tint: [0.53,0.30,0.13]
   part :head, shape: :oval, mesh: :head, texture: "monsters/barkling/head", at: [0,1.43,0], size: [0.46,0.39,0.38], material: :cloth, tint: [0.60,0.39,0.17]
@@ -281,18 +269,18 @@ end
 end
 
 {
-  choir_wisp: [0.62,0.84,1],
-  null_mote: [0.53,0.24,0.86],
-  ice_mote: [0.77,0.95,1]
-}.each do |name,color|
+  wisp: [:choir_wisp, [0.62,0.84,1]],
+  null_wisp: [:null_mote, [0.53,0.24,0.86]],
+  ice_wisp: [:ice_mote, [0.77,0.95,1]]
+}.each do |name,(texture_set,color)|
   model name do
-    part :core, shape: :oval, mesh: :focus, texture: "monsters/#{name}/core", at: [0,1.07,0], size: [0.37,0.48,0.37], material: :metal, tint: color
-    part :crown, shape: :oval, mesh: :horn, texture: "monsters/#{name}/crown", at: [0,1.59,0], size: [0.22,0.43,0.20], material: :metal, tint: color
+    part :core, shape: :oval, mesh: :focus, texture: "monsters/#{texture_set}/core", at: [0,1.07,0], size: [0.37,0.48,0.37], material: :metal, tint: color
+    part :crown, shape: :oval, mesh: :horn, texture: "monsters/#{texture_set}/crown", at: [0,1.59,0], size: [0.22,0.43,0.20], material: :metal, tint: color
     [-1,1].each_with_index do |sign,i|
-      part :"satellite_#{i}", shape: :oval, mesh: :focus, texture: "monsters/#{name}/satellite", at: [sign*0.54,0.92,0], size: [0.15,0.22,0.15], material: :metal, tint: color
-      part :"eye_#{i}", shape: :oval, mesh: :eye, texture: "monsters/#{name}/eye", at: [sign*0.13,1.14,0.33], size: [0.07,0.09,0.04], material: :cloth, tint: [0.12,0.12,0.24]
+      part :"satellite_#{i}", shape: :oval, mesh: :focus, texture: "monsters/#{texture_set}/satellite", at: [sign*0.54,0.92,0], size: [0.15,0.22,0.15], material: :metal, tint: color
+      part :"eye_#{i}", shape: :oval, mesh: :eye, texture: "monsters/#{texture_set}/eye", at: [sign*0.13,1.14,0.33], size: [0.07,0.09,0.04], material: :cloth, tint: [0.12,0.12,0.24]
     end
-    part :trail, shape: :oval, mesh: :stinger, texture: "monsters/#{name}/trail", at: [0,0.49,0], size: [0.20,0.33,0.20], material: :metal, tint: color
+    part :trail, shape: :oval, mesh: :stinger, texture: "monsters/#{texture_set}/trail", at: [0,0.49,0], size: [0.20,0.33,0.20], material: :metal, tint: color
   end
 end
 
@@ -306,60 +294,50 @@ monster_model :echo_moth, of: :moth
 monster_model :fire_drake, of: :drake
 monster_model :bog_snail, of: :snail
 monster_model :snail_lantern, of: :lantern_snail
-monster_model :choir_wisp, of: :choir_wisp
-monster_model :null_mote, of: :null_mote
-monster_model :ice_mote, of: :ice_mote
-
-model :skin_blue_screen_wisp do
-  instance :skin, of: :choir_wisp, palette: [0.18,0.40,1.0], texture_prefix: "monsters/blue_screen_wisp"
-end
-monster_model :blue_screen_wisp, of: :skin_blue_screen_wisp
+monster_model :choir_wisp, of: :wisp
+monster_model :null_mote, of: :null_wisp
+monster_model :ice_mote, of: :ice_wisp
 
 # Large quadrupeds share a body kit but have independent tusks, antlers,
 # shoulder humps and muzzle attachments.
 {
-  boar: [[0.54,0.43,0.70], [0.43,0.35,0.39], [0.57,0.35,0.25], :tusks],
-  stag: [[0.38,0.47,0.66], [0.29,0.35,0.32], [0.68,0.45,0.27], :antlers],
-  snowdrift_bison: [[0.68,0.58,0.77], [0.49,0.44,0.42], [0.58,0.62,0.70], :horns],
-  shield_bison: [[0.68,0.58,0.77], [0.49,0.44,0.42], [0.47,0.48,0.44], :shield]
-}.each do |name,(body,head,color,feature)|
+  boar: [:boar, [0.54,0.43,0.70], [0.43,0.35,0.39], [0.57,0.35,0.25], :tusks],
+  stag: [:stag, [0.38,0.47,0.66], [0.29,0.35,0.32], [0.68,0.45,0.27], :antlers],
+  bison: [:snowdrift_bison, [0.68,0.58,0.77], [0.49,0.44,0.42], [0.58,0.62,0.70], :horns],
+  shield_bison: [:shield_bison, [0.68,0.58,0.77], [0.49,0.44,0.42], [0.47,0.48,0.44], :shield]
+}.each do |name,(texture_set,body,head,color,feature)|
   model name do
-    part :body, shape: :oval, mesh: :torso, texture: "monsters/#{name}/body", at: [0,0.81,0], size: body, material: :cloth, tint: color
-    part :head, shape: :oval, mesh: :head, texture: "monsters/#{name}/head", at: [0,1.03,0.60], size: head, material: :cloth, tint: color
-    part :muzzle, shape: :oval, mesh: :beast_muzzle, texture: "monsters/#{name}/muzzle", at: [0,0.88,0.91], size: [head[0]*0.74,0.18,0.26], material: :cloth, tint: [0.69,0.52,0.39]
-    part :nose, shape: :oval, mesh: :eye, texture: "monsters/#{name}/nose", at: [0,0.92,1.15], size: [0.14,0.08,0.05], material: :cloth, tint: [0.17,0.12,0.10]
-    part :tail, shape: :oval, mesh: :arm, texture: "monsters/#{name}/tail", at: [0,0.79,-0.77], size: [0.09,0.23,0.16], material: :cloth, tint: color
+    part :body, shape: :oval, mesh: :torso, texture: "monsters/#{texture_set}/body", at: [0,0.81,0], size: body, material: :cloth, tint: color
+    part :head, shape: :oval, mesh: :head, texture: "monsters/#{texture_set}/head", at: [0,1.03,0.60], size: head, material: :cloth, tint: color
+    part :muzzle, shape: :oval, mesh: :beast_muzzle, texture: "monsters/#{texture_set}/muzzle", at: [0,0.88,0.91], size: [head[0]*0.74,0.18,0.26], material: :cloth, tint: [0.69,0.52,0.39]
+    part :nose, shape: :oval, mesh: :eye, texture: "monsters/#{texture_set}/nose", at: [0,0.92,1.15], size: [0.14,0.08,0.05], material: :cloth, tint: [0.17,0.12,0.10]
+    part :tail, shape: :oval, mesh: :arm, texture: "monsters/#{texture_set}/tail", at: [0,0.79,-0.77], size: [0.09,0.23,0.16], material: :cloth, tint: color
     [-1,1].each_with_index do |sign,i|
-      part :"ear_#{i}", shape: :oval, mesh: :arm, texture: "monsters/#{name}/ear", at: [sign*head[0]*0.85,1.32,0.54], size: [0.15,0.17,0.08], material: :cloth, tint: color
-      part :"eye_#{i}", shape: :oval, mesh: :eye, texture: "monsters/#{name}/eye", at: [sign*head[0]*0.61,1.14,0.89], size: [0.065,0.08,0.045], material: :cloth, tint: [0.11,0.08,0.06]
+      part :"ear_#{i}", shape: :oval, mesh: :arm, texture: "monsters/#{texture_set}/ear", at: [sign*head[0]*0.85,1.32,0.54], size: [0.15,0.17,0.08], material: :cloth, tint: color
+      part :"eye_#{i}", shape: :oval, mesh: :eye, texture: "monsters/#{texture_set}/eye", at: [sign*head[0]*0.61,1.14,0.89], size: [0.065,0.08,0.045], material: :cloth, tint: [0.11,0.08,0.06]
       [-1,1].each_with_index do |rank,j|
-        part :"leg_#{i}_#{j}", shape: :oval, mesh: :arm, texture: "monsters/#{name}/leg", at: [sign*body[0]*0.70,0.43,rank*body[2]*0.60], size: [0.13,0.40,0.14], material: :cloth, tint: color
-        part :"hoof_#{i}_#{j}", shape: :oval, mesh: :boot, texture: "monsters/#{name}/hoof", at: [sign*body[0]*0.70,0.12,rank*body[2]*0.60], size: [0.15,0.13,0.18], material: :cloth, tint: [0.22,0.19,0.16]
+        part :"leg_#{i}_#{j}", shape: :oval, mesh: :arm, texture: "monsters/#{texture_set}/leg", at: [sign*body[0]*0.70,0.43,rank*body[2]*0.60], size: [0.13,0.40,0.14], material: :cloth, tint: color
+        part :"hoof_#{i}_#{j}", shape: :oval, mesh: :boot, texture: "monsters/#{texture_set}/hoof", at: [sign*body[0]*0.70,0.12,rank*body[2]*0.60], size: [0.15,0.13,0.18], material: :cloth, tint: [0.22,0.19,0.16]
       end
       if feature == :tusks
-        part :"tusk_#{i}", shape: :oval, mesh: :tusk, texture: "monsters/#{name}/tusk", at: [sign*0.27,0.96,0.99], size: [0.09,0.24,0.10], material: :metal, tint: [0.95,0.88,0.71]
+        part :"tusk_#{i}", shape: :oval, mesh: :tusk, texture: "monsters/#{texture_set}/tusk", at: [sign*0.27,0.96,0.99], size: [0.09,0.24,0.10], material: :metal, tint: [0.95,0.88,0.71]
       elsif feature == :antlers
-        part :"antler_main_#{i}", shape: :oval, mesh: :antler_tine, texture: "monsters/#{name}/antler", at: [sign*0.23,1.65,0.52], size: [0.12,0.45,0.11], material: :cloth, tint: [0.80,0.67,0.46]
-        part :"antler_outer_#{i}", shape: :oval, mesh: :antler_tine, texture: "monsters/#{name}/antler", at: [sign*0.40,1.77,0.52], size: [0.18,0.27,0.11], material: :cloth, tint: [0.80,0.67,0.46]
-        part :"antler_inner_#{i}", shape: :oval, mesh: :antler_tine, texture: "monsters/#{name}/antler", at: [sign*0.11,1.87,0.58], size: [0.10,0.24,0.10], material: :cloth, tint: [0.80,0.67,0.46]
+        part :"antler_main_#{i}", shape: :oval, mesh: :antler_tine, texture: "monsters/#{texture_set}/antler", at: [sign*0.23,1.65,0.52], size: [0.12,0.45,0.11], material: :cloth, tint: [0.80,0.67,0.46]
+        part :"antler_outer_#{i}", shape: :oval, mesh: :antler_tine, texture: "monsters/#{texture_set}/antler", at: [sign*0.40,1.77,0.52], size: [0.18,0.27,0.11], material: :cloth, tint: [0.80,0.67,0.46]
+        part :"antler_inner_#{i}", shape: :oval, mesh: :antler_tine, texture: "monsters/#{texture_set}/antler", at: [sign*0.11,1.87,0.58], size: [0.10,0.24,0.10], material: :cloth, tint: [0.80,0.67,0.46]
       else
-        part :"horn_#{i}", shape: :oval, mesh: :horn, texture: "monsters/#{name}/horn", at: [sign*0.43,1.36,0.56], size: [0.17,0.30,0.15], material: :metal, tint: [0.86,0.82,0.68]
+        part :"horn_#{i}", shape: :oval, mesh: :horn, texture: "monsters/#{texture_set}/horn", at: [sign*0.43,1.36,0.56], size: [0.17,0.30,0.15], material: :metal, tint: [0.86,0.82,0.68]
       end
     end
     if feature == :horns || feature == :shield
-      part :hump, shape: :oval, mesh: :torso, texture: "monsters/#{name}/hump", at: [0,1.18,0.18], size: [0.58,0.42,0.54], material: :cloth, tint: color
+      part :hump, shape: :oval, mesh: :torso, texture: "monsters/#{texture_set}/hump", at: [0,1.18,0.18], size: [0.58,0.42,0.54], material: :cloth, tint: color
     end
     if feature == :shield
-      part :brow_plate, shape: :oval, mesh: :shield, texture: "monsters/#{name}/brow_plate", at: [0,1.17,0.97], size: [0.43,0.35,0.12], material: :metal, tint: [0.66,0.73,0.82]
-      part :back_plate, shape: :oval, mesh: :plate_chest, texture: "monsters/#{name}/back_plate", at: [0,1.03,-0.06], size: [0.66,0.44,0.60], material: :metal, tint: [0.56,0.64,0.73]
+      part :brow_plate, shape: :oval, mesh: :shield, texture: "monsters/#{texture_set}/brow_plate", at: [0,1.17,0.97], size: [0.43,0.35,0.12], material: :metal, tint: [0.66,0.73,0.82]
+      part :back_plate, shape: :oval, mesh: :plate_chest, texture: "monsters/#{texture_set}/back_plate", at: [0,1.03,-0.06], size: [0.66,0.44,0.60], material: :metal, tint: [0.56,0.64,0.73]
     end
   end
 end
-
-model :skin_miasma_toad do
-  instance :skin, of: :toad, palette: [0.51,0.24,0.74], texture_prefix: "monsters/miasma_toad"
-end
-monster_model :miasma_toad, of: :skin_miasma_toad
 
 # Fungal kit: separate stem, cap, spores, arms and feet.
 {
@@ -383,26 +361,26 @@ end
 
 # Reptiles and newts reuse independently named tail segments and crest plates.
 {
-  salamander: [[0.87,0.34,0.16], :cloth, false],
-  glass_lizard: [[0.42,0.84,0.96], :metal, true],
-  prism_newt: [[0.69,0.43,0.92], :metal, true],
-  chrome_gecko: [[0.74,0.83,0.90], :metal, true]
-}.each do |kind,(color,material,crests)|
-  model kind do
-    part :body, shape: :oval, mesh: :torso, texture: "monsters/#{kind}/body", at: [0,0.44,-0.03], size: [0.38,0.29,0.65], material: material, tint: color
-    part :head, shape: :oval, mesh: :head, texture: "monsters/#{kind}/head", at: [0,0.49,0.54], size: [0.35,0.26,0.36], material: material, tint: color
-    part :muzzle, shape: :oval, mesh: :beast_muzzle, texture: "monsters/#{kind}/muzzle", at: [0,0.39,0.79], size: [0.27,0.13,0.22], material: material, tint: color
+  salamander_model: [:salamander, [0.87,0.34,0.16], :cloth, false],
+  glass_lizard_model: [:glass_lizard, [0.42,0.84,0.96], :metal, true],
+  prism_newt_model: [:prism_newt, [0.69,0.43,0.92], :metal, true],
+  chrome_gecko_model: [:chrome_gecko, [0.74,0.83,0.90], :metal, true]
+}.each do |name,(texture_set,color,material,crests)|
+  model name do
+    part :body, shape: :oval, mesh: :torso, texture: "monsters/#{texture_set}/body", at: [0,0.44,-0.03], size: [0.38,0.29,0.65], material: material, tint: color
+    part :head, shape: :oval, mesh: :head, texture: "monsters/#{texture_set}/head", at: [0,0.49,0.54], size: [0.35,0.26,0.36], material: material, tint: color
+    part :muzzle, shape: :oval, mesh: :beast_muzzle, texture: "monsters/#{texture_set}/muzzle", at: [0,0.39,0.79], size: [0.27,0.13,0.22], material: material, tint: color
     [-1,1].each_with_index do |sign,i|
-      part :"eye_#{i}", shape: :oval, mesh: :eye, texture: "monsters/#{kind}/eye", at: [sign*0.22,0.62,0.75], size: [0.085,0.10,0.06], material: :cloth, tint: [1,0.75,0.18]
+      part :"eye_#{i}", shape: :oval, mesh: :eye, texture: "monsters/#{texture_set}/eye", at: [sign*0.22,0.62,0.75], size: [0.085,0.10,0.06], material: :cloth, tint: [1,0.75,0.18]
       [-1,1].each_with_index do |rank,j|
-        part :"leg_#{i}_#{j}", shape: :oval, mesh: :arm, texture: "monsters/#{kind}/leg", at: [sign*0.42,0.24,rank*0.37], size: [0.24,0.11,0.13], material: material, tint: color
-        part :"foot_#{i}_#{j}", shape: :oval, mesh: :boot, texture: "monsters/#{kind}/foot", at: [sign*0.57,0.11,rank*0.37+0.10], size: [0.13,0.10,0.19], material: material, tint: color
+        part :"leg_#{i}_#{j}", shape: :oval, mesh: :arm, texture: "monsters/#{texture_set}/leg", at: [sign*0.42,0.24,rank*0.37], size: [0.24,0.11,0.13], material: material, tint: color
+        part :"foot_#{i}_#{j}", shape: :oval, mesh: :boot, texture: "monsters/#{texture_set}/foot", at: [sign*0.57,0.11,rank*0.37+0.10], size: [0.13,0.10,0.19], material: material, tint: color
       end
     end
     4.times do |i|
-      part :"tail_#{i}", shape: :oval, mesh: :arm, texture: "monsters/#{kind}/tail", at: [i*0.05,0.36-i*0.05,-0.62-i*0.18], size: [0.16-i*0.025,0.15-i*0.02,0.19], material: material, tint: color
+      part :"tail_#{i}", shape: :oval, mesh: :arm, texture: "monsters/#{texture_set}/tail", at: [i*0.05,0.36-i*0.05,-0.62-i*0.18], size: [0.16-i*0.025,0.15-i*0.02,0.19], material: material, tint: color
       if crests
-        part :"crest_#{i}", shape: :oval, mesh: :reptile_crest, texture: "monsters/#{kind}/crest", at: [0,0.76,-0.48+i*0.23], size: [0.08,0.18,0.15], material: :metal, tint: [0.85,0.96,1]
+        part :"crest_#{i}", shape: :oval, mesh: :reptile_crest, texture: "monsters/#{texture_set}/crest", at: [0,0.76,-0.48+i*0.23], size: [0.08,0.18,0.15], material: :metal, tint: [0.85,0.96,1]
       end
     end
   end
@@ -410,23 +388,23 @@ end
 
 # Stone and mechanical constructs share independent hands, limbs and cores.
 {
-  ceiling_grudge: [[0.55,0.57,0.60], [0.94,0.63,0.21], false],
-  rust_loader: [[0.69,0.36,0.19], [0.96,0.72,0.22], true],
-  kernel_grudge: [[0.39,0.43,0.60], [0.46,0.91,1], true],
-  segfault_loader: [[0.46,0.36,0.66], [1,0.24,0.62], true]
-}.each do |name,(stone,energy,machine)|
+  grudge: [:ceiling_grudge, [0.55,0.57,0.60], [0.94,0.63,0.21], false],
+  rust_construct: [:rust_loader, [0.69,0.36,0.19], [0.96,0.72,0.22], true],
+  kernel_construct: [:kernel_grudge, [0.39,0.43,0.60], [0.46,0.91,1], true],
+  segfault_construct: [:segfault_loader, [0.46,0.36,0.66], [1,0.24,0.62], true]
+}.each do |name,(texture_set,stone,energy,machine)|
   model name do
-    part :torso, shape: :oval, mesh: :stone_block, texture: "monsters/#{name}/torso", at: [0,0.93,0], size: [0.58,0.61,0.42], material: :metal, tint: stone
-    part :head, shape: :oval, mesh: :stone_block, texture: "monsters/#{name}/head", at: [0,1.65,0], size: [0.36,0.34,0.31], material: :metal, tint: stone
-    part :core, shape: :oval, mesh: :mechanical_core, texture: "monsters/#{name}/core", at: [0,1.05,0.42], size: [0.24,0.24,0.11], material: :metal, tint: energy
+    part :torso, shape: :oval, mesh: :stone_block, texture: "monsters/#{texture_set}/torso", at: [0,0.93,0], size: [0.58,0.61,0.42], material: :metal, tint: stone
+    part :head, shape: :oval, mesh: :stone_block, texture: "monsters/#{texture_set}/head", at: [0,1.65,0], size: [0.36,0.34,0.31], material: :metal, tint: stone
+    part :core, shape: :oval, mesh: :mechanical_core, texture: "monsters/#{texture_set}/core", at: [0,1.05,0.42], size: [0.24,0.24,0.11], material: :metal, tint: energy
     [-1,1].each_with_index do |sign,i|
-      part :"shoulder_#{i}", shape: :oval, mesh: :stone_block, texture: "monsters/#{name}/shoulder", at: [sign*0.63,1.24,0], size: [0.28,0.29,0.29], material: :metal, tint: stone
-      part :"arm_#{i}", shape: :oval, mesh: :stone_block, texture: "monsters/#{name}/arm", at: [sign*0.69,0.89,0], size: [0.21,0.34,0.23], material: :metal, tint: stone
-      part :"fist_#{i}", shape: :oval, mesh: :rock_fist, texture: "monsters/#{name}/fist", at: [sign*0.75,0.51,0.10], size: [0.30,0.28,0.29], material: :metal, tint: stone
-      part :"leg_#{i}", shape: :oval, mesh: :stone_block, texture: "monsters/#{name}/leg", at: [sign*0.25,0.33,0], size: [0.23,0.33,0.25], material: :metal, tint: stone
-      part :"eye_#{i}", shape: :oval, mesh: :eye, texture: "monsters/#{name}/eye", at: [sign*0.13,1.70,0.31], size: [0.085,0.065,0.04], material: :metal, tint: energy
+      part :"shoulder_#{i}", shape: :oval, mesh: :stone_block, texture: "monsters/#{texture_set}/shoulder", at: [sign*0.63,1.24,0], size: [0.28,0.29,0.29], material: :metal, tint: stone
+      part :"arm_#{i}", shape: :oval, mesh: :stone_block, texture: "monsters/#{texture_set}/arm", at: [sign*0.69,0.89,0], size: [0.21,0.34,0.23], material: :metal, tint: stone
+      part :"fist_#{i}", shape: :oval, mesh: :rock_fist, texture: "monsters/#{texture_set}/fist", at: [sign*0.75,0.51,0.10], size: [0.30,0.28,0.29], material: :metal, tint: stone
+      part :"leg_#{i}", shape: :oval, mesh: :stone_block, texture: "monsters/#{texture_set}/leg", at: [sign*0.25,0.33,0], size: [0.23,0.33,0.25], material: :metal, tint: stone
+      part :"eye_#{i}", shape: :oval, mesh: :eye, texture: "monsters/#{texture_set}/eye", at: [sign*0.13,1.70,0.31], size: [0.085,0.065,0.04], material: :metal, tint: energy
       if machine
-        part :"joint_#{i}", shape: :oval, mesh: :mechanical_core, texture: "monsters/#{name}/joint", at: [sign*0.65,1.01,0.21], size: [0.15,0.15,0.09], material: :metal, tint: energy
+        part :"joint_#{i}", shape: :oval, mesh: :mechanical_core, texture: "monsters/#{texture_set}/joint", at: [sign*0.65,1.01,0.21], size: [0.15,0.15,0.09], material: :metal, tint: energy
       end
     end
   end
@@ -434,18 +412,18 @@ end
 
 monster_model :bristle_boar, of: :boar
 monster_model :antler_stag, of: :stag
-monster_model :snowdrift_bison, of: :snowdrift_bison
+monster_model :snowdrift_bison, of: :bison
 monster_model :shield_bison, of: :shield_bison
 monster_model :gorecap_sprout, of: :mushroom_sprout
 monster_model :rotcap_elder, of: :mushroom_elder
-monster_model :salamander, of: :salamander
-monster_model :glass_lizard, of: :glass_lizard
-monster_model :prism_newt, of: :prism_newt
-monster_model :chrome_gecko, of: :chrome_gecko
-monster_model :ceiling_grudge, of: :ceiling_grudge
-monster_model :rust_loader, of: :rust_loader
-monster_model :kernel_grudge, of: :kernel_grudge
-monster_model :segfault_loader, of: :segfault_loader
+monster_model :salamander, of: :salamander_model
+monster_model :glass_lizard, of: :glass_lizard_model
+monster_model :prism_newt, of: :prism_newt_model
+monster_model :chrome_gecko, of: :chrome_gecko_model
+monster_model :ceiling_grudge, of: :grudge
+monster_model :rust_loader, of: :rust_construct
+monster_model :kernel_grudge, of: :kernel_construct
+monster_model :segfault_loader, of: :segfault_construct
 
 # Arena recipes: authored landmarks and fixed terrain, with separate formation metadata.
 # All coordinates are world units; props remain outside the central combat lanes.
@@ -473,17 +451,28 @@ monster_model :prairie_meerkat, of: :meerkat
 {
   moss_wolf: [:wolf, [0.32,0.70,0.27]],
   rimefang_hare: [:hare, [0.62,0.89,1.0]],
+  miasma_toad: [:toad, [0.51,0.24,0.74]],
+  sludge_saint: [:slime, [0.67,0.42,0.81]],
   powder_rat: [:mouse, [0.38,0.35,0.32]],
   rifle_hare: [:hare, [0.38,0.48,0.29]],
   trench_wolf: [:wolf, [0.39,0.42,0.34]],
   grenadier_badger: [:badger, [0.45,0.49,0.31]],
   holo_tarantula: [:tarantula, [0.28,0.88,0.95]],
-  cache_bat: [:bat, [0.25,0.72,0.83]]
+  cache_bat: [:bat, [0.25,0.72,0.83]],
+  blue_screen_wisp: [:wisp, [0.18,0.40,1.0]]
 }.each do |kind, (base, color)|
   name = :"skin_#{kind}"
   model name do
     instance :skin, of: base, palette: color, texture_prefix: "monsters/#{kind}"
     case kind
+    when :sludge_saint
+      [-1,1].each_with_index do |sign,i|
+        part :"arm_#{i}", shape: :oval, mesh: :arm, texture: "monsters/sludge_saint/arm", at: [sign*0.59,0.39,0.13], size: [0.32,0.16,0.19], material: :ground, tint: [0.69,0.62,0.76]
+      end
+      5.times do |i|
+        angle = i*2*Math::PI/5
+        part :"frond_#{i}", shape: :oval, mesh: :reptile_crest, texture: "monsters/sludge_saint/frond", at: [0.37*Math.cos(angle),0.96,0.33*Math.sin(angle)], size: [0.12,0.16,0.13], material: :ground, tint: [0.68,0.82,0.56]
+      end
     when :rimefang_hare
       [-1,1].each_with_index do |sign,i|
         part :"fang_#{i}", shape: :oval, mesh: :horn, texture: "monsters/rimefang_hare/fang", at: [sign*0.09,0.51,0.87], size: [0.042,0.088,0.042], material: :metal, tint: [0.78,0.99,1]
@@ -523,8 +512,8 @@ end
       end
     end
   end
-  monster_model kind, of: kind
 end
+monster_model :dragonfly_cutter, of: :dragonfly_cutter
 
 # Owlshade: broad feathered wings, facial discs and hooked beak.
 model :owlshade do
@@ -565,6 +554,8 @@ monster_model :owlshade, of: :owlshade
       end
     end
   end
+end
+%i[mosquito_choir carrion_dragonfly mine_canary_revenant smoke_crow].each do |kind|
   monster_model kind, of: kind
 end
 
