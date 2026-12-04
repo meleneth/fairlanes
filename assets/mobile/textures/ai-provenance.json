@@ -52,6 +52,66 @@
       "original_blob": "fb7f0a5934607b254797af1b02124961e97ec7e5",
       "origin": "ai-assisted procedural",
       "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/field_mouse.png": {
+      "original_blob": "33c3d120bd4faf1a6be91f6f5e541362a9515774",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/bumpkin_hare.png": {
+      "original_blob": "302b941f2401e23b08bbb32c384612560a042a39",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/scaredy_cat.png": {
+      "original_blob": "90a803ef36838875cac5a9bf9228e4b3a1e80169",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/honey_badger.png": {
+      "original_blob": "de673a33f968e58dbd78fce5ba46034e83c5c992",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/grass_wolf.png": {
+      "original_blob": "fc0e2bc119392195f4cd1bf1fc9f2d679df10cff",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/mire_squish.png": {
+      "original_blob": "43a54045a259702f96e8e0121cb456fe247d0b94",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/poison_toad.png": {
+      "original_blob": "12d65c215252454d6ae5dad7e953579883da457a",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/bark_smack.png": {
+      "original_blob": "27aca179b2858a3a1459f686ec26df69abb01991",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/webling_spider.png": {
+      "original_blob": "2dd61e7a804211287880ed7b6d1a0a034b3e3fc8",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/tarantula_nomad.png": {
+      "original_blob": "abbcd56b29cdddd77c2143085228fb36d21b3afe",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/blind_scorpion.png": {
+      "original_blob": "5cc3137bf61f44e94f09fe346cacaa3ce45e6a0a",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/sand_scorpion.png": {
+      "original_blob": "47f37d1f6cbbfe94b748ea30ca2151b002790fa0",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
     }
   }
 }
