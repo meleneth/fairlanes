@@ -64,6 +64,16 @@ class BattlefieldPreviewAssemblyTest < Minitest::Test
     end
   end
 
+  def test_cat_component_maps
+    parts = @models.fetch('monster/scaredy_cat')
+    assert_equal 8, parts.map { |part| part.fetch(:texture) }.uniq.size
+    parts.each do |part|
+      assert part.fetch(:explicit)
+      assert_match %r{\Amonsters/cat/}, part.fetch(:texture)
+      assert File.file?(File.join(ASSETS, 'textures', "#{part.fetch(:texture)}.png"))
+    end
+  end
+
   def test_woodland_animal_silhouettes_have_distinct_named_parts
     mouse = @models.fetch('monster/field_mouse').map { |part| part.fetch(:id) }
     hare = @models.fetch('monster/bumpkin_hare').map { |part| part.fetch(:id) }
