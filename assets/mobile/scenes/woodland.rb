@@ -77,17 +77,17 @@ end
   wolf: [[0.47,0.31,0.72], [0.36,0.32,0.39], [0.14,0.23,0.09], [0.51,0.63,0.45]]
 }.each do |name, (body, head, ear, fur)|
   model name do
-    part :body, shape: :oval, mesh: :torso, texture: (name == :wolf ? "monsters/wolf/body" : (%i[mouse hare dust_hare cat badger squirrel].include?(name) ? "monsters/#{name}/body" : nil)), at: [0,body[1]+0.15,0], size: body, material: :cloth, tint: fur
-    part :head, shape: :oval, mesh: :head, texture: (name == :wolf ? "monsters/wolf/head" : (%i[mouse hare dust_hare cat badger squirrel].include?(name) ? "monsters/#{name}/head" : nil)), at: [0,body[1]+0.30,body[2]*0.75], size: head, material: :cloth, tint: fur
+    part :body, shape: :oval, mesh: :torso, texture: "monsters/#{name}/body", at: [0,body[1]+0.15,0], size: body, material: :cloth, tint: fur
+    part :head, shape: :oval, mesh: :head, texture: "monsters/#{name}/head", at: [0,body[1]+0.30,body[2]*0.75], size: head, material: :cloth, tint: fur
     [-1,1].each_with_index do |sign, index|
-      part :"ear_#{index}", shape: :oval, mesh: (name == :wolf || name == :cat ? :wolf_ear : (name == :mouse ? :head : :arm)), texture: (name == :wolf ? "monsters/wolf/ear" : (%i[mouse hare dust_hare cat badger squirrel].include?(name) ? "monsters/#{name}/ear" : nil)), at: [sign*head[0]*0.65,body[1]+0.30+head[1]*0.9,body[2]*0.72], size: ear, material: :cloth, tint: fur
-      part :"eye_#{index}", shape: :oval, mesh: :eye, texture: (name == :wolf ? "monsters/wolf/eye" : (%i[mouse hare dust_hare cat badger squirrel].include?(name) ? "monsters/#{name}/eye" : nil)), at: [sign*head[0]*0.55,body[1]+0.37,body[2]*0.75+head[2]*0.84], size: [0.055,0.066,0.035], material: :cloth, tint: [0.08,0.06,0.05]
+      part :"ear_#{index}", shape: :oval, mesh: (name == :wolf || name == :cat ? :wolf_ear : (name == :mouse ? :head : :arm)), texture: "monsters/#{name}/ear", at: [sign*head[0]*0.65,body[1]+0.30+head[1]*0.9,body[2]*0.72], size: ear, material: :cloth, tint: fur
+      part :"eye_#{index}", shape: :oval, mesh: :eye, texture: "monsters/#{name}/eye", at: [sign*head[0]*0.55,body[1]+0.37,body[2]*0.75+head[2]*0.84], size: [0.055,0.066,0.035], material: :cloth, tint: [0.08,0.06,0.05]
       [-1,1].each_with_index do |rank, row|
-        part :"paw_#{index}_#{row}", shape: :oval, mesh: :boot, texture: (name == :wolf ? "monsters/wolf/paw" : (%i[mouse hare dust_hare cat badger squirrel].include?(name) ? "monsters/#{name}/paw" : nil)), at: [sign*body[0]*0.65,0.17,rank*body[2]*0.58], size: [0.13,0.18,0.19], material: :cloth, tint: fur
+        part :"paw_#{index}_#{row}", shape: :oval, mesh: :boot, texture: "monsters/#{name}/paw", at: [sign*body[0]*0.65,0.17,rank*body[2]*0.58], size: [0.13,0.18,0.19], material: :cloth, tint: fur
       end
     end
-    part :muzzle, shape: :oval, mesh: (name == :wolf ? :wolf_muzzle : :head), texture: (name == :wolf ? "monsters/wolf/muzzle" : (%i[mouse hare dust_hare cat badger squirrel].include?(name) ? "monsters/#{name}/muzzle" : nil)), at: [0,body[1]+0.19,body[2]*0.75+head[2]*(name == :wolf ? 0.84 : 0.8)], size: (name == :wolf ? [head[0]*0.50,0.13,0.28] : [head[0]*0.64,0.13,0.20]), material: :cloth, tint: [0.89,0.83,0.72]
-    part :nose, shape: :oval, mesh: :eye, texture: (name == :wolf ? "monsters/wolf/nose" : (%i[mouse hare dust_hare cat badger squirrel].include?(name) ? "monsters/#{name}/nose" : nil)), at: [0,body[1]+0.24,body[2]*0.75+head[2]+(name == :wolf ? 0.20 : 0.14)], size: [0.085,0.06,0.05], material: :cloth, tint: [0.13,0.09,0.07]
+    part :muzzle, shape: :oval, mesh: (name == :wolf ? :wolf_muzzle : :head), texture: "monsters/#{name}/muzzle", at: [0,body[1]+0.19,body[2]*0.75+head[2]*(name == :wolf ? 0.84 : 0.8)], size: (name == :wolf ? [head[0]*0.50,0.13,0.28] : [head[0]*0.64,0.13,0.20]), material: :cloth, tint: [0.89,0.83,0.72]
+    part :nose, shape: :oval, mesh: :eye, texture: "monsters/#{name}/nose", at: [0,body[1]+0.24,body[2]*0.75+head[2]+(name == :wolf ? 0.20 : 0.14)], size: [0.085,0.06,0.05], material: :cloth, tint: [0.13,0.09,0.07]
     case name
     when :mouse
       # A long, narrow segmented tail and prominent round ears distinguish the mouse.
@@ -116,7 +116,7 @@ end
       part :mantle, shape: :oval, mesh: :torso, texture: "monsters/badger/mantle", at: [0,body[1]+0.35,-0.05], size: [0.48,0.20,0.59], material: :cloth, tint: [0.76,0.75,0.68]
       part :crown, shape: :oval, mesh: :head, texture: "monsters/badger/crown", at: [0,body[1]+0.52,body[2]*0.75], size: [0.30,0.16,0.30], material: :cloth, tint: [0.76,0.75,0.68]
     else
-      part :tail, shape: :oval, mesh: :arm, texture: (name == :wolf ? "monsters/wolf/tail" : nil), at: [0,body[1]+0.10,-body[2]-(name == :wolf ? 0.02 : 0.15)], size: [name == :wolf ? 0.15 : 0.09,name == :hare ? 0.13 : 0.16,name == :hare ? 0.13 : 0.37], material: :cloth, tint: fur
+      part :tail, shape: :oval, mesh: :arm, texture: "monsters/#{name}/tail", at: [0,body[1]+0.10,-body[2]-(name == :wolf ? 0.02 : 0.15)], size: [name == :wolf ? 0.15 : 0.09,name == :hare ? 0.13 : 0.16,name == :hare ? 0.13 : 0.37], material: :cloth, tint: fur
     end
   end
 end
@@ -478,7 +478,21 @@ monster_model :prairie_meerkat, of: :meerkat
 }.each do |kind, (base, color)|
   name = :"skin_#{kind}"
   model name do
-    instance :skin, of: base, palette: color
+    instance :skin, of: base, palette: color, texture_prefix: "monsters/#{kind}"
+    case kind
+    when :rimefang_hare
+      [-1,1].each_with_index do |sign,i|
+        part :"fang_#{i}", shape: :oval, mesh: :horn, texture: "monsters/rimefang_hare/fang", at: [sign*0.09,0.51,0.87], size: [0.042,0.088,0.042], material: :metal, tint: [0.78,0.99,1]
+      end
+    when :rifle_hare
+      part :rifle_stock, shape: :oval, mesh: :arm, texture: "monsters/rifle_hare/rifle_stock", at: [0.34,0.61,-0.27], size: [0.11,0.11,0.29], material: :cloth, tint: [0.81,0.71,0.53]
+      part :rifle_receiver, shape: :oval, mesh: :stone_block, texture: "monsters/rifle_hare/rifle_receiver", at: [0.34,0.64,0.11], size: [0.08,0.08,0.15], material: :metal, tint: [0.62,0.68,0.66]
+      part :rifle_barrel, shape: :oval, mesh: :arm, texture: "monsters/rifle_hare/rifle_barrel", at: [0.34,0.65,0.49], size: [0.048,0.045,0.32], material: :metal, tint: [0.60,0.65,0.63]
+    when :trench_wolf
+      part :collar, shape: :oval, mesh: :torso, texture: "monsters/trench_wolf/collar", at: [0,0.48,0.44], size: [0.39,0.31,0.13], material: :metal, tint: [0.62,0.65,0.59]
+    when :grenadier_badger
+      part :satchel, shape: :oval, mesh: :leather_chest, texture: "monsters/grenadier_badger/satchel", at: [0.53,0.56,0.06], size: [0.16,0.28,0.29], material: :cloth, tint: [0.81,0.70,0.54]
+    end
   end
   monster_model kind, of: name
 end

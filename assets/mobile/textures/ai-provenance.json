@@ -1194,6 +1194,386 @@
       "original_blob": "64b20561fbd8710cb0b7b22cd4968dacf61fd4bc",
       "origin": "ai-assisted procedural UV-aligned component painting",
       "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/rimefang_hare/body.png": {
+      "original_blob": "0031a39bebde97de7c391c887fd323c830c55160",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/rimefang_hare/head.png": {
+      "original_blob": "998ac1c2759965cadd2d2721b75f105be09e5811",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/rimefang_hare/ear.png": {
+      "original_blob": "58b049a3117c02e86fc07ece4dfc39b281207336",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/rimefang_hare/eye.png": {
+      "original_blob": "50f747c84eb4bb9c9a158d44807593ab0f15fe20",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/rimefang_hare/paw.png": {
+      "original_blob": "02914a803a16f6eb20bfd08fbbb851b619e3094f",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/rimefang_hare/muzzle.png": {
+      "original_blob": "c72af1e5c25303cd8e59ce6c0c0135a68a711fac",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/rimefang_hare/nose.png": {
+      "original_blob": "c31488c61ba06ec6c9576371931c94749d9ea593",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/rimefang_hare/tail.png": {
+      "original_blob": "1218f4beb9d631708e4084bf8d4d37554036c2fb",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/rimefang_hare/haunch.png": {
+      "original_blob": "866f1ec52658e7b081a76fc8c6cf1d3574dd9fc6",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/rimefang_hare/inner_ear.png": {
+      "original_blob": "01e049990568baaea4df0bc1813a9ef64cf99aeb",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/rimefang_hare/fang.png": {
+      "original_blob": "010b0d70849851fabfb77e0de4e4f065d99eb699",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/moss_wolf/body.png": {
+      "original_blob": "2bb2e22fcb3ac0e779086ec5ad15d299010a5e1b",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/moss_wolf/head.png": {
+      "original_blob": "37959e28a7bd050179b2d1451aa08d51e5a13e9e",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/moss_wolf/ear.png": {
+      "original_blob": "be38861b3918993a18147aacbcedd20fc2a83c7b",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/moss_wolf/eye.png": {
+      "original_blob": "2df1bdd129504ca405297f59b1f78fe59f7a5dea",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/moss_wolf/paw.png": {
+      "original_blob": "b5044cb95175143d8160b46cea27e8adcf63ff55",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/moss_wolf/muzzle.png": {
+      "original_blob": "19f6242898a189ae3ce1584868227e78b38f45ff",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/moss_wolf/nose.png": {
+      "original_blob": "2a1387117442df8ba689ddeb45fe9442fd6de71e",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/moss_wolf/tail.png": {
+      "original_blob": "66cf13833879e382de1be31d73c6dcd1b59e2d33",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/powder_rat/body.png": {
+      "original_blob": "ff978126600d0af27154ea59a4d7837e1a71f931",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/powder_rat/head.png": {
+      "original_blob": "2b7af93bc25e63b11ce4bd767f5a72d8da7d3c55",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/powder_rat/ear.png": {
+      "original_blob": "2003d70cf5266f39ddf8f61ca250f606eb70cc80",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/powder_rat/eye.png": {
+      "original_blob": "a0c1e52a1e50820186e4638151be15b86e096a26",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/powder_rat/paw.png": {
+      "original_blob": "54cacff5ed1773b2b11b5b8a9dd58ba490668010",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/powder_rat/muzzle.png": {
+      "original_blob": "3a7851ebcfaedc10c42ef364cc68558849508807",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/powder_rat/nose.png": {
+      "original_blob": "27b8ba2f2b81542ff518383ae439d088310ae612",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/powder_rat/tail.png": {
+      "original_blob": "30e115515414b30d54f2614b523afa94be8bb617",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/rifle_hare/body.png": {
+      "original_blob": "bcede34fbea8de6668ad57354afba1ff3bc33ea8",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/rifle_hare/head.png": {
+      "original_blob": "d75af6bb9d8c5580f868d0cc80091177ff66d08e",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/rifle_hare/ear.png": {
+      "original_blob": "24d69980a370fbb72ad25883bd647a73e400f780",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/rifle_hare/eye.png": {
+      "original_blob": "a8a5137ae565cc1328f9349f0ae9169c0953fd97",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/rifle_hare/paw.png": {
+      "original_blob": "8f340206a7ab77b3ce963166eef8c4a6fc9efe85",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/rifle_hare/muzzle.png": {
+      "original_blob": "fb1752e4643072a885bfd793f960a7a0c6e7015e",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/rifle_hare/nose.png": {
+      "original_blob": "bde0df75606d37e8e140a1ca25def8129f23e5c4",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/rifle_hare/tail.png": {
+      "original_blob": "fa28bc07dcb59a25f6a8a30c328399d0b42f4320",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/rifle_hare/haunch.png": {
+      "original_blob": "77e6ff3c35347849d0f9ed84dc221a07e373e18d",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/rifle_hare/inner_ear.png": {
+      "original_blob": "a132f312e984da357eced660b337fcc227a47569",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/rifle_hare/rifle_stock.png": {
+      "original_blob": "4f771e41b00cd44a854a695c581905464a5affe5",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/rifle_hare/rifle_receiver.png": {
+      "original_blob": "272b4f6131f73239c4201f2592777683fc9ba242",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/rifle_hare/rifle_barrel.png": {
+      "original_blob": "a5e8396189b16dc4ba6a3cf825af9c123ee3aeb3",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/trench_wolf/body.png": {
+      "original_blob": "3e5261e3cdf5fc5a27a36673c694add9ece88dbc",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/trench_wolf/head.png": {
+      "original_blob": "40325f12d6538f6f8ca5611fe1f2ee5d70fc6261",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/trench_wolf/ear.png": {
+      "original_blob": "2d900e96570fd4e192cc2f9c8e876fd24bbf4063",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/trench_wolf/eye.png": {
+      "original_blob": "abf83833d5f3bc61858a5b63aa54abde8e12cb43",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/trench_wolf/paw.png": {
+      "original_blob": "c813727eb5310de5498b0cff3b418106e9f20003",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/trench_wolf/muzzle.png": {
+      "original_blob": "7c2f226dd5c9dcd602fd2812ffdc305e898d0b39",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/trench_wolf/nose.png": {
+      "original_blob": "366fbf2960035c30d1c5bf168b1ae003275b20ee",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/trench_wolf/tail.png": {
+      "original_blob": "a8c097d8ce635c3a0a96d39b8b34d78a32de3204",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/trench_wolf/collar.png": {
+      "original_blob": "e614f4bd25f3e191181e2b72d8fd79fb3c70260d",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/grenadier_badger/body.png": {
+      "original_blob": "55e3f1a093b23244bbd2d37e7c39bef9217401f4",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/grenadier_badger/head.png": {
+      "original_blob": "fcdcd54c17cc9515ce4fb85a3914b2f3f9652951",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/grenadier_badger/ear.png": {
+      "original_blob": "61b8ac31d766735195618815357656e0a6705b3a",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/grenadier_badger/eye.png": {
+      "original_blob": "09129e847c82e05705762d9aaf98b9de2d93df0c",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/grenadier_badger/paw.png": {
+      "original_blob": "4df0182125f8981750752d67989c890c1621a74d",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/grenadier_badger/muzzle.png": {
+      "original_blob": "466b44f077fec8ab09c538ecf4d12bc7e24374d6",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/grenadier_badger/nose.png": {
+      "original_blob": "816d82129a0a1f1f215fb45a1b22fb814947ea2f",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/grenadier_badger/tail.png": {
+      "original_blob": "c756f5ccb81a796d0b26a0278a1a506eb86e227f",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/grenadier_badger/mantle.png": {
+      "original_blob": "57e7b328d3ee6cf0451e36483885829d982e39af",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/grenadier_badger/crown.png": {
+      "original_blob": "96c0e357bda18655280f0a67b64ee9ea92f3a668",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/grenadier_badger/satchel.png": {
+      "original_blob": "f5ca208d10e958971787f751e2e6cfb88d509490",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/holo_tarantula/abdomen.png": {
+      "original_blob": "ef09ad924b301ad9ee947dc69ec744f9b87be3bb",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/holo_tarantula/cephalothorax.png": {
+      "original_blob": "f7a95180d442224c0d56ad3d1a8e523fa4f4ab26",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/holo_tarantula/upper.png": {
+      "original_blob": "e3a1afdeeb82b0bb5e65f053088484c2ba760f22",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/holo_tarantula/joint.png": {
+      "original_blob": "7c9acd272ed3184db3218609c1497f02a64512ca",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/holo_tarantula/lower.png": {
+      "original_blob": "d2ff3c97e8bc5f243424060ba06cf067a944b489",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/holo_tarantula/eye.png": {
+      "original_blob": "6495c807aef10bbe65fdbeb5f612306326f78bd2",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/holo_tarantula/fang.png": {
+      "original_blob": "f643f2d70517d597df3bd5f8db9df40f3b8315f1",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/cache_bat/body.png": {
+      "original_blob": "8efa6b223b15c3f88ddc8cea1253e677fe5ab744",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/cache_bat/head.png": {
+      "original_blob": "f9a950b070bc3cf6c822a6e372a6727595b19cc3",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/cache_bat/wing_0.png": {
+      "original_blob": "db1d772aa38d547f0d8da373812c1eafaa70cfe1",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/cache_bat/ear.png": {
+      "original_blob": "52a6ba8a1d3450c8cfe60931df53c841b386c701",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/cache_bat/eye.png": {
+      "original_blob": "be6139b226ac6f03dd776c9b037f639dc83d1f0d",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/cache_bat/foot.png": {
+      "original_blob": "61733db6224659ea08700906a74b57131fa12f02",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/cache_bat/wing_1.png": {
+      "original_blob": "8c7bbcba98ee0a36cd92f2780b974f0e51286c27",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/cache_bat/muzzle.png": {
+      "original_blob": "296248be7d529326b2d16685d46e9f242c9113af",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/cache_bat/fang.png": {
+      "original_blob": "fd273e4fb28059fb75394cafed2f17669843ec0f",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
     }
   }
 }

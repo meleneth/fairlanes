@@ -40,11 +40,13 @@ class BattlefieldPreviewAssemblyTest < Minitest::Test
     end
   end
 
-  def test_variant_inherits_explicit_uv_maps
+  def test_moss_wolf_keeps_wolf_geometry_with_its_own_maps
     parts = @models.fetch('monster/moss_wolf')
     head = parts.find { |part| part[:id] == 'skin_head' }
-    assert_equal 'monsters/wolf/head', head.fetch(:texture)
+    assert_equal 'monsters/moss_wolf/head', head.fetch(:texture)
     assert head.fetch(:explicit)
+    base_head = @models.fetch('monster/grass_wolf').find { |part| part[:id] == 'head' }
+    assert_equal base_head.values_at(:mesh, :at, :size), head.values_at(:mesh, :at, :size)
   end
 
   def test_mouse_component_maps_and_hero_explicit_map
@@ -596,6 +598,131 @@ class BattlefieldPreviewAssemblyTest < Minitest::Test
       'horn' => %w[horn_0 horn_1],
       'chest_core' => %w[chest_core],
       'mantle' => %w[mantle],
+    })
+  end
+
+  def test_rimefang_hare_component_textures
+    assert_component_textures('monster/rimefang_hare', 'monsters/rimefang_hare', {
+      'body' => %w[skin_body],
+      'head' => %w[skin_head],
+      'ear' => %w[skin_ear_0 skin_ear_1],
+      'eye' => %w[skin_eye_0 skin_eye_1],
+      'paw' => %w[skin_paw_0_0 skin_paw_0_1 skin_paw_1_0 skin_paw_1_1],
+      'muzzle' => %w[skin_muzzle],
+      'nose' => %w[skin_nose],
+      'tail' => %w[skin_tail],
+      'haunch' => %w[skin_haunch_0 skin_haunch_1],
+      'inner_ear' => %w[skin_inner_ear_0 skin_inner_ear_1],
+      'fang' => %w[fang_0 fang_1],
+    })
+  end
+
+  def test_moss_wolf_component_textures
+    assert_component_textures('monster/moss_wolf', 'monsters/moss_wolf', {
+      'body' => %w[skin_body],
+      'head' => %w[skin_head],
+      'ear' => %w[skin_ear_0 skin_ear_1],
+      'eye' => %w[skin_eye_0 skin_eye_1],
+      'paw' => %w[skin_paw_0_0 skin_paw_0_1 skin_paw_1_0 skin_paw_1_1],
+      'muzzle' => %w[skin_muzzle],
+      'nose' => %w[skin_nose],
+      'tail' => %w[skin_tail],
+    })
+  end
+
+  def test_powder_rat_component_textures
+    assert_component_textures('monster/powder_rat', 'monsters/powder_rat', {
+      'body' => %w[skin_body],
+      'head' => %w[skin_head],
+      'ear' => %w[skin_ear_0 skin_ear_1],
+      'eye' => %w[skin_eye_0 skin_eye_1],
+      'paw' => %w[skin_paw_0_0 skin_paw_0_1 skin_paw_1_0 skin_paw_1_1],
+      'muzzle' => %w[skin_muzzle],
+      'nose' => %w[skin_nose],
+      'tail' => %w[skin_tail_0 skin_tail_1 skin_tail_2 skin_tail_3],
+    })
+  end
+
+  def test_rifle_hare_component_textures
+    assert_component_textures('monster/rifle_hare', 'monsters/rifle_hare', {
+      'body' => %w[skin_body],
+      'head' => %w[skin_head],
+      'ear' => %w[skin_ear_0 skin_ear_1],
+      'eye' => %w[skin_eye_0 skin_eye_1],
+      'paw' => %w[skin_paw_0_0 skin_paw_0_1 skin_paw_1_0 skin_paw_1_1],
+      'muzzle' => %w[skin_muzzle],
+      'nose' => %w[skin_nose],
+      'tail' => %w[skin_tail],
+      'haunch' => %w[skin_haunch_0 skin_haunch_1],
+      'inner_ear' => %w[skin_inner_ear_0 skin_inner_ear_1],
+      'rifle_stock' => %w[rifle_stock],
+      'rifle_receiver' => %w[rifle_receiver],
+      'rifle_barrel' => %w[rifle_barrel],
+    })
+  end
+
+  def test_trench_wolf_component_textures
+    assert_component_textures('monster/trench_wolf', 'monsters/trench_wolf', {
+      'body' => %w[skin_body],
+      'head' => %w[skin_head],
+      'ear' => %w[skin_ear_0 skin_ear_1],
+      'eye' => %w[skin_eye_0 skin_eye_1],
+      'paw' => %w[skin_paw_0_0 skin_paw_0_1 skin_paw_1_0 skin_paw_1_1],
+      'muzzle' => %w[skin_muzzle],
+      'nose' => %w[skin_nose],
+      'tail' => %w[skin_tail],
+      'collar' => %w[collar],
+    })
+  end
+
+  def test_grenadier_badger_component_textures
+    assert_component_textures('monster/grenadier_badger', 'monsters/grenadier_badger', {
+      'body' => %w[skin_body],
+      'head' => %w[skin_head],
+      'ear' => %w[skin_ear_0 skin_ear_1],
+      'eye' => %w[skin_eye_0 skin_eye_1],
+      'paw' => %w[skin_paw_0_0 skin_paw_0_1 skin_paw_1_0 skin_paw_1_1],
+      'muzzle' => %w[skin_muzzle],
+      'nose' => %w[skin_nose],
+      'tail' => %w[skin_tail],
+      'mantle' => %w[skin_mantle],
+      'crown' => %w[skin_crown],
+      'satchel' => %w[satchel],
+    })
+  end
+
+  def test_holo_tarantula_component_textures
+    assert_component_textures('monster/holo_tarantula', 'monsters/holo_tarantula', {
+      'abdomen' => %w[skin_abdomen],
+      'cephalothorax' => %w[skin_cephalothorax],
+      'upper' => %w[
+        skin_leg_0_0_upper skin_leg_0_1_upper skin_leg_0_2_upper skin_leg_0_3_upper
+        skin_leg_1_0_upper skin_leg_1_1_upper skin_leg_1_2_upper skin_leg_1_3_upper
+      ],
+      'joint' => %w[
+        skin_leg_0_0_joint skin_leg_0_1_joint skin_leg_0_2_joint skin_leg_0_3_joint
+        skin_leg_1_0_joint skin_leg_1_1_joint skin_leg_1_2_joint skin_leg_1_3_joint
+      ],
+      'lower' => %w[
+        skin_leg_0_0_lower skin_leg_0_1_lower skin_leg_0_2_lower skin_leg_0_3_lower
+        skin_leg_1_0_lower skin_leg_1_1_lower skin_leg_1_2_lower skin_leg_1_3_lower
+      ],
+      'eye' => %w[skin_eye_0 skin_eye_1],
+      'fang' => %w[skin_fang_0 skin_fang_1],
+    })
+  end
+
+  def test_cache_bat_component_textures
+    assert_component_textures('monster/cache_bat', 'monsters/cache_bat', {
+      'body' => %w[skin_body],
+      'head' => %w[skin_head],
+      'wing_0' => %w[skin_wing_0],
+      'ear' => %w[skin_horn_0 skin_horn_1],
+      'eye' => %w[skin_eye_0 skin_eye_1],
+      'foot' => %w[skin_foot_0 skin_foot_1],
+      'wing_1' => %w[skin_wing_1],
+      'muzzle' => %w[skin_muzzle],
+      'fang' => %w[skin_fang_0 skin_fang_1],
     })
   end
 
