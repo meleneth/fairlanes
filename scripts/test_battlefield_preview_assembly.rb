@@ -193,6 +193,22 @@ class BattlefieldPreviewAssemblyTest < Minitest::Test
     end
   end
 
+  def test_mosquito_component_maps
+    require_relative 'battlefield_atlas'
+    require_relative 'battlefield_uv_coverage'
+    parts = @models.fetch('monster/mosquito_choir')
+    assert_equal 7, parts.size
+    assert_equal 6, parts.map { |part| part.fetch(:texture) }.uniq.size
+    reader = BattlefieldMeshCompiler.new(File.join(ASSETS, 'meshes'))
+    parts.each do |part|
+      assert part.fetch(:explicit)
+      assert_match %r{\Amonsters/mosquito/}, part.fetch(:texture)
+      w, h, pixels = BattlefieldAtlas.decode(File.binread(File.join(ASSETS, 'textures', "#{part.fetch(:texture)}.png")))
+      assert_equal pixels, BattlefieldUvCoverage.apply(pixels, BattlefieldUvCoverage.mask(reader.read(part.fetch(:mesh)), w, h))
+    end
+    refute @models.fetch('monster/carrion_dragonfly').any? { |part| part.fetch(:texture).start_with?('monsters/mosquito/') }
+  end
+
   def test_stag_component_maps
     parts = @models.fetch('monster/antler_stag')
     assert_equal 10, parts.map { |part| part.fetch(:texture) }.uniq.size

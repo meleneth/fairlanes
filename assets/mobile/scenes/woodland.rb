@@ -450,13 +450,13 @@ end
   smoke_crow: [[0.32,0.44,0.38], [0.18,0.20,0.23], [0.38,0.40,0.48], false]
 }.each do |kind,(body,color,wing,insect)|
   model kind do
-    part :body, shape: :oval, mesh: :torso, at: [0,1.0,0], size: body, material: :cloth, tint: color
-    part :head, shape: :oval, mesh: :head, at: [0,1.22,body[2]*0.72], size: [0.24,0.25,0.25], material: :cloth, tint: color
+    part :body, shape: :oval, mesh: :torso, texture: (kind == :mosquito_choir ? "monsters/mosquito/body" : nil), at: [0,1.0,0], size: body, material: :cloth, tint: color
+    part :head, shape: :oval, mesh: :head, texture: (kind == :mosquito_choir ? "monsters/mosquito/head" : nil), at: [0,1.22,body[2]*0.72], size: [0.24,0.25,0.25], material: :cloth, tint: color
     [-1,1].each_with_index do |sign,i|
-      part :"wing_#{i}", shape: :oval, mesh: sign == -1 ? :wing_left : :wing_right, at: [sign*0.54,1.15,-0.1], size: [0.72,insect ? 0.24 : 0.55,0.15], material: :cloth, tint: wing
-      part :"eye_#{i}", shape: :oval, mesh: :eye, at: [sign*0.15,1.28,body[2]*0.72+0.20], size: [0.09,0.11,0.06], material: :metal, tint: [1,0.76,0.24]
+      part :"wing_#{i}", shape: :oval, mesh: sign == -1 ? :wing_left : :wing_right, texture: (kind == :mosquito_choir ? "monsters/mosquito/wing_#{i}" : nil), at: [sign*0.54,1.15,-0.1], size: [0.72,insect ? 0.24 : 0.55,0.15], material: :cloth, tint: wing
+      part :"eye_#{i}", shape: :oval, mesh: :eye, texture: (kind == :mosquito_choir ? "monsters/mosquito/eye" : nil), at: [sign*0.15,1.28,body[2]*0.72+0.20], size: [0.09,0.11,0.06], material: :metal, tint: [1,0.76,0.24]
     end
-    part :beak, shape: :oval, mesh: :stinger, at: [0,1.12,body[2]*0.72+0.27], size: [0.09,insect ? 0.33 : 0.15,0.13], material: :metal, tint: [0.87,0.67,0.30]
+    part :beak, shape: :oval, mesh: :stinger, texture: (kind == :mosquito_choir ? "monsters/mosquito/proboscis" : nil), at: [0,1.12,body[2]*0.72+0.27], size: [0.09,insect ? 0.33 : 0.15,0.13], material: :metal, tint: [0.87,0.67,0.30]
   end
   monster_model kind, of: kind
 end
