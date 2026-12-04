@@ -158,6 +158,25 @@ class BattlefieldPreviewAssemblyTest < Minitest::Test
     end
   end
 
+  def test_meerkat_component_maps_and_upright_silhouette
+    require_relative 'battlefield_atlas'
+    require_relative 'battlefield_uv_coverage'
+    parts = @models.fetch('monster/prairie_meerkat')
+    assert_equal 17, parts.size
+    assert_equal 10, parts.map { |part| part.fetch(:texture) }.uniq.size
+    assert_equal 2, parts.count { |part| part.fetch(:id).start_with?('eye_patch_') }
+    body = parts.find { |part| part.fetch(:id) == 'body' }
+    assert_operator body.fetch(:size)[1], :>, body.fetch(:size)[2]
+    reader = BattlefieldMeshCompiler.new(File.join(ASSETS, 'meshes'))
+    parts.each do |part|
+      assert part.fetch(:explicit)
+      assert_match %r{\Amonsters/meerkat/}, part.fetch(:texture)
+      w, h, pixels = BattlefieldAtlas.decode(File.binread(File.join(ASSETS, 'textures', "#{part.fetch(:texture)}.png")))
+      mask = BattlefieldUvCoverage.mask(reader.read(part.fetch(:mesh)), w, h)
+      assert_equal pixels, BattlefieldUvCoverage.apply(pixels, mask)
+    end
+  end
+
   def test_stag_component_maps
     parts = @models.fetch('monster/antler_stag')
     assert_equal 10, parts.map { |part| part.fetch(:texture) }.uniq.size

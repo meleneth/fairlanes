@@ -397,9 +397,27 @@ monster_model :segfault_loader, of: :segfault_construct
 # Arena recipes: authored landmarks and fixed terrain, with separate formation metadata.
 # All coordinates are world units; props remain outside the central combat lanes.
 
+# Prairie lookout: independent upright silhouette and desert-fur maps.
+model :meerkat do
+  part :body, shape: :oval, mesh: :torso, texture: "monsters/meerkat/body", at: [0,0.68,0], size: [0.28,0.53,0.29], material: :cloth, tint: [0.84,0.69,0.43]
+  part :head, shape: :oval, mesh: :head, texture: "monsters/meerkat/head", at: [0,1.21,0.12], size: [0.28,0.26,0.27], material: :cloth, tint: [0.84,0.69,0.43]
+  part :muzzle, shape: :oval, mesh: :head, texture: "monsters/meerkat/muzzle", at: [0,1.13,0.34], size: [0.15,0.10,0.15], material: :cloth, tint: [0.95,0.84,0.66]
+  part :nose, shape: :oval, mesh: :eye, texture: "monsters/meerkat/nose", at: [0,1.17,0.48], size: [0.06,0.045,0.035], material: :cloth, tint: [0.17,0.12,0.09]
+  [-1,1].each_with_index do |sign,i|
+    part :"ear_#{i}", shape: :oval, mesh: :head, texture: "monsters/meerkat/ear", at: [sign*0.23,1.39,0.10], size: [0.095,0.10,0.06], material: :cloth, tint: [0.54,0.39,0.25]
+    part :"eye_patch_#{i}", shape: :oval, mesh: :eye, texture: "monsters/meerkat/patch", at: [sign*0.13,1.25,0.34], size: [0.105,0.09,0.04], material: :cloth, tint: [0.37,0.25,0.16]
+    part :"eye_#{i}", shape: :oval, mesh: :eye, texture: "monsters/meerkat/eye", at: [sign*0.13,1.26,0.38], size: [0.05,0.06,0.03], material: :cloth, tint: [0.10,0.07,0.05]
+    part :"arm_#{i}", shape: :oval, mesh: :arm, texture: "monsters/meerkat/arm", at: [sign*0.27,0.81,0.15], size: [0.10,0.22,0.10], material: :cloth, tint: [0.84,0.69,0.43]
+    part :"paw_#{i}", shape: :oval, mesh: :boot, texture: "monsters/meerkat/paw", at: [sign*0.16,0.13,0.14], size: [0.13,0.13,0.23], material: :cloth, tint: [0.65,0.48,0.30]
+  end
+  3.times do |i|
+    part :"tail_#{i}", shape: :oval, mesh: :arm, texture: "monsters/meerkat/tail", at: [0,0.25-i*0.045,-0.30-i*0.19], size: [0.085-i*0.018,0.075-i*0.015,0.15], material: :cloth, tint: [0.72,0.54,0.32]
+  end
+end
+monster_model :prairie_meerkat, of: :meerkat
+
 # Palette variants retain a shared body plan while adding distinctive markings.
 {
-  prairie_meerkat: [:mouse, [0.84,0.69,0.43]],
   moss_wolf: [:wolf, [0.32,0.70,0.27]],
   dust_hare: [:hare, [0.85,0.72,0.46]],
   rimefang_hare: [:hare, [0.62,0.89,1.0]],
