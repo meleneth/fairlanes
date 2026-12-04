@@ -232,6 +232,66 @@
       "original_blob": "7dda32401c6493dfffadcf7da783f1d6c4af5685",
       "origin": "ai-assisted procedural",
       "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/neon_orchid.png": {
+      "original_blob": "0fd729f5439a89b37e0fd4bac5433cec2c6d6242",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/starfire_anomaly.png": {
+      "original_blob": "b33d03f9465a50a378d85f88fccf6dd281a4a68e",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/prairie_meerkat.png": {
+      "original_blob": "0a133186a4e0871e141a48ea0862ee557e0b9389",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/squirrel_brigand.png": {
+      "original_blob": "760851a367fa421c7f0b082c2a68074dd5c93115",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/moss_wolf.png": {
+      "original_blob": "8e5d7f7f10a8447292898ca5aed0d58e514cbf16",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/dust_hare.png": {
+      "original_blob": "df73cb2499bd777627acda92b050ae19b9f12803",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/rimefang_hare.png": {
+      "original_blob": "57290633b1741b24955c1a58350f866924b4db64",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/miasma_toad.png": {
+      "original_blob": "2278b40ab2833b01808584681b3b74ef58521945",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/briar_hexling.png": {
+      "original_blob": "5b151ef06cab160c948630af3b139db4d6341bf6",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/sludge_saint.png": {
+      "original_blob": "dda9f5e7f4cdc039c7cbb9bac3bc0f308212985b",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/powder_rat.png": {
+      "original_blob": "ec65cfc727c09f4451cadbb34fa1819ade10cdef",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/rifle_hare.png": {
+      "original_blob": "f9998ef6133e034cd50836b026a2711ec5b3c3c0",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
     }
   }
 }
