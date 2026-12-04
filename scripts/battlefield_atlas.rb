@@ -132,27 +132,56 @@ module BattlefieldAtlas
     1 << (value - 1).bit_length
   end
 
-  def layout(images)
-    area = images.sum { |_, w, h, _| (w + PADDING * 2) * (h + PADDING * 2) }
-    width = power_of_two([Math.sqrt(area).ceil, images.map { |_, w, _, _| w + PADDING * 2 }.max].max)
-    loop do
-      raise ArgumentError, 'atlas exceeds maximum dimensions' if width > LIMIT
-      x = y = row = 0
-      entries = images.map do |name, w, h, pixels|
-        if x + w + PADDING * 2 > width
-          x = 0
-          y += row
-          row = 0
+  # Deterministic MaxRects (best short side fit), without rotation so the
+  # renderer's existing axis-aligned UV transform stays valid.
+  def pack_rectangles(images, width, height)
+    free = [[0, 0, width, height]]
+    entries = []
+    images.each do |name, w, h, pixels|
+      rw, rh = w + 2 * PADDING, h + 2 * PADDING
+      fit = free.select { |_, _, fw, fh| fw >= rw && fh >= rh }
+                .min_by { |x, y, fw, fh| [[fw-rw, fh-rh].min, [fw-rw, fh-rh].max, y, x] }
+      return nil unless fit
+      x, y = fit
+      entries << [name, x + PADDING, y + PADDING, w, h, pixels]
+      free = free.flat_map do |fx, fy, fw, fh|
+        fr, fb = fx + fw, fy + fh
+        r, b = x + rw, y + rh
+        if x >= fr || r <= fx || y >= fb || b <= fy
+          [[fx, fy, fw, fh]]
+        else
+          pieces = []
+          pieces << [fx, fy, x-fx, fh] if x > fx
+          pieces << [r, fy, fr-r, fh] if r < fr
+          pieces << [fx, fy, fw, y-fy] if y > fy
+          pieces << [fx, b, fw, fb-b] if b < fb
+          pieces
         end
-        entry = [name, x + PADDING, y + PADDING, w, h, pixels]
-        x += w + PADDING * 2
-        row = [row, h + PADDING * 2].max
-        entry
+      end.uniq
+      free = free.reject.with_index do |(x1, y1, w1, h1), i|
+        free.each_with_index.any? do |(x2, y2, w2, h2), j|
+          i != j && x1 >= x2 && y1 >= y2 && x1+w1 <= x2+w2 && y1+h1 <= y2+h2
+        end
       end
-      height = power_of_two(y + row)
-      return [width, height, entries] if height <= LIMIT
-      width *= 2
     end
+    entries.sort_by(&:first)
+  end
+
+  def layout(images)
+    raise ArgumentError, 'no atlas textures' if images.empty?
+    sorted = images.sort_by { |name, w, h, _| [-[w,h].max, -w*h, name] }
+    area = images.sum { |_, w, h, _| (w+2*PADDING)*(h+2*PADDING) }
+    min_w = images.map { |_, w, _, _| w+2*PADDING }.max
+    min_h = images.map { |_, _, h, _| h+2*PADDING }.max
+    sizes = (0..12).map { |i| 1 << i }
+    candidates = sizes.product(sizes).select do |w,h|
+      w >= min_w && h >= min_h && w*h >= area
+    end.sort_by { |w,h| [w*h, [w,h].max, w, h] }
+    candidates.each do |w,h|
+      entries = pack_rectangles(sorted,w,h)
+      return [w,h,entries] if entries
+    end
+    raise ArgumentError, 'atlas exceeds maximum dimensions'
   end
 
   def compile(root)

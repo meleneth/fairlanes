@@ -21,7 +21,8 @@ class BattlefieldAtlasTest < Minitest::Test
       width, height, pixels = BattlefieldAtlas.decode(result.first)
       assert_operator width, :<=, 4096
       assert_operator height, :<=, 4096
-      assert_equal red, pixels.byteslice(0, 4)
+      assert_includes pixels, red
+      assert_includes pixels, green
       assert_includes result.last, 'monsters/a'
       assert_includes result.last, 'monsters/z'
       assert_operator result.last.index('monsters/a'), :<, result.last.index('monsters/z')
@@ -46,6 +47,26 @@ class BattlefieldAtlasTest < Minitest::Test
     clear = "\0".b * 4
     result = BattlefieldAtlas.dilate(4, 2, clear * 3 + red + clear * 4, radius: 1)
     assert_equal clear, result.byteslice(4 * 4, 4)
+  end
+
+  def test_packing_is_order_independent_and_nonoverlapping
+    images = [['a', 28, 12, nil], ['b', 12, 28, nil],
+              ['c', 12, 12, nil], ['d', 4, 12, nil]]
+    w,h,entries = BattlefieldAtlas.layout(images)
+    assert_equal [w,h,entries], BattlefieldAtlas.layout(images.reverse)
+    pad = BattlefieldAtlas::PADDING
+    entries.each do |_,x,y,ew,eh,_|
+      assert_operator x-pad, :>=, 0
+      assert_operator y-pad, :>=, 0
+      assert_operator x+ew+pad, :<=, w
+      assert_operator y+eh+pad, :<=, h
+    end
+    entries.combination(2) do |a,b|
+      _,ax,ay,aw,ah = a
+      _,bx,by,bw,bh = b
+      assert ax+aw+2*pad <= bx || bx+bw+2*pad <= ax ||
+             ay+ah+2*pad <= by || by+bh+2*pad <= ay
+    end
   end
 
   def test_rejects_bad_input
