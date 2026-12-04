@@ -41,10 +41,14 @@ class BattlefieldPreviewAssemblyTest < Minitest::Test
     assert head.fetch(:explicit)
   end
 
-  def test_legacy_monster_and_hero_fallbacks
+  def test_mouse_component_maps_and_hero_explicit_map
     mouse = @models.fetch('monster/field_mouse').first
-    assert_equal 'monsters/field_mouse', mouse.fetch(:texture)
-    refute mouse.fetch(:explicit)
+    assert_equal 'monsters/mouse/body', mouse.fetch(:texture)
+    assert mouse.fetch(:explicit)
+    @models.fetch('monster/field_mouse').each do |part|
+      assert part.fetch(:explicit)
+      assert File.file?(File.join(ASSETS, 'textures', "#{part.fetch(:texture)}.png"))
+    end
     sword = @models.fetch('hero/chibi').find { |part| part[:id] == 'sword' }
     assert_equal 'characters/parts/sword', sword.fetch(:texture)
     assert sword.fetch(:explicit)
