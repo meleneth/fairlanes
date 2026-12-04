@@ -1030,6 +1030,14 @@ class BattlefieldPreviewAssemblyTest < Minitest::Test
     })
   end
 
+  def test_starfire_anomaly_component_textures
+    assert_component_textures('monster/starfire_anomaly', 'monsters/starfire_anomaly', {
+      'core' => %w[core],
+      'ember' => %w[satellite_0 satellite_2 satellite_4 satellite_6 satellite_8 satellite_10],
+      'ion' => %w[satellite_1 satellite_3 satellite_5 satellite_7 satellite_9 satellite_11],
+    })
+  end
+
   def test_primitive_and_raw_mode
     part = @models.fetch('arena/woodland_clearing').first
     manifest = BattlefieldPreviewAssembly.manifest('terrain', [part], ASSETS, tint: false)

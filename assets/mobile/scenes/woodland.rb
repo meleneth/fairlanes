@@ -675,10 +675,10 @@ end
 monster_model :neon_orchid, of: :neon_orchid
 
 model :starfire_anomaly do
-  part :core, shape: :oval, mesh: :focus, at: [0,1.12,0], size: [0.43,0.43,0.43], material: :metal, tint: [1,0.72,0.30]
+  part :core, shape: :oval, mesh: :focus, texture: "monsters/starfire_anomaly/core", at: [0,1.12,0], size: [0.43,0.43,0.43], material: :metal, tint: [1,0.72,0.30]
   12.times do |i|
     a = i*Math::PI/6
-    part :"satellite_#{i}", shape: :oval, mesh: :focus, at: [0.77*Math.cos(a),1.12+0.64*Math.sin(a),0.25*Math.sin(a*2)], size: [0.12,0.17,0.12], material: :metal, tint: i.even? ? [1,0.34,0.17] : [0.42,0.65,1]
+    part :"satellite_#{i}", shape: :oval, mesh: :focus, texture: "monsters/starfire_anomaly/#{i.even? ? "ember" : "ion"}", at: [0.77*Math.cos(a),1.12+0.64*Math.sin(a),0.25*Math.sin(a*2)], size: [0.12,0.17,0.12], material: :metal, tint: i.even? ? [1,0.34,0.17] : [0.42,0.65,1]
   end
 end
 monster_model :starfire_anomaly, of: :starfire_anomaly

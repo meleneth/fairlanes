@@ -2429,6 +2429,21 @@
       "original_blob": "0b5145713926303973e3e61171df2c53742953dc",
       "origin": "ai-assisted procedural UV-aligned component painting",
       "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/starfire_anomaly/core.png": {
+      "original_blob": "bb7c4c49e72354effc5ec70b145a564ac31c1e93",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/starfire_anomaly/ember.png": {
+      "original_blob": "1fc6ddf04f6b5b5fdd4f8f91a641552d97e9a970",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/starfire_anomaly/ion.png": {
+      "original_blob": "a05ba3874f512508dc8812155f9db32cebbc9d1d",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
     }
   }
 }
