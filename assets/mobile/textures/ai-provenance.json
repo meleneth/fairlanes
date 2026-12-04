@@ -172,6 +172,66 @@
       "original_blob": "176c848a412d5e1f649b010dd7070ddd1aaa0395",
       "origin": "ai-assisted procedural",
       "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/shield_bison.png": {
+      "original_blob": "1d91ea8462fc1ed132be04d447d005705a433ca9",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/gorecap_sprout.png": {
+      "original_blob": "db2d50a9c06ff41046602bd15844dc5798e7a626",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/rotcap_elder.png": {
+      "original_blob": "2ec5da144811894c9f2e7ce49ab7967dff400679",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/salamander.png": {
+      "original_blob": "4d7792aa555eeda4493701ee617343ecb33886b8",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/glass_lizard.png": {
+      "original_blob": "d7d848c012060c8b67c4d4a81278e153504d5c36",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/prism_newt.png": {
+      "original_blob": "09453e488e712ce999ea18b177e35b07dd3b879d",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/chrome_gecko.png": {
+      "original_blob": "f122465adccc352d200d394e28ca2657793ee5f6",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/ceiling_grudge.png": {
+      "original_blob": "18f35eb52b439d3e26c8af3377daaaea7f8ba076",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/rust_loader.png": {
+      "original_blob": "a6caaf1359ead7940cd5eb024384a28485bf55e4",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/kernel_grudge.png": {
+      "original_blob": "721188b6c0463a972c287c80d2dd286138042bb3",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/segfault_loader.png": {
+      "original_blob": "3e5b7fa51c280a5e1ed063c43497922eaefa63dd",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/drill_beetle.png": {
+      "original_blob": "7dda32401c6493dfffadcf7da783f1d6c4af5685",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
     }
   }
 }
