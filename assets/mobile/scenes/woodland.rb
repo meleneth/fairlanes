@@ -340,6 +340,11 @@ monster_model :blue_screen_wisp, of: :skin_blue_screen_wisp
   end
 end
 
+model :skin_miasma_toad do
+  instance :skin, of: :toad, palette: [0.51,0.24,0.74], texture_prefix: "monsters/miasma_toad"
+end
+monster_model :miasma_toad, of: :skin_miasma_toad
+
 # Fungal kit: separate stem, cap, spores, arms and feet.
 {
   mushroom_sprout: [[0.59,0.42,0.57], [0.91,0.24,0.19], 0.85],
@@ -452,7 +457,6 @@ monster_model :prairie_meerkat, of: :meerkat
 {
   moss_wolf: [:wolf, [0.32,0.70,0.27]],
   rimefang_hare: [:hare, [0.62,0.89,1.0]],
-  miasma_toad: [:toad, [0.51,0.24,0.74]],
   sludge_saint: [:slime, [0.67,0.42,0.81]],
   powder_rat: [:mouse, [0.38,0.35,0.32]],
   rifle_hare: [:hare, [0.38,0.48,0.29]],

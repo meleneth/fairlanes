@@ -769,6 +769,31 @@
       "original_blob": "683850e767ec4d38d2eefef8d8d2348624459ca6",
       "origin": "ai-assisted procedural UV-aligned component painting",
       "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/miasma_toad/body.png": {
+      "original_blob": "78f27d6dfb3eb2f416f6edccd6d398bc31d544ed",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/miasma_toad/head.png": {
+      "original_blob": "7fd01b947115cb11a3cdd3b4f4d55908fdd10609",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/miasma_toad/haunch.png": {
+      "original_blob": "c98c51280bc72761b935825a0e398479ae6a43d2",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/miasma_toad/eye_stalk.png": {
+      "original_blob": "95d5900d2e4ec4dd5d31708f5e5c31994215bbfd",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/miasma_toad/eye.png": {
+      "original_blob": "04a762d64bdecc20ed936da9a5a66ec948ec2125",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
     }
   }
 }

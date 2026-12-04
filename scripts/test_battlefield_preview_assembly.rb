@@ -459,6 +459,16 @@ class BattlefieldPreviewAssemblyTest < Minitest::Test
     })
   end
 
+  def test_miasma_toad_component_textures
+    assert_component_textures('monster/miasma_toad', 'monsters/miasma_toad', {
+      'body' => %w[skin_body],
+      'head' => %w[skin_head],
+      'haunch' => %w[skin_haunch_0 skin_haunch_1],
+      'eye_stalk' => %w[skin_eye_stalk_0 skin_eye_stalk_1],
+      'eye' => %w[skin_eye_0 skin_eye_1],
+    })
+  end
+
   def test_primitive_and_raw_mode
     part = @models.fetch('arena/woodland_clearing').first
     manifest = BattlefieldPreviewAssembly.manifest('terrain', [part], ASSETS, tint: false)
