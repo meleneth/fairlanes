@@ -203,13 +203,19 @@ end
   drake: [[0.43,0.47,0.63], [0.38,0.34,0.37], [0.91,0.31,0.15], [0.85,0.48,0.20]]
 }.each do |name, (body, head, color, wing)|
   model name do
-    part :body, shape: :oval, mesh: :torso, at: [0,0.95,0], size: body, material: :cloth, tint: color
-    part :head, shape: :oval, mesh: :head, at: [0,1.24,body[2]*0.70], size: head, material: :cloth, tint: color
+    part :body, shape: :oval, mesh: :torso, texture: (name == :bat ? "monsters/bat/body" : nil), at: [0,0.95,0], size: body, material: :cloth, tint: color
+    part :head, shape: :oval, mesh: :head, texture: (name == :bat ? "monsters/bat/head" : nil), at: [0,1.24,body[2]*0.70], size: head, material: :cloth, tint: color
     [-1,1].each_with_index do |sign,i|
-      part :"wing_#{i}", shape: :oval, mesh: sign == -1 ? :wing_left : :wing_right, at: [sign*0.65,1.12,-0.12], size: [0.66,0.50,0.12], material: :cloth, tint: wing
-      part :"horn_#{i}", shape: :oval, mesh: :horn, at: [sign*0.20,1.61,body[2]*0.65], size: [0.12,0.24,0.12], material: :metal, tint: [0.84,0.74,0.55]
-      part :"eye_#{i}", shape: :oval, mesh: :eye, at: [sign*0.17,1.29,body[2]*0.70+head[2]*0.83], size: [0.075,0.09,0.05], material: :cloth, tint: [1,0.70,0.19]
-      part :"foot_#{i}", shape: :oval, mesh: :boot, at: [sign*0.20,0.59,0.12], size: [0.15,0.18,0.21], material: :cloth, tint: color
+      part :"wing_#{i}", shape: :oval, mesh: sign == -1 ? :wing_left : :wing_right, texture: (name == :bat ? "monsters/bat/wing_#{i}" : nil), at: [sign*0.65,1.12,-0.12], size: [0.66,0.50,0.12], material: :cloth, tint: wing
+      part :"horn_#{i}", shape: :oval, mesh: :horn, texture: (name == :bat ? "monsters/bat/ear" : nil), at: [sign*0.20,1.61,body[2]*0.65], size: [0.12,0.24,0.12], material: :metal, tint: [0.84,0.74,0.55]
+      part :"eye_#{i}", shape: :oval, mesh: :eye, texture: (name == :bat ? "monsters/bat/eye" : nil), at: [sign*0.17,1.29,body[2]*0.70+head[2]*0.83], size: [0.075,0.09,0.05], material: :cloth, tint: [1,0.70,0.19]
+      part :"foot_#{i}", shape: :oval, mesh: :boot, texture: (name == :bat ? "monsters/bat/foot" : nil), at: [sign*0.20,0.59,0.12], size: [0.15,0.18,0.21], material: :cloth, tint: color
+    end
+    if name == :bat
+      part :muzzle, shape: :oval, mesh: :head, texture: "monsters/bat/muzzle", at: [0,1.13,0.40], size: [0.16,0.10,0.13], material: :cloth, tint: [0.49,0.38,0.43]
+      [-1,1].each_with_index do |sign,i|
+        part :"fang_#{i}", shape: :oval, mesh: :horn, texture: "monsters/bat/fang", at: [sign*0.09,1.02,0.46], size: [0.035,0.075,0.035], material: :cloth, tint: [0.92,0.87,0.75]
+      end
     end
     if name == :drake
       part :muzzle, shape: :oval, mesh: :head, at: [0,1.13,0.79], size: [0.28,0.16,0.27], material: :cloth, tint: [1,0.54,0.22]
