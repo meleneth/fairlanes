@@ -1694,6 +1694,206 @@
       "original_blob": "e6caf263c3e3a36e114bfd01f0076dd6a8679dbc",
       "origin": "ai-assisted procedural UV-aligned component painting",
       "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/berg_wyrm/segment.png": {
+      "original_blob": "b8cf2eeea80de0bc54f80f8d681aede53beef931",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/berg_wyrm/head.png": {
+      "original_blob": "6ded30db08b86e78fff5968de71e46d45796bdb1",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/berg_wyrm/eye.png": {
+      "original_blob": "b26dc3c1d572428b97a24fffcd51887e3ba1445b",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/berg_wyrm/fin_0.png": {
+      "original_blob": "5e9eab40cab07305c372ea2fe5d0edfb2c194e8b",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/berg_wyrm/fin_1.png": {
+      "original_blob": "620a2286d55f86c2ef47ce81d8d05f086f485c83",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/berg_wyrm/snout.png": {
+      "original_blob": "72d45a354810ac9815051ac0ce3143145db835d0",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/packet_snake/segment.png": {
+      "original_blob": "6e586e1c72c123273ecaf3dde804794f3e3edb9b",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/packet_snake/head.png": {
+      "original_blob": "fe864fcccaf2a4a033350b1aff16d23074bc723e",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/packet_snake/eye.png": {
+      "original_blob": "47c42b301dbfffbed45fd14ee5a1da258d59a31e",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/packet_snake/fin_0.png": {
+      "original_blob": "68db94e41edbc0292e9f8fb9f468c9c7e933a878",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/packet_snake/fin_1.png": {
+      "original_blob": "6d0ff3197296e6d5ab0bad4c007518e56c889217",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/packet_snake/snout.png": {
+      "original_blob": "e8a3b2e6fdb351c4ccd0fc9cec21349751725f3a",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/bilge_eel/segment.png": {
+      "original_blob": "889a8e00b759ea78c8e7573075c2b985532b2a2f",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/bilge_eel/head.png": {
+      "original_blob": "a112d307ea0d329fe57b83fce7d1d87beef5edec",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/bilge_eel/eye.png": {
+      "original_blob": "c602352d003d9c6f5df05a480910197e68644652",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/bilge_eel/fin_0.png": {
+      "original_blob": "ce61f0c4376943c2fcab2cd35472d41fe334c2e7",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/bilge_eel/fin_1.png": {
+      "original_blob": "12950aebf233018e19e211ec99b156233e461e38",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/bilge_eel/snout.png": {
+      "original_blob": "e389ad46b9e00a4f007c4265e466c06d29717fa0",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/swordfish_duelist/segment.png": {
+      "original_blob": "56b2b6b18d7a4f6870cb2da1c4c8a61b64895a2d",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/swordfish_duelist/head.png": {
+      "original_blob": "decc31eaffdf2ef8661bcb96bda7fbd608af0ad3",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/swordfish_duelist/eye.png": {
+      "original_blob": "9089963364f9a1db1b482034827b23b09e30ad46",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/swordfish_duelist/fin_0.png": {
+      "original_blob": "847df360b8ea8d9a8080f043c965e2b3d5f6f38f",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/swordfish_duelist/fin_1.png": {
+      "original_blob": "96e1a89e7b3fadccc560a199f99d2ac36b5523bc",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/swordfish_duelist/snout.png": {
+      "original_blob": "595bcca1a34fddbc82dd6bb7ce5aceff10b395fc",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/swordfish_duelist/dorsal.png": {
+      "original_blob": "6aa944b41d7fcd964d63090cb7da47ae56489c46",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/swordfish_duelist/tail_0.png": {
+      "original_blob": "9794349ef69313b6ee373a9c64ed309322e54590",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/swordfish_duelist/tail_1.png": {
+      "original_blob": "aafdcda17dc669ec51ee0d4310fa27b297e360d9",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/narwhal_gunner/segment.png": {
+      "original_blob": "1361714e9112675bcabf40e2f8033079600ce56c",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/narwhal_gunner/head.png": {
+      "original_blob": "df0fc524f15e4fb258e697e615cb46df59fe194f",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/narwhal_gunner/eye.png": {
+      "original_blob": "ef3aefbf99938c25959a76803f4909bbfedefbe5",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/narwhal_gunner/fin_0.png": {
+      "original_blob": "52bc7f26340703df246e8b3a0ae032b6c36c5632",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/narwhal_gunner/fin_1.png": {
+      "original_blob": "5419cc8028815ab93204fd73453b67dc047f7c3d",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/narwhal_gunner/snout.png": {
+      "original_blob": "81455a7a40dc40995427f81a864310d921834aed",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/narwhal_gunner/scope.png": {
+      "original_blob": "3b955748273e46df540c265b32870ea34946d495",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/deck_kraken/mantle.png": {
+      "original_blob": "268bfef8888990ad89cecea74856c370c6f1be66",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/deck_kraken/tentacle.png": {
+      "original_blob": "5117b17fb0f4341c723bdc5c9c5174ff62aa401a",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/deck_kraken/eye.png": {
+      "original_blob": "5d6d37eeef529dc81f409c74557d89db2c298641",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/null_kraken/mantle.png": {
+      "original_blob": "999c363ce6135efac86ab47ba8b4e7971fb5def8",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/null_kraken/tentacle.png": {
+      "original_blob": "957d7db2a6be07eb420af60238a4fff82eea44f4",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/null_kraken/eye.png": {
+      "original_blob": "63f44bf93655090c401a1373002e0fc98ad64086",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
     }
   }
 }

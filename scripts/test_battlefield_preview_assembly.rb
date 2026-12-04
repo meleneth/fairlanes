@@ -760,6 +760,95 @@ class BattlefieldPreviewAssemblyTest < Minitest::Test
     })
   end
 
+  def test_berg_wyrm_component_textures
+    assert_component_textures('monster/berg_wyrm', 'monsters/berg_wyrm', {
+      'segment' => %w[segment_0 segment_1 segment_2 segment_3 segment_4 segment_5 segment_6],
+      'head' => %w[head],
+      'eye' => %w[eye_0 eye_1],
+      'fin_0' => %w[fin_0],
+      'fin_1' => %w[fin_1],
+      'snout' => %w[snout],
+    })
+  end
+
+  def test_packet_snake_component_textures
+    assert_component_textures('monster/packet_snake', 'monsters/packet_snake', {
+      'segment' => %w[segment_0 segment_1 segment_2 segment_3 segment_4 segment_5 segment_6],
+      'head' => %w[head],
+      'eye' => %w[eye_0 eye_1],
+      'fin_0' => %w[fin_0],
+      'fin_1' => %w[fin_1],
+      'snout' => %w[snout],
+    })
+  end
+
+  def test_bilge_eel_component_textures
+    assert_component_textures('monster/bilge_eel', 'monsters/bilge_eel', {
+      'segment' => %w[segment_0 segment_1 segment_2 segment_3 segment_4 segment_5 segment_6],
+      'head' => %w[head],
+      'eye' => %w[eye_0 eye_1],
+      'fin_0' => %w[fin_0],
+      'fin_1' => %w[fin_1],
+      'snout' => %w[snout],
+    })
+  end
+
+  def test_swordfish_duelist_component_textures
+    assert_component_textures('monster/swordfish_duelist', 'monsters/swordfish_duelist', {
+      'segment' => %w[segment_0 segment_1 segment_2 segment_3 segment_4 segment_5 segment_6],
+      'head' => %w[head],
+      'eye' => %w[eye_0 eye_1],
+      'fin_0' => %w[fin_0],
+      'fin_1' => %w[fin_1],
+      'snout' => %w[snout],
+      'dorsal' => %w[dorsal],
+      'tail_0' => %w[tail_0],
+      'tail_1' => %w[tail_1],
+    })
+  end
+
+  def test_narwhal_gunner_component_textures
+    assert_component_textures('monster/narwhal_gunner', 'monsters/narwhal_gunner', {
+      'segment' => %w[segment_0 segment_1 segment_2 segment_3 segment_4 segment_5 segment_6],
+      'head' => %w[head],
+      'eye' => %w[eye_0 eye_1],
+      'fin_0' => %w[fin_0],
+      'fin_1' => %w[fin_1],
+      'snout' => %w[snout],
+      'scope' => %w[scope],
+    })
+  end
+
+  def test_deck_kraken_component_textures
+    assert_component_textures('monster/deck_kraken', 'monsters/deck_kraken', {
+      'mantle' => %w[mantle],
+      'tentacle' => %w[
+        tentacle_0_0 tentacle_0_1 tentacle_0_2 tentacle_1_0
+        tentacle_1_1 tentacle_1_2 tentacle_2_0 tentacle_2_1
+        tentacle_2_2 tentacle_3_0 tentacle_3_1 tentacle_3_2
+        tentacle_4_0 tentacle_4_1 tentacle_4_2 tentacle_5_0
+        tentacle_5_1 tentacle_5_2 tentacle_6_0 tentacle_6_1
+        tentacle_6_2 tentacle_7_0 tentacle_7_1 tentacle_7_2
+      ],
+      'eye' => %w[eye_0 eye_1],
+    })
+  end
+
+  def test_null_kraken_component_textures
+    assert_component_textures('monster/null_kraken', 'monsters/null_kraken', {
+      'mantle' => %w[mantle],
+      'tentacle' => %w[
+        tentacle_0_0 tentacle_0_1 tentacle_0_2 tentacle_1_0
+        tentacle_1_1 tentacle_1_2 tentacle_2_0 tentacle_2_1
+        tentacle_2_2 tentacle_3_0 tentacle_3_1 tentacle_3_2
+        tentacle_4_0 tentacle_4_1 tentacle_4_2 tentacle_5_0
+        tentacle_5_1 tentacle_5_2 tentacle_6_0 tentacle_6_1
+        tentacle_6_2 tentacle_7_0 tentacle_7_1 tentacle_7_2
+      ],
+      'eye' => %w[eye_0 eye_1],
+    })
+  end
+
   def test_primitive_and_raw_mode
     part = @models.fetch('arena/woodland_clearing').first
     manifest = BattlefieldPreviewAssembly.manifest('terrain', [part], ASSETS, tint: false)

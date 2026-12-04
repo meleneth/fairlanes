@@ -601,14 +601,24 @@ end
   model kind do
     7.times do |i|
       scale = 1.0-i*0.075
-      part :"segment_#{i}", shape: :oval, mesh: :torso, at: [0.25*Math.sin(i*0.8),0.64+0.18*Math.sin(i*0.7),0.48-i*0.23], size: [radius*scale,radius*scale,0.25], material: :metal, tint: color
+      body_width = radius*scale
+      body_width *= 1.20 if kind == :narwhal_gunner
+      part :"segment_#{i}", shape: :oval, mesh: :torso, texture: "monsters/#{kind}/segment", at: [0.25*Math.sin(i*0.8),0.64+0.18*Math.sin(i*0.7),0.48-i*0.23], size: [body_width,radius*scale,0.25], material: :metal, tint: color
     end
-    part :head, shape: :oval, mesh: :head, at: [0,0.88,0.68], size: [radius*1.15,radius,0.32], material: :cloth, tint: color
+    part :head, shape: :oval, mesh: :head, texture: "monsters/#{kind}/head", at: [0,0.88,0.68], size: [radius*1.15,radius,0.32], material: :cloth, tint: color
     [-1,1].each_with_index do |sign,i|
-      part :"eye_#{i}", shape: :oval, mesh: :eye, at: [sign*radius*0.7,0.97,0.93], size: [0.07,0.09,0.06], material: :metal, tint: [1,0.63,0.22]
-      part :"fin_#{i}", shape: :oval, mesh: sign == -1 ? :wing_left : :wing_right, at: [sign*0.39,0.63,0.06], size: [0.36,0.23,0.12], material: :cloth, tint: color
+      part :"eye_#{i}", shape: :oval, mesh: :eye, texture: "monsters/#{kind}/eye", at: [sign*radius*0.7,0.97,0.93], size: [0.07,0.09,0.06], material: :metal, tint: [1,0.63,0.22]
+      part :"fin_#{i}", shape: :oval, mesh: sign == -1 ? :wing_left : :wing_right, texture: "monsters/#{kind}/fin_#{i}", at: [sign*0.39,0.63,0.06], size: [0.36,0.23,0.12], material: :cloth, tint: color
     end
-    part :snout, shape: :oval, mesh: :horn, at: [0,0.88,1.06], size: [0.10,0.12,kind == :swordfish_duelist || kind == :narwhal_gunner ? 0.58 : 0.19], material: :metal, tint: [0.88,0.92,1]
+    part :snout, shape: :oval, mesh: :horn, texture: "monsters/#{kind}/snout", at: [0,0.88,1.06], size: [0.10,0.12,kind == :swordfish_duelist || kind == :narwhal_gunner ? 0.58 : 0.19], material: :metal, tint: [0.88,0.92,1]
+    if kind == :swordfish_duelist
+      part :dorsal, shape: :oval, mesh: :reptile_crest, texture: "monsters/swordfish_duelist/dorsal", at: [0,1.04,0.12], size: [0.075,0.29,0.34], material: :cloth, tint: [0.46,0.74,0.88]
+      [-1,1].each_with_index do |sign,i|
+        part :"tail_#{i}", shape: :oval, mesh: sign == -1 ? :wing_left : :wing_right, texture: "monsters/swordfish_duelist/tail_#{i}", at: [sign*0.19,0.49,-1.04], size: [0.31,0.19,0.085], material: :cloth, tint: [0.46,0.74,0.88]
+      end
+    elsif kind == :narwhal_gunner
+      part :scope, shape: :oval, mesh: :mechanical_core, texture: "monsters/narwhal_gunner/scope", at: [0.32,0.98,0.82], size: [0.12,0.12,0.23], material: :metal, tint: [0.75,0.81,0.84]
+    end
   end
   monster_model kind, of: kind
 end
@@ -618,16 +628,16 @@ end
   null_kraken: [0.29,0.15,0.60]
 }.each do |kind,color|
   model kind do
-    part :mantle, shape: :oval, mesh: :head, at: [0,1.0,0], size: [0.55,0.64,0.52], material: :cloth, tint: color
+    part :mantle, shape: :oval, mesh: :head, texture: "monsters/#{kind}/mantle", at: [0,1.0,0], size: [0.55,0.64,0.52], material: :cloth, tint: color
     8.times do |i|
       a = i*Math::PI/4
       3.times do |j|
         radius = 0.35+j*0.25
-        part :"tentacle_#{i}_#{j}", shape: :oval, mesh: :arm, at: [Math.cos(a)*radius,0.58-j*0.17,Math.sin(a)*radius], size: [0.20-j*0.035,0.22,0.20-j*0.035], material: :cloth, tint: color
+        part :"tentacle_#{i}_#{j}", shape: :oval, mesh: :arm, texture: "monsters/#{kind}/tentacle", at: [Math.cos(a)*radius,0.58-j*0.17,Math.sin(a)*radius], size: [0.20-j*0.035,0.22,0.20-j*0.035], material: :cloth, tint: color
       end
     end
     [-1,1].each_with_index do |sign,i|
-      part :"eye_#{i}", shape: :oval, mesh: :eye, at: [sign*0.22,1.12,0.47], size: [0.13,0.16,0.06], material: :metal, tint: [0.95,0.58,1]
+      part :"eye_#{i}", shape: :oval, mesh: :eye, texture: "monsters/#{kind}/eye", at: [sign*0.22,1.12,0.47], size: [0.13,0.16,0.06], material: :metal, tint: [0.95,0.58,1]
     end
   end
   monster_model kind, of: kind
