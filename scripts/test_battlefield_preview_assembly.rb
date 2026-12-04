@@ -1051,6 +1051,18 @@ class BattlefieldPreviewAssemblyTest < Minitest::Test
     })
   end
 
+  def test_scarecrow_component_textures
+    assert_component_textures('model/scarecrow', 'monsters/scarecrow', {
+      'post' => %w[post],
+      'crossbar' => %w[crossbar],
+      'shirt' => %w[shirt],
+      'head' => %w[head],
+      'hat' => %w[hat],
+      'target' => %w[target],
+      'bullseye' => %w[bullseye],
+    })
+  end
+
   def test_primitive_and_raw_mode
     part = @models.fetch('arena/woodland_clearing').first
     manifest = BattlefieldPreviewAssembly.manifest('terrain', [part], ASSETS, tint: false)

@@ -2484,6 +2484,41 @@
       "original_blob": "af611ea6fdba5c1bff335fb2f11e64b24800998b",
       "origin": "ai-assisted procedural UV-aligned component painting",
       "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/scarecrow/post.png": {
+      "original_blob": "a5d239dcb021df5ee9dfc1a30661fcc0ed9230f4",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/scarecrow/crossbar.png": {
+      "original_blob": "6bb126b2d6e8391bcc31201b1e0d7f690ab645bd",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/scarecrow/shirt.png": {
+      "original_blob": "25b05b9b5fc61d62aba221555a41c23fb3b01897",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/scarecrow/head.png": {
+      "original_blob": "6b87753d39fc89e29b0042576d05c86d6c2a2d59",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/scarecrow/hat.png": {
+      "original_blob": "38ff190da6effaf6d2e62c569f16afefafe605fd",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/scarecrow/target.png": {
+      "original_blob": "99926e08c3edd625ec25946146130c972dc3a32d",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/scarecrow/bullseye.png": {
+      "original_blob": "1dd7e8ab099a3e0a40a94e8b4feed783d835eae8",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
     }
   }
 }

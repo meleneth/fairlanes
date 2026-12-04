@@ -56,13 +56,13 @@ end
 
 # Every monster is a collection of independently replaceable named parts.
 model :scarecrow do
-  part :post, shape: :box, at: [0,0,0], size: [0.18,1.8,0.18], material: :cloth, tint: [0.45,0.30,0.16]
-  part :crossbar, shape: :box, at: [0,1.15,0], size: [1.6,0.14,0.16], material: :cloth, tint: [0.58,0.38,0.18]
-  part :shirt, shape: :oval, mesh: :torso, at: [0,1.05,0], size: [0.47,0.48,0.22], material: :cloth, tint: [0.9,0.60,0.24]
-  part :head, shape: :oval, mesh: :head, at: [0,1.65,0], size: [0.34,0.36,0.32], material: :cloth, tint: [1,0.85,0.49]
-  part :hat, shape: :oval, mesh: :wizard_hat, at: [0,1.94,0], size: [0.46,0.25,0.42], material: :cloth, tint: [0.83,0.66,0.27]
-  part :target, shape: :oval, mesh: :eye, at: [0,1.1,0.23], size: [0.26,0.26,0.05], material: :cloth, tint: [0.8,0.18,0.12]
-  part :bullseye, shape: :oval, mesh: :eye, at: [0,1.1,0.28], size: [0.11,0.11,0.03], material: :cloth, tint: [1,0.92,0.67]
+  part :post, shape: :box, mesh: :scarecrow_beam, texture: "monsters/scarecrow/post", at: [0,0,0], size: [0.18,1.8,0.18], material: :cloth, tint: [0.45,0.30,0.16]
+  part :crossbar, shape: :box, mesh: :scarecrow_beam, texture: "monsters/scarecrow/crossbar", at: [0,1.15,0], size: [1.6,0.14,0.16], material: :cloth, tint: [0.58,0.38,0.18]
+  part :shirt, shape: :oval, mesh: :torso, texture: "monsters/scarecrow/shirt", at: [0,1.05,0], size: [0.47,0.48,0.22], material: :cloth, tint: [0.9,0.60,0.24]
+  part :head, shape: :oval, mesh: :head, texture: "monsters/scarecrow/head", at: [0,1.65,0], size: [0.34,0.36,0.32], material: :cloth, tint: [1,0.85,0.49]
+  part :hat, shape: :oval, mesh: :wizard_hat, texture: "monsters/scarecrow/hat", at: [0,1.94,0], size: [0.46,0.25,0.42], material: :cloth, tint: [0.83,0.66,0.27]
+  part :target, shape: :oval, mesh: :eye, texture: "monsters/scarecrow/target", at: [0,1.1,0.23], size: [0.26,0.26,0.05], material: :cloth, tint: [0.8,0.18,0.12]
+  part :bullseye, shape: :oval, mesh: :eye, texture: "monsters/scarecrow/bullseye", at: [0,1.1,0.28], size: [0.11,0.11,0.03], material: :cloth, tint: [1,0.92,0.67]
 end
 
 # Shared animal kit. Dimensions are local radii; ears, paws and tails are
