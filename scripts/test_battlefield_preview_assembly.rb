@@ -64,6 +64,22 @@ class BattlefieldPreviewAssemblyTest < Minitest::Test
     end
   end
 
+  def test_dust_hare_component_maps
+    require_relative 'battlefield_atlas'
+    require_relative 'battlefield_uv_coverage'
+    parts = @models.fetch('monster/dust_hare')
+    assert_equal 17, parts.size
+    assert_equal 10, parts.map { |part| part.fetch(:texture) }.uniq.size
+    reader = BattlefieldMeshCompiler.new(File.join(ASSETS, 'meshes'))
+    parts.each do |part|
+      assert part.fetch(:explicit)
+      assert_match %r{\Amonsters/dust_hare/}, part.fetch(:texture)
+      w, h, pixels = BattlefieldAtlas.decode(File.binread(File.join(ASSETS, 'textures', "#{part.fetch(:texture)}.png")))
+      assert_equal pixels, BattlefieldUvCoverage.apply(pixels, BattlefieldUvCoverage.mask(reader.read(part.fetch(:mesh)), w, h))
+    end
+    assert @models.fetch('monster/bumpkin_hare').all? { |part| part.fetch(:texture).start_with?('monsters/hare/') }
+  end
+
   def test_cat_component_maps
     parts = @models.fetch('monster/scaredy_cat')
     assert_equal 8, parts.map { |part| part.fetch(:texture) }.uniq.size
