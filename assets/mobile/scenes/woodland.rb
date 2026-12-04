@@ -440,10 +440,29 @@ monster_model :prairie_meerkat, of: :meerkat
   monster_model kind, of: name
 end
 
+# Dragonfly: four independently placed wings and a segmented abdomen.
+model :dragonfly_cutter do
+  part :thorax, shape: :oval, mesh: :torso, texture: "monsters/dragonfly/thorax", at: [0,1.02,0.13], size: [0.20,0.23,0.30], material: :cloth, tint: [0.21,0.68,0.57]
+  part :head, shape: :oval, mesh: :head, texture: "monsters/dragonfly/head", at: [0,1.13,0.46], size: [0.25,0.21,0.23], material: :cloth, tint: [0.22,0.72,0.62]
+  4.times do |i|
+    part :"abdomen_#{i}", shape: :oval, mesh: :torso, texture: "monsters/dragonfly/abdomen", at: [0,0.99,-0.25-i*0.23], size: [0.16-i*0.022,0.14-i*0.017,0.15], material: :cloth, tint: [0.23,0.63,0.58]
+  end
+  [-1,1].each_with_index do |sign,i|
+    mesh = sign == -1 ? :wing_left : :wing_right
+    part :"forewing_#{i}", shape: :oval, mesh: mesh, texture: "monsters/dragonfly/wing_#{i}", at: [sign*0.58,1.13,0.17], size: [0.76,0.19,0.12], material: :cloth, tint: [0.64,0.91,0.96]
+    part :"hindwing_#{i}", shape: :oval, mesh: mesh, texture: "monsters/dragonfly/wing_#{i}", at: [sign*0.53,1.10,-0.28], size: [0.69,0.23,0.13], material: :cloth, tint: [0.48,0.82,0.91]
+    part :"eye_#{i}", shape: :oval, mesh: :eye, texture: "monsters/dragonfly/eye", at: [sign*0.19,1.19,0.61], size: [0.14,0.14,0.09], material: :metal, tint: [0.74,0.95,0.43]
+    part :"mandible_#{i}", shape: :oval, mesh: :stinger, texture: "monsters/dragonfly/mandible", at: [sign*0.09,1.02,0.66], size: [0.055,0.12,0.07], material: :metal, tint: [0.54,0.63,0.36]
+    3.times do |j|
+      part :"leg_#{i}_#{j}", shape: :oval, mesh: :arm, texture: "monsters/dragonfly/leg", at: [sign*(0.18+j*0.035),0.83,0.28-j*0.17], size: [0.035,0.18,0.045], material: :cloth, tint: [0.25,0.40,0.31]
+    end
+  end
+end
+monster_model :dragonfly_cutter, of: :dragonfly_cutter
+
 # Flying insects and birds: narrow or broad bodies, distinct wing palettes.
 {
   mosquito_choir: [[0.17,0.22,0.60], [0.53,0.26,0.28], [0.77,0.85,0.72], true],
-  dragonfly_cutter: [[0.16,0.20,0.75], [0.21,0.68,0.57], [0.46,0.87,0.95], true],
   carrion_dragonfly: [[0.23,0.25,0.72], [0.40,0.25,0.51], [0.76,0.49,0.72], true],
   owlshade: [[0.40,0.55,0.32], [0.27,0.21,0.40], [0.44,0.36,0.58], false],
   mine_canary_revenant: [[0.25,0.36,0.27], [0.72,0.83,0.36], [0.83,0.96,0.64], false],
