@@ -352,6 +352,66 @@
       "original_blob": "a674d290d6f8f349e0986c7d5b9df8ceab855df0",
       "origin": "ai-assisted procedural",
       "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/orbital_yeti.png": {
+      "original_blob": "abd1baace0a1a7cd9e81e4d4df5fb7060296aca3",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/stormtick_imp.png": {
+      "original_blob": "3c80c3d553abf304dbf98384a978d08ecf33ed51",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/fork_bomb_imp.png": {
+      "original_blob": "c198901e639b85a1558353dddbcc082011b460d9",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/pickaxe_goblin.png": {
+      "original_blob": "cf50b79159064ee9128a3afbd516915754304da9",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/visitor_herald.png": {
+      "original_blob": "3f392d8f0b74a07ebb4b38332fab70dbeb52d8c5",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/berg_wyrm.png": {
+      "original_blob": "f33ea0a522dd33fb8606cbec8ad1798370328213",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/packet_snake.png": {
+      "original_blob": "668fb1ac9381d0f48099383ec37e33d3767c3940",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/bilge_eel.png": {
+      "original_blob": "d4e663eb0ad48762649db0a5eb48ed1838864be2",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/swordfish_duelist.png": {
+      "original_blob": "222d1842a32ea5b6f74b0e688d8b43cbb46b7b78",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/narwhal_gunner.png": {
+      "original_blob": "496e7c15510a9f49c1c7357e79a74e2794eac19f",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/deck_kraken.png": {
+      "original_blob": "2f72be8cc5d4f705d9e1ac7865983eb86f2993b0",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/null_kraken.png": {
+      "original_blob": "0fc84f7d435a21f64b8812d6f91955cd08575d1f",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
     }
   }
 }
