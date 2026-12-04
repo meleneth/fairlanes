@@ -131,13 +131,13 @@ model :toad do
 end
 
 model :barkling do
-  part :trunk, shape: :oval, mesh: :torso, at: [0,0.79,0], size: [0.48,0.69,0.42], material: :cloth, tint: [0.53,0.30,0.13]
-  part :head, shape: :oval, mesh: :head, at: [0,1.43,0], size: [0.46,0.39,0.38], material: :cloth, tint: [0.60,0.39,0.17]
-  part :foliage, shape: :oval, mesh: :head, at: [0,1.80,0], size: [0.65,0.40,0.58], material: :ground, tint: [0.67,1,0.38]
+  part :trunk, shape: :oval, mesh: :torso, texture: "monsters/barkling/trunk", at: [0,0.79,0], size: [0.48,0.69,0.42], material: :cloth, tint: [0.53,0.30,0.13]
+  part :head, shape: :oval, mesh: :head, texture: "monsters/barkling/head", at: [0,1.43,0], size: [0.46,0.39,0.38], material: :cloth, tint: [0.60,0.39,0.17]
+  part :foliage, shape: :oval, mesh: :head, texture: "monsters/barkling/foliage", at: [0,1.80,0], size: [0.65,0.40,0.58], material: :ground, tint: [0.67,1,0.38]
   [-1,1].each_with_index do |sign,i|
-    part :"branch_#{i}", shape: :oval, mesh: :arm, at: [sign*0.57,0.9,0], size: [0.19,0.43,0.20], material: :cloth, tint: [0.62,0.38,0.16]
-    part :"root_#{i}", shape: :oval, mesh: :boot, at: [sign*0.25,0.16,0.16], size: [0.23,0.17,0.32], material: :cloth, tint: [0.48,0.27,0.12]
-    part :"eye_#{i}", shape: :oval, mesh: :eye, at: [sign*0.17,1.46,0.35], size: [0.08,0.10,0.04], material: :cloth, tint: [1,0.83,0.23]
+    part :"branch_#{i}", shape: :oval, mesh: :arm, texture: "monsters/barkling/branch", at: [sign*0.57,0.9,0], size: [0.19,0.43,0.20], material: :cloth, tint: [0.62,0.38,0.16]
+    part :"root_#{i}", shape: :oval, mesh: :boot, texture: "monsters/barkling/root", at: [sign*0.25,0.16,0.16], size: [0.23,0.17,0.32], material: :cloth, tint: [0.48,0.27,0.12]
+    part :"eye_#{i}", shape: :oval, mesh: :eye, texture: "monsters/barkling/eye", at: [sign*0.17,1.46,0.35], size: [0.08,0.10,0.04], material: :cloth, tint: [1,0.83,0.23]
   end
 end
 
