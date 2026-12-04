@@ -113,10 +113,10 @@ end
 end
 
 model :slime do
-  part :body, shape: :oval, mesh: :head, at: [0,0.45,0], size: [0.72,0.52,0.63], material: :ground, tint: [0.52,1,0.34]
-  part :crown, shape: :oval, mesh: :head, at: [0,0.77,-0.06], size: [0.46,0.24,0.42], material: :ground, tint: [0.76,1,0.48]
+  part :body, shape: :oval, mesh: :head, texture: "monsters/slime/body", at: [0,0.45,0], size: [0.72,0.52,0.63], material: :ground, tint: [0.52,1,0.34]
+  part :crown, shape: :oval, mesh: :head, texture: "monsters/slime/crown", at: [0,0.77,-0.06], size: [0.46,0.24,0.42], material: :ground, tint: [0.76,1,0.48]
   [-1,1].each_with_index do |sign,i|
-    part :"eye_#{i}", shape: :oval, mesh: :eye, at: [sign*0.21,0.58,0.52], size: [0.10,0.13,0.07], material: :cloth, tint: [0.09,0.14,0.08]
+    part :"eye_#{i}", shape: :oval, mesh: :eye, texture: "monsters/slime/eye", at: [sign*0.21,0.58,0.52], size: [0.10,0.13,0.07], material: :cloth, tint: [0.09,0.14,0.08]
   end
 end
 
