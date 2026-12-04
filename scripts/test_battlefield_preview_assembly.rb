@@ -50,6 +50,24 @@ class BattlefieldPreviewAssemblyTest < Minitest::Test
     assert sword.fetch(:explicit)
   end
 
+  def test_woodland_animal_silhouettes_have_distinct_named_parts
+    mouse = @models.fetch('monster/field_mouse').map { |part| part.fetch(:id) }
+    hare = @models.fetch('monster/bumpkin_hare').map { |part| part.fetch(:id) }
+    cat = @models.fetch('monster/scaredy_cat').map { |part| part.fetch(:id) }
+    badger = @models.fetch('monster/honey_badger').map { |part| part.fetch(:id) }
+    assert_includes mouse, 'tail_3'
+    assert_includes hare, 'haunch_0'
+    assert_includes hare, 'haunch_1'
+    assert_includes hare, 'inner_ear_0'
+    assert_includes hare, 'inner_ear_1'
+    assert_includes cat, 'tail_3'
+    assert_includes badger, 'mantle'
+    assert_includes badger, 'crown'
+    [mouse, hare, cat, badger].each do |ids|
+      assert_equal ids.size, ids.uniq.size
+    end
+  end
+
   def test_primitive_and_raw_mode
     part = @models.fetch('arena/woodland_clearing').first
     manifest = BattlefieldPreviewAssembly.manifest('terrain', [part], ASSETS, tint: false)
