@@ -175,7 +175,8 @@ class BattlefieldScene {
       auto& destination=groups[atlas_batch];
       for(std::size_t i=first;i<source.size();++i) {
         auto vertex=source[i];
-        vertex.u=region->u0+(region->u1-region->u0)*std::clamp(vertex.u,0.0F,1.0F);
+        // Atlas-backed combatant surfaces use the cel-lighting UV domain.
+        vertex.u=10.0F+region->u0+(region->u1-region->u0)*std::clamp(vertex.u,0.0F,1.0F);
         vertex.v=region->v0+(region->v1-region->v0)*std::clamp(vertex.v,0.0F,1.0F);
         destination.push_back(vertex);
       }

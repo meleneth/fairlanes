@@ -33,5 +33,15 @@ void main() {
     color=vec4(base*light,1.0);
     return;
   }
+  // Only atlas-backed model surfaces receive cel lighting. Terrain and
+  // existing effect geometry retain their original lighting and sampling.
+  if(texcoord.x>=10.0 && texcoord.x<=11.0) {
+    float diffuse=max(dot(n,normalize(vec3(-0.4,0.85,-0.35))),0.0);
+    float aa=clamp(fwidth(diffuse)*0.5,0.001,0.04);
+    float shade=0.58+0.22*smoothstep(0.30-aa,0.30+aa,diffuse)
+                    +0.20*smoothstep(0.68-aa,0.68+aa,diffuse);
+    color=vec4(texture(material,texcoord-vec2(10,0)).rgb*tint*shade,1.0);
+    return;
+  }
   color=vec4(texture(material,texcoord).rgb*tint*light,1.0);
 }
