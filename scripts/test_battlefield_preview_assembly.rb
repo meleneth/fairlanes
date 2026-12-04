@@ -1107,6 +1107,17 @@ class BattlefieldPreviewAssemblyTest < Minitest::Test
     end
   end
 
+  def test_monster_registration_rejects_parts_without_explicit_maps
+    @compiler.model(:implicit_monster) do
+      part :head, shape: :oval, mesh: :head, at: [0, 1, 0], size: [1, 1, 1], material: :cloth
+    end
+    error = assert_raises(ArgumentError) do
+      @compiler.monster_model(:implicit_monster, of: :implicit_monster)
+    end
+    assert_match 'implicit_monster/head', error.message
+    assert_empty Dir.glob(File.join(ASSETS, 'textures', 'monsters', '*.png'))
+  end
+
   def test_primitive_and_raw_mode
     part = @models.fetch('arena/woodland_clearing').first
     manifest = BattlefieldPreviewAssembly.manifest('terrain', [part], ASSETS, tint: false)

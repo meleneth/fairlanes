@@ -30,35 +30,18 @@ class BattlefieldScene {
   using Material = battlefield_content::Material;
   static constexpr std::size_t atlas_batch=3;
   static constexpr std::size_t material_count=4;
-  static_assert([] {
-    for(const auto& entry : battlefield_content::gallery)
-      if(!battlefield_atlas::find(entry.texture)) return false;
-    return true;
-  }(), "Missing monster source texture");
-  // Explicit source texture selection for the existing modular hero model.
-  static constexpr const battlefield_atlas::Region* hero_texture(const battlefield_content::Part& part) {
-    const auto id=part.id;
+  // Generic art for hero accessories that have no dedicated map yet.
+  static constexpr const battlefield_atlas::Region* hero_detail_texture(std::string_view id) {
     using battlefield_atlas::find;
-    if(!part.texture.empty()) return find(part.texture);
-    if(id=="head" || id.ends_with("_arm")) return find("characters/skin");
-    if(id.ends_with("_eye")) return find("characters/eyes");
     if(id.starts_with("hair_") || id=="beard") return find("characters/hair");
-    if(id=="cape") return find("characters/cape");
-    if(id=="staff" || id=="bow") return find("characters/wood");
-    if(id=="sword" || id=="axe" || id=="sword_guard" || id=="shield") return find("characters/weapon");
-    if(id=="focus" || id.ends_with("_gem") || id=="plate_crest" || id=="leather_buckle" || id=="robe_sash")
+    if(id.ends_with("_gem") || id=="plate_crest" || id=="leather_buckle" || id=="robe_sash")
       return find("characters/accent");
-    if(part.material==Material::Metal) return find("characters/plate");
-    if(id.starts_with("leather_") || id.ends_with("_boot")) return find("characters/leather");
+    if(id=="leather_belt") return find("characters/leather");
     return find("characters/cloth");
   }
   static_assert([] {
-    for(const auto key: {"skin","eyes","hair","cloth","leather","plate","wood","weapon","cape","accent"}) {
-      bool found=false;
-      for(const auto& entry:battlefield_atlas::entries)
-        if(entry.key.starts_with("characters/") && entry.key.substr(11)==key) found=true;
-      if(!found) return false;
-    }
+    for(const auto key: {"characters/hair", "characters/accent", "characters/leather", "characters/cloth"})
+      if(!battlefield_atlas::find(key)) return false;
     return true;
   }(), "Missing character source texture");
   struct Batch { Uint32 first{}, count{}; };
@@ -182,18 +165,11 @@ class BattlefieldScene {
       }
       source.resize(first);
     };
-    const auto monster_texture=[](fl::monster::MonsterKind kind) {
-      for(const auto& entry:battlefield_content::gallery)
-        if(entry.kind==kind) return battlefield_atlas::find(entry.texture);
-      return static_cast<const battlefield_atlas::Region*>(nullptr);
-    };
     if(gallery_index) {
       const auto parts=*gallery_index<battlefield_content::gallery.size() ?
         battlefield_content::monster_parts(battlefield_content::gallery[*gallery_index].kind) :
         std::span<const battlefield_content::Part>{battlefield_content::scarecrow};
-      const auto* region=*gallery_index<battlefield_content::gallery.size() ?
-        monster_texture(battlefield_content::gallery[*gallery_index].kind) : nullptr;
-      for(const auto& part:parts) emit_textured_part(part,1.0F,part.texture.empty() ? region : battlefield_atlas::find(part.texture));
+      for(const auto& part:parts) emit_textured_part(part,1.0F,battlefield_atlas::find(part.texture));
     } else {
     const auto found=std::find_if(battlefield_content::arenas.begin(),battlefield_content::arenas.end(),
       [&](const auto& candidate) { return candidate.id==roster.arena_id; });
@@ -307,7 +283,8 @@ class BattlefieldScene {
     terrain({-60,0,48},{60,0,48},{60,0,-60});
     terrain({-60,0,48},{60,0,-60},{-60,0,-60});
     for(const auto& part:arena.scenery) {
-      if(part.id!="terrain") emit_part(part);
+      if(part.id!="terrain") emit_textured_part(part,1.0F,
+        part.texture.empty() ? nullptr : battlefield_atlas::find(part.texture));
     }
     // Frame the authored combat formation, not the surrounding scenery.
     // Reserve room for models, lunges and floating combat text.
@@ -462,7 +439,8 @@ class BattlefieldScene {
         const auto style=identity%5U;
         constexpr std::array<Point,5> skin_tones{{{1.0F,0.86F,0.72F},{0.81F,0.58F,0.40F},
           {0.58F,0.35F,0.23F},{0.95F,0.75F,0.58F},{0.72F,0.48F,0.34F}}};
-        const auto emit_character_part=[&](battlefield_content::Part part) {
+        const auto emit_character_part=[&](battlefield_content::Part part,
+                                           const battlefield_atlas::Region* detail_region=nullptr) {
           if(!hostile) {
             const float stature=0.94F+0.03F*static_cast<float>(style);
             const float breadth=0.94F+0.035F*static_cast<float>((identity/5U)%5U);
@@ -524,9 +502,7 @@ class BattlefieldScene {
             const float strength=visual.hit ? 0.75F : 0.30F;
             for(std::size_t i=0;i<3;++i) part.tint[i]=part.tint[i]*(1-strength)+color[i]*strength;
           }
-          const auto* region=!part.texture.empty() ? battlefield_atlas::find(part.texture) : hostile ?
-            (member.monster ? monster_texture(*member.monster) : nullptr) :
-            hero_texture(part);
+          const auto* region=part.texture.empty() ? detail_region : battlefield_atlas::find(part.texture);
           auto& group=groups[region ? atlas_batch : static_cast<std::size_t>(part.material)];
           const auto first=group.size();
           emit_textured_part(part,facing,region);
@@ -555,7 +531,10 @@ class BattlefieldScene {
         };
         const auto detail=[&](std::string_view id) {
           for(const auto& part:battlefield_content::hero_details)
-            if(part.id==id) { emit_character_part(part); return; }
+            if(part.id==id) {
+              emit_character_part(part,part.texture.empty() ? hero_detail_texture(id) : nullptr);
+              return;
+            }
         };
         for(auto part:battlefield_content::chibi) {
           if(!hostile) {
@@ -565,7 +544,7 @@ class BattlefieldScene {
             if(part.id=="shield" && appearance.offhand!=HandVisual::Shield) continue;
             if((part.id=="sword" || part.id=="sword_guard") && appearance.mainhand!=HandVisual::Blade) continue;
             if(part.id.ends_with("_boot") && appearance.boots==ArmorVisual::Plate) {
-              part.material=Material::Metal; part.texture={}; part.tint={0.72F,0.78F,0.89F};
+              part.material=Material::Metal; part.tint={0.72F,0.78F,0.89F};
             }
           }
           emit_character_part(part);

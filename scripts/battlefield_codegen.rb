@@ -20,7 +20,9 @@ class BattlefieldCompiler
 
   def monster_model(kind, of:)
     raise ArgumentError, "invalid or duplicate monster mapping" unless kind.to_s.match?(/\A[a-z][a-z0-9_]*\z/) && !@monster_models.key?(kind)
-    @models.fetch(of)
+    @models.fetch(of).each do |id, (_, _, _, _, _, _, mesh, texture)|
+      raise ArgumentError, "monster #{kind}/#{id} requires a source mesh and explicit texture" unless mesh && texture
+    end
     @monster_models[kind] = of
   end
 
@@ -98,42 +100,36 @@ class BattlefieldCompiler
   def preview_models
     result = {}
     @monster_models.each do |kind, model|
-      result["monster/#{kind}"] = preview_parts(@models.fetch(model), "monsters/#{kind}")
+      result["monster/#{kind}"] = preview_parts(@models.fetch(model))
     end
     if @models.key?(:chibi)
-      result['hero/chibi'] = preview_parts(@models.fetch(:chibi), nil, hero: true)
+      result['hero/chibi'] = preview_parts(@models.fetch(:chibi))
     end
     @models.each do |name, parts|
       next if name == :chibi
-      result["model/#{name}"] = preview_parts(parts, nil, hero: %i[gear_variants hero_details].include?(name))
+      result["model/#{name}"] = preview_parts(parts, hero: name == :hero_details)
     end
     @scenes.each do |name, parts|
-      result["arena/#{name}"] = preview_parts(parts, nil)
+      result["arena/#{name}"] = preview_parts(parts)
     end
     result.sort.to_h
   end
 
-  def preview_parts(parts, fallback, hero: false)
+  def preview_parts(parts, hero: false)
     parts.map do |id, (shape, at, size, material, tint, repeat, mesh, texture)|
-      key = texture || fallback || (hero ? preview_hero_texture(id.to_s, material) : nil)
+      key = texture || (hero ? preview_hero_texture(id.to_s) : nil)
       { id: id.to_s, shape: shape.to_s, at: at, size: size, material: material.to_s,
         tint: tint, repeat: repeat, mesh: mesh&.to_s, texture: key,
         explicit: !texture.nil? }
     end
   end
 
-  # Legacy renderer fallback only; explicit part keys always take precedence.
-  def preview_hero_texture(id, material)
+  # Generic art for accessories that have no dedicated component map yet.
+  def preview_hero_texture(id)
     key = case
-          when id == 'head' || id.end_with?('_arm') then 'skin'
-          when id.end_with?('_eye') then 'eyes'
           when id.start_with?('hair_') || id == 'beard' then 'hair'
-          when id == 'cape' then 'cape'
-          when %w[staff bow].include?(id) then 'wood'
-          when %w[sword axe sword_guard shield].include?(id) then 'weapon'
-          when %w[focus plate_crest leather_buckle robe_sash].include?(id) || id.end_with?('_gem') then 'accent'
-          when material == :metal then 'plate'
-          when id.start_with?('leather_') || id.end_with?('_boot') then 'leather'
+          when %w[plate_crest leather_buckle robe_sash].include?(id) || id.end_with?('_gem') then 'accent'
+          when id == 'leather_belt' then 'leather'
           else 'cloth'
           end
     "characters/#{key}"
@@ -168,11 +164,11 @@ class BattlefieldCompiler
     end
     lines << '}};'
     if @models.key?(:scarecrow)
-      lines << 'struct GalleryEntry { fl::monster::MonsterKind kind; std::string_view name, texture; };'
+      lines << 'struct GalleryEntry { fl::monster::MonsterKind kind; std::string_view name; };'
       lines << "inline constexpr std::array<GalleryEntry, #{@monster_models.size}> gallery{{"
       @monster_models.each_key do |kind|
         cpp_id = kind.to_s.split('_').map(&:capitalize).join
-        lines << "  {fl::monster::MonsterKind::#{cpp_id}, \"#{kind.to_s.split('_').map(&:capitalize).join(' ')}\", \"monsters/#{kind}\"},"
+        lines << "  {fl::monster::MonsterKind::#{cpp_id}, \"#{kind.to_s.split('_').map(&:capitalize).join(' ')}\"},"
       end
       lines << '}};'
       lines << 'static_assert([] { for (auto kind : fl::monster::all_monster_kinds) { bool found=false; for (const auto& entry : gallery) if (entry.kind==kind) found=true; if (!found) return false; } return true; }(), "Missing battlefield monster model");'
