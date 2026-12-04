@@ -367,6 +367,23 @@ class BattlefieldPreviewAssemblyTest < Minitest::Test
     refute @models.fetch('monster/smoke_crow').any? { |part| part.fetch(:texture).start_with?('monsters/owlshade/') }
   end
 
+  def test_lantern_snail_component_maps
+    require_relative 'battlefield_atlas'
+    require_relative 'battlefield_uv_coverage'
+    parts = @models.fetch('monster/snail_lantern')
+    assert_equal 9, parts.size
+    assert_equal 7, parts.map { |part| part.fetch(:texture) }.uniq.size
+    assert_equal 'monsters/lantern_snail/lantern', parts.find { |part| part.fetch(:id) == 'lantern' }.fetch(:texture)
+    reader = BattlefieldMeshCompiler.new(File.join(ASSETS, 'meshes'))
+    parts.each do |part|
+      assert part.fetch(:explicit)
+      assert_match %r{\Amonsters/lantern_snail/}, part.fetch(:texture)
+      w, h, pixels = BattlefieldAtlas.decode(File.binread(File.join(ASSETS, 'textures', "#{part.fetch(:texture)}.png")))
+      assert_equal pixels, BattlefieldUvCoverage.apply(pixels, BattlefieldUvCoverage.mask(reader.read(part.fetch(:mesh)), w, h))
+    end
+    assert @models.fetch('monster/bog_snail').all? { |part| part.fetch(:texture).start_with?('monsters/snail/') }
+  end
+
   def test_stag_component_maps
     parts = @models.fetch('monster/antler_stag')
     assert_equal 10, parts.map { |part| part.fetch(:texture) }.uniq.size
