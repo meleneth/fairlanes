@@ -27,6 +27,7 @@ struct BattlefieldDecal {
 struct BattlefieldStatusLabel {
   std::string text;
   fl::presentation::RgbColor color;
+  std::optional<fl::ecs::components::CombatStatusKind> kind{};
   bool operator==(const BattlefieldStatusLabel&) const = default;
 };
 struct BattlefieldVisual {
@@ -64,7 +65,7 @@ inline BattlefieldVisual battlefield_visual(const entt::registry& reg,entt::enti
   for(const auto& status:combatant_status_visuals(reg,entity)) {
     if(status.layer==CombatantVisualLayer::StatusText || status.status_kind) {
       result.statuses.push_back({status.label,status.color.value_or(
-        fl::presentation::RgbColor{180,220,255})});
+        fl::presentation::RgbColor{180,220,255}),status.status_kind});
     }
     if(!status.decal) continue;
     const auto& effect=*status.decal;
