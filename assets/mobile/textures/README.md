@@ -51,3 +51,12 @@ scripts/preview_texture --list-models
 scripts/preview_texture --model monster/grass_wolf
 scripts/preview_texture --model monster/grass_wolf --raw
 ```
+
+## Source coverage invariant
+
+Explicit ordinary mesh textures must have opaque painted texels inside the
+union of their UV triangles (pixel-center coverage) and RGBA zero outside.
+Run `scripts/check_texture_coverage` to check, or `scripts/check_texture_coverage --normalize`
+to clear unused source texels. This command never updates AI provenance hashes;
+normalization is not human review. Effects and legacy implicit maps are excluded.
+Atlas compilation dilates RGB into transparent texels without altering source PNGs.
