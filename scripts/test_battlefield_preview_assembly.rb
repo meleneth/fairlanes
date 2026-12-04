@@ -996,6 +996,31 @@ class BattlefieldPreviewAssemblyTest < Minitest::Test
     })
   end
 
+  def test_glass_scorpion_component_textures
+    assert_component_textures('monster/glass_scorpion', 'monsters/glass_scorpion', {
+      'abdomen' => %w[abdomen],
+      'cephalothorax' => %w[cephalothorax],
+      'upper' => %w[
+        leg_0_0_upper leg_0_1_upper leg_0_2_upper leg_0_3_upper
+        leg_1_0_upper leg_1_1_upper leg_1_2_upper leg_1_3_upper
+      ],
+      'joint' => %w[
+        leg_0_0_joint leg_0_1_joint leg_0_2_joint leg_0_3_joint
+        leg_1_0_joint leg_1_1_joint leg_1_2_joint leg_1_3_joint
+      ],
+      'lower' => %w[
+        leg_0_0_lower leg_0_1_lower leg_0_2_lower leg_0_3_lower
+        leg_1_0_lower leg_1_1_lower leg_1_2_lower leg_1_3_lower
+      ],
+      'eye' => %w[eye_0 eye_1],
+      'claw_arm' => %w[claw_arm_0 claw_arm_1],
+      'pincer_0' => %w[pincer_0],
+      'pincer_1' => %w[pincer_1],
+      'tail' => %w[tail_segment_0 tail_segment_1 tail_segment_2 tail_segment_3],
+      'stinger' => %w[stinger],
+    })
+  end
+
   def test_primitive_and_raw_mode
     part = @models.fetch('arena/woodland_clearing').first
     manifest = BattlefieldPreviewAssembly.manifest('terrain', [part], ASSETS, tint: false)

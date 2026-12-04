@@ -2354,6 +2354,61 @@
       "original_blob": "72cf8bd19b260a30dcf1acfffce26d28667c602b",
       "origin": "ai-assisted procedural UV-aligned component painting",
       "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/glass_scorpion/abdomen.png": {
+      "original_blob": "e31fb0f739792a36a88c4d3933fc24659d4ab959",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/glass_scorpion/cephalothorax.png": {
+      "original_blob": "a49007d4a51a5df31b04d1246b7db784e4f58b20",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/glass_scorpion/upper.png": {
+      "original_blob": "c8c1c0d658a45dc8eb9a8d653aac8a1dbd9ae73d",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/glass_scorpion/joint.png": {
+      "original_blob": "f3adad1d03c0818b4e71efee7cb56b6156d58369",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/glass_scorpion/lower.png": {
+      "original_blob": "5c3545daeddf5c27193384e25999f57c1a73b5b8",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/glass_scorpion/eye.png": {
+      "original_blob": "929d20d5203d2a691b1c6d35d48fc632dfd2c07b",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/glass_scorpion/claw_arm.png": {
+      "original_blob": "714c3002f7465acb67e0498daba86c4d32619c9f",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/glass_scorpion/pincer_0.png": {
+      "original_blob": "2279853858420e2f99df514253fb9bd0ffcebe34",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/glass_scorpion/pincer_1.png": {
+      "original_blob": "14aec6406fbbb20c17a2672605e6a22241711765",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/glass_scorpion/tail.png": {
+      "original_blob": "b50bd81e53f27c78d2f2f6531bee77ec85910c73",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/glass_scorpion/stinger.png": {
+      "original_blob": "e2a4f72a3081e1909f06138c482b7a0e69400f3b",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
     }
   }
 }
