@@ -292,6 +292,66 @@
       "original_blob": "f9998ef6133e034cd50836b026a2711ec5b3c3c0",
       "origin": "ai-assisted procedural",
       "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/trench_wolf.png": {
+      "original_blob": "e1611d1669b47871bf142e070f99e903e1ade747",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/grenadier_badger.png": {
+      "original_blob": "da484fb730356e8b66557664b1854c8649d7e48b",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/holo_tarantula.png": {
+      "original_blob": "530c0323477957eab15f43c1b05c66e770e42c29",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/cache_bat.png": {
+      "original_blob": "895aa1f797c47d75f14f4661e924ff8483208a74",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/blue_screen_wisp.png": {
+      "original_blob": "37872e12bab889c24f05832e30bcf7b21c744e67",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/mosquito_choir.png": {
+      "original_blob": "e0db48d080c0c75149156077dececc84a655fe0d",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/dragonfly_cutter.png": {
+      "original_blob": "41f692630abafd10b049d44fbb59d9de0cb5bb90",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/carrion_dragonfly.png": {
+      "original_blob": "a8a2a490923c300dfaf1c8018cfd4a086a3abdc2",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/owlshade.png": {
+      "original_blob": "8113152a7b0a3475a421701f9d3c8101f3737e99",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/mine_canary_revenant.png": {
+      "original_blob": "7427927c40ad896f04d9957bcbfa498b59c316e2",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/smoke_crow.png": {
+      "original_blob": "b5dffb3e35089becfc2862aec9fcd2128a801e7a",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/yeti.png": {
+      "original_blob": "a674d290d6f8f349e0986c7d5b9df8ceab855df0",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
     }
   }
 }
