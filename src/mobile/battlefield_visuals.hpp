@@ -21,6 +21,7 @@ struct BattlefieldDecal {
   int hitpoints{};
   std::uint32_t seed{};
   bool looping{};
+  std::optional<fl::ecs::components::CombatStatusKind> status_kind{};
   bool operator==(const BattlefieldDecal&) const = default;
 };
 struct BattlefieldStatusLabel {
@@ -77,7 +78,7 @@ inline BattlefieldVisual battlefield_visual(const entt::registry& reg,entt::enti
       }
     }
     result.decals.push_back({effect.animation_kind,effect.simulation_loop_progress(now),
-      effect.config.color.value_or(color),effect.config.hitpoints,effect.config.seed,true});
+      effect.config.color.value_or(color),effect.config.hitpoints,effect.config.seed,true,status.status_kind});
   }
   if(const auto* decals=reg.try_get<CombatantDecals>(entity)) {
     for(const auto& effect:decals->effects) {

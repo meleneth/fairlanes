@@ -64,5 +64,10 @@ to clear unused source texels. This command never updates AI provenance hashes;
 normalization is not human review. Effects and legacy implicit maps are excluded.
 Atlas compilation dilates RGB into transparent texels without altering source PNGs.
 
+Mobile battlefield decals sample the source maps under `effects/` on their
+existing animated geometry. Their alpha controls the cutout in the fragment
+shader. Shield and haste use their status-specific maps. Hitpoint numbers
+remain text and Flame Wave uses its existing procedural geometry.
+
 Record new AI-assisted source maps in `ai-provenance.json` using their initial
 Git blob SHA-1 and leave `human_reviewed` false until a human reviews them.

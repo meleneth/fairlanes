@@ -49,6 +49,24 @@ class BattlefieldAtlasTest < Minitest::Test
     assert_equal clear, result.byteslice(4 * 4, 4)
   end
 
+  def test_mobile_effect_sources_have_cutout_alpha
+    root = File.expand_path('../assets/mobile/textures/effects', __dir__)
+    names = %w[
+      aura beam bite blood_bloom burst cleanse field frost_crack glitch haste heal
+      holy_nova impact observe poison_cloud projectile rocks_fall shield shock
+      slash starfire sweep void_ripple
+    ]
+    assert_equal names, Dir.glob(File.join(root, '*.png')).map { |path| File.basename(path, '.png') }.sort
+    names.each do |name|
+      png = File.binread(File.join(root, "#{name}.png"))
+      assert_equal [64, 64, 8, 6, 0, 0, 0], png.byteslice(16, 13).unpack('NNCCCCC'), name
+      _, _, pixels = BattlefieldAtlas.decode(png)
+      alpha = pixels.bytes.each_slice(4).map(&:last)
+      assert_includes alpha, 0, name
+      assert_operator alpha.max, :>, 40, name
+    end
+  end
+
   def test_packing_is_order_independent_and_nonoverlapping
     images = [['a', 28, 12, nil], ['b', 12, 28, nil],
               ['c', 12, 12, nil], ['d', 4, 12, nil]]

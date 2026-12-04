@@ -33,8 +33,14 @@ void main() {
     color=vec4(base*light,1.0);
     return;
   }
-  // Only atlas-backed model surfaces receive cel lighting. Terrain and
-  // existing effect geometry retain their original lighting and sampling.
+  // Effect alpha cuts out transparent texels before they can write depth.
+  if(texcoord.x>=20.0 && texcoord.x<=21.0) {
+    vec4 paint=texture(material,texcoord-vec2(20,0));
+    if(paint.a<0.16) discard;
+    color=vec4(paint.rgb*mix(vec3(1.0),tint,0.55)*mix(0.7,1.0,paint.a),1.0);
+    return;
+  }
+  // Only atlas-backed model surfaces receive cel lighting.
   if(texcoord.x>=10.0 && texcoord.x<=11.0) {
     float diffuse=max(dot(n,normalize(vec3(-0.4,0.85,-0.35))),0.0);
     float aa=clamp(fwidth(diffuse)*0.5,0.001,0.04);

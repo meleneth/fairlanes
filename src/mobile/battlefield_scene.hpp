@@ -13,6 +13,7 @@
 #include "battlefield_camera.hpp"
 #include "battlefield_roster.hpp"
 #include "battlefield_decal_geometry.hpp"
+#include "fl/presentation/decal_metadata.hpp"
 #include <optional>
 #include "ground_png.hpp"
 #include "cloth_png.hpp"
@@ -44,6 +45,22 @@ class BattlefieldScene {
       if(!battlefield_atlas::find(key)) return false;
     return true;
   }(), "Missing character source texture");
+  static_assert([] {
+    using K=fl::presentation::DecalAnimationKind;
+    using Status=fl::ecs::components::CombatStatusKind;
+    for(auto kind : fl::presentation::available_decal_animation_kinds()) {
+      const auto key=battlefield_decal_texture(kind);
+      if(kind==K::FlameWave || kind==K::HitpointNumber) {
+        if(!key.empty()) return false;
+      } else if(key.empty() || !battlefield_atlas::find(key)) {
+        return false;
+      }
+    }
+    const auto shield=battlefield_decal_texture(K::Aura,Status::Shield);
+    const auto haste=battlefield_decal_texture(K::Projectile,Status::Haste);
+    return shield=="effects/shield" && haste=="effects/haste" &&
+      battlefield_atlas::find(shield) && battlefield_atlas::find(haste);
+  }(), "Missing or unexpected battlefield effect texture");
   struct Batch { Uint32 first{}, count{}; };
   std::array<Batch,material_count> batches_{};
   std::array<SDL_GPUTexture*,material_count> materials_{};
@@ -147,23 +164,25 @@ class BattlefieldScene {
       }
       }
     };
-    // Keep the existing material path for terrain and effects. Atlas-backed parts
-    // reuse its geometry, but move their vertices into the single atlas batch.
-    const auto emit_textured_part=[&](const battlefield_content::Part& part,
-                                      float facing,const battlefield_atlas::Region* region) {
-      if(!region) { emit_part(part,facing); return; }
-      auto& source=groups[static_cast<std::size_t>(part.material)];
-      const auto first=source.size();
-      emit_part(part,facing);
+    // The fragment shader uses separate UV domains for model paint and effect alpha.
+    constexpr float model_uv_domain=10.0F, effect_uv_domain=20.0F;
+    const auto move_to_atlas=[&](std::vector<Vertex>& source,std::size_t first,
+                                 const battlefield_atlas::Region& region,float domain) {
       auto& destination=groups[atlas_batch];
       for(std::size_t i=first;i<source.size();++i) {
         auto vertex=source[i];
-        // Atlas-backed combatant surfaces use the cel-lighting UV domain.
-        vertex.u=10.0F+region->u0+(region->u1-region->u0)*std::clamp(vertex.u,0.0F,1.0F);
-        vertex.v=region->v0+(region->v1-region->v0)*std::clamp(vertex.v,0.0F,1.0F);
+        vertex.u=domain+region.u0+(region.u1-region.u0)*std::clamp(vertex.u,0.0F,1.0F);
+        vertex.v=region.v0+(region.v1-region.v0)*std::clamp(vertex.v,0.0F,1.0F);
         destination.push_back(vertex);
       }
       source.resize(first);
+    };
+    const auto emit_textured_part=[&](const battlefield_content::Part& part,
+                                      float facing,const battlefield_atlas::Region* region) {
+      auto& source=groups[static_cast<std::size_t>(part.material)];
+      const auto first=source.size();
+      emit_part(part,facing);
+      if(region) move_to_atlas(source,first,*region,model_uv_domain);
     };
     if(gallery_index) {
       const auto parts=*gallery_index<battlefield_content::gallery.size() ?
@@ -321,8 +340,13 @@ class BattlefieldScene {
             floating_numbers_.push_back({{effect_anchor[0]+0.18F*static_cast<float>(number_index++),
               effect_anchor[1]+1.6F+decal.progress*1.2F,effect_anchor[2]},decal.hitpoints,{c.red,c.green,c.blue}});
           } else {
+            const auto key=battlefield_decal_texture(decal.kind,decal.status_kind);
+            const auto* region=key.empty() ? nullptr : battlefield_atlas::find(key);
+            auto& source=groups[static_cast<std::size_t>(Material::Metal)];
             sample_battlefield_decal(decal,effect_anchor,[&](Point pos,Point size,Point tint) {
+              const auto first=source.size();
               box(pos[0],pos[1],pos[2],size[0],size[1],size[2],tint,Material::Metal);
+              if(region) move_to_atlas(source,first,*region,effect_uv_domain);
             });
           }
         }

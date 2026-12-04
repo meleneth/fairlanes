@@ -5,11 +5,46 @@
 #include <cmath>
 #include <cstdint>
 #include <numbers>
+#include <string_view>
 
 namespace fl::mobile {
 using EffectPoint=std::array<float,3>;
 enum class EffectShape { Spark, Ring, Pillar, Arc, Cloud };
 struct EffectStyle { EffectShape shape; int count; float radius; float lift; };
+
+constexpr std::string_view battlefield_decal_texture(
+    fl::presentation::DecalAnimationKind kind,
+    std::optional<fl::ecs::components::CombatStatusKind> status = {}) {
+  using K=fl::presentation::DecalAnimationKind;
+  using Status=fl::ecs::components::CombatStatusKind;
+  switch(kind) {
+  case K::FlameWave:
+  case K::HitpointNumber: return {};
+  case K::Shock: return "effects/shock";
+  case K::RocksFall: return "effects/rocks_fall";
+  case K::PoisonCloud: return "effects/poison_cloud";
+  case K::HolyNova: return "effects/holy_nova";
+  case K::BloodBloom: return "effects/blood_bloom";
+  case K::FrostCrack: return "effects/frost_crack";
+  case K::VoidRipple: return "effects/void_ripple";
+  case K::Starfire: return "effects/starfire";
+  case K::Impact: return "effects/impact";
+  case K::Slash: return "effects/slash";
+  case K::Bite: return "effects/bite";
+  case K::Projectile: return status==Status::Haste ? "effects/haste" : "effects/projectile";
+  case K::Sweep: return "effects/sweep";
+  case K::Burst: return "effects/burst";
+  case K::Beam: return "effects/beam";
+  case K::Heal: return "effects/heal";
+  case K::Cleanse: return "effects/cleanse";
+  case K::Glitch: return "effects/glitch";
+  case K::Aura: return status==Status::Shield ? "effects/shield" : "effects/aura";
+  case K::Field: return "effects/field";
+  case K::Observe: return "effects/observe";
+  }
+  return {};
+}
+
 constexpr EffectStyle effect_style(fl::presentation::DecalAnimationKind kind) {
   using K=fl::presentation::DecalAnimationKind;
   switch(kind) {
