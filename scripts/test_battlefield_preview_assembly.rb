@@ -296,6 +296,26 @@ class BattlefieldPreviewAssemblyTest < Minitest::Test
     refute @models.fetch('monster/cave_bat').any? { |part| part.fetch(:texture).start_with?('monsters/moth/') }
   end
 
+  def test_sand_scorpion_component_maps
+    require_relative 'battlefield_atlas'
+    require_relative 'battlefield_uv_coverage'
+    parts = @models.fetch('monster/sand_scorpion')
+    assert_equal 37, parts.size
+    assert_equal 11, parts.map { |part| part.fetch(:texture) }.uniq.size
+    assert_equal 8, parts.count { |part| part.fetch(:id).end_with?('_upper') }
+    assert_equal 4, parts.count { |part| part.fetch(:id).start_with?('tail_segment_') }
+    reader = BattlefieldMeshCompiler.new(File.join(ASSETS, 'meshes'))
+    parts.each do |part|
+      assert part.fetch(:explicit)
+      assert_match %r{\Amonsters/sand_scorpion/}, part.fetch(:texture)
+      w, h, pixels = BattlefieldAtlas.decode(File.binread(File.join(ASSETS, 'textures', "#{part.fetch(:texture)}.png")))
+      assert_equal pixels, BattlefieldUvCoverage.apply(pixels, BattlefieldUvCoverage.mask(reader.read(part.fetch(:mesh)), w, h))
+    end
+    %w[blind_scorpion glass_scorpion].each do |name|
+      refute @models.fetch("monster/#{name}").any? { |part| part.fetch(:texture).start_with?('monsters/sand_scorpion/') }
+    end
+  end
+
   def test_stag_component_maps
     parts = @models.fetch('monster/antler_stag')
     assert_equal 10, parts.map { |part| part.fetch(:texture) }.uniq.size
