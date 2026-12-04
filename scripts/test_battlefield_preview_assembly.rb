@@ -970,6 +970,32 @@ class BattlefieldPreviewAssemblyTest < Minitest::Test
     })
   end
 
+  def test_mine_canary_revenant_component_textures
+    assert_component_textures('monster/mine_canary_revenant', 'monsters/mine_canary_revenant', {
+      'body' => %w[body],
+      'head' => %w[head],
+      'wing_0' => %w[wing_0],
+      'eye' => %w[eye_0 eye_1],
+      'wing_1' => %w[wing_1],
+      'beak' => %w[beak],
+      'tail' => %w[tail],
+      'talon' => %w[talon_0 talon_1],
+    })
+  end
+
+  def test_smoke_crow_component_textures
+    assert_component_textures('monster/smoke_crow', 'monsters/smoke_crow', {
+      'body' => %w[body],
+      'head' => %w[head],
+      'wing_0' => %w[wing_0],
+      'eye' => %w[eye_0 eye_1],
+      'wing_1' => %w[wing_1],
+      'beak' => %w[beak],
+      'tail' => %w[tail],
+      'talon' => %w[talon_0 talon_1],
+    })
+  end
+
   def test_primitive_and_raw_mode
     part = @models.fetch('arena/woodland_clearing').first
     manifest = BattlefieldPreviewAssembly.manifest('terrain', [part], ASSETS, tint: false)

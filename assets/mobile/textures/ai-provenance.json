@@ -2274,6 +2274,86 @@
       "original_blob": "59279ba96fd20bcb34844aacc1d5df47f899da61",
       "origin": "ai-assisted procedural UV-aligned component painting",
       "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/mine_canary_revenant/body.png": {
+      "original_blob": "7b05504f8f9c14f3bd740749cd6cbfbb015f97be",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/mine_canary_revenant/head.png": {
+      "original_blob": "618a29723e892367f0d8c581fd922daa0a00f6fc",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/mine_canary_revenant/wing_0.png": {
+      "original_blob": "bb8ac489db0c2953c95a5225eaba9c833d1c9329",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/mine_canary_revenant/eye.png": {
+      "original_blob": "bdb96e8010ca0b3edf05ff79ea176d7388e7cdfe",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/mine_canary_revenant/wing_1.png": {
+      "original_blob": "6de70b0c675d1c162e03e8364c3d6fe17ffae231",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/mine_canary_revenant/beak.png": {
+      "original_blob": "c5d22162030476dc507da5bdd566e0f2b7063ac0",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/mine_canary_revenant/tail.png": {
+      "original_blob": "5b7a785178d20641a98b1d92ef8fa14f94d520d5",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/mine_canary_revenant/talon.png": {
+      "original_blob": "1536a2a535094b6dd445372b37dd0b30baf2295a",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/smoke_crow/body.png": {
+      "original_blob": "07a6f8c784c92183fe43c1ef52dc9e628f4563c1",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/smoke_crow/head.png": {
+      "original_blob": "689693a5fb62508e008b9a0457cc8bfe9d892fda",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/smoke_crow/wing_0.png": {
+      "original_blob": "13b21f26e34af0a6ffc6301d7238dad748e7418d",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/smoke_crow/eye.png": {
+      "original_blob": "4c0ecccc99a7bdede720f571a124e69d55f3a0c1",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/smoke_crow/wing_1.png": {
+      "original_blob": "03333c604b481a83ae0de98ed3252fb8eba8ad43",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/smoke_crow/beak.png": {
+      "original_blob": "29387c81ff0edbf300753f081f7d8a6d4231e7b2",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/smoke_crow/tail.png": {
+      "original_blob": "631e8040aa0a3e40e7b4081f942fcf1ca202335a",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/smoke_crow/talon.png": {
+      "original_blob": "72cf8bd19b260a30dcf1acfffce26d28667c602b",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
     }
   }
 }
