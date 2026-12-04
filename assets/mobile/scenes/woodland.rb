@@ -225,13 +225,13 @@ end
   lantern_snail: [[0.63,0.53,0.55], [0.93,0.74,0.26]]
 }.each do |name, (shell, color)|
   model name do
-    part :foot, shape: :oval, mesh: :torso, at: [0,0.19,0.12], size: [0.40,0.20,0.76], material: :cloth, tint: [0.57,0.78,0.38]
-    part :shell, shape: :oval, mesh: :head, at: [0,0.61,-0.16], size: shell, material: :cloth, tint: color
-    part :shell_ridge, shape: :oval, mesh: :shell_ridge, at: [0,0.78,-0.22], size: [0.37,0.43,0.40], material: :metal, tint: [0.84,0.67,0.36]
-    part :head, shape: :oval, mesh: :head, at: [0,0.36,0.59], size: [0.29,0.28,0.26], material: :cloth, tint: [0.67,0.86,0.43]
+    part :foot, shape: :oval, mesh: :torso, texture: (name == :snail ? "monsters/snail/foot" : nil), at: [0,0.19,0.12], size: [0.40,0.20,0.76], material: :cloth, tint: [0.57,0.78,0.38]
+    part :shell, shape: :oval, mesh: :head, texture: (name == :snail ? "monsters/snail/shell" : nil), at: [0,0.61,-0.16], size: shell, material: :cloth, tint: color
+    part :shell_ridge, shape: :oval, mesh: :shell_ridge, texture: (name == :snail ? "monsters/snail/ridge" : nil), at: [0,0.78,-0.22], size: [0.37,0.43,0.40], material: :metal, tint: [0.84,0.67,0.36]
+    part :head, shape: :oval, mesh: :head, texture: (name == :snail ? "monsters/snail/head" : nil), at: [0,0.36,0.59], size: [0.29,0.28,0.26], material: :cloth, tint: [0.67,0.86,0.43]
     [-1,1].each_with_index do |sign,i|
-      part :"stalk_#{i}", shape: :oval, mesh: :arm, at: [sign*0.19,0.67,0.65], size: [0.06,0.30,0.06], material: :cloth, tint: [0.67,0.86,0.43]
-      part :"eye_#{i}", shape: :oval, mesh: :eye, at: [sign*0.19,0.94,0.69], size: [0.09,0.10,0.08], material: :cloth, tint: [0.15,0.12,0.09]
+      part :"stalk_#{i}", shape: :oval, mesh: :arm, texture: (name == :snail ? "monsters/snail/stalk" : nil), at: [sign*0.19,0.67,0.65], size: [0.06,0.30,0.06], material: :cloth, tint: [0.67,0.86,0.43]
+      part :"eye_#{i}", shape: :oval, mesh: :eye, texture: (name == :snail ? "monsters/snail/eye" : nil), at: [sign*0.19,0.94,0.69], size: [0.09,0.10,0.08], material: :cloth, tint: [0.15,0.12,0.09]
     end
     if name == :lantern_snail
       part :lantern, shape: :oval, mesh: :focus, at: [0,1.24,-0.16], size: [0.22,0.30,0.22], material: :metal, tint: [1,0.93,0.37]
