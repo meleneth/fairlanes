@@ -167,22 +167,22 @@ monster_model :bark_smack, of: :barkling
   glass_scorpion: [[0.35,0.26,0.50], [0.30,0.22,0.28], [0.47,0.88,1], true]
 }.each do |name, (body, head, color, claws)|
   model name do
-    part :abdomen, shape: :oval, mesh: :torso, at: [0,0.49,-0.22], size: body, material: :cloth, tint: color
-    part :cephalothorax, shape: :oval, mesh: :head, at: [0,0.43,0.33], size: head, material: :cloth, tint: color
+    part :abdomen, shape: :oval, mesh: :torso, texture: (name == :spider ? "monsters/spider/abdomen" : nil), at: [0,0.49,-0.22], size: body, material: :cloth, tint: color
+    part :cephalothorax, shape: :oval, mesh: :head, texture: (name == :spider ? "monsters/spider/cephalothorax" : nil), at: [0,0.43,0.33], size: head, material: :cloth, tint: color
     [-1,1].each_with_index do |sign,i|
       4.times do |leg|
         z = -0.48 + leg*0.28
         reach = 0.63 + (leg == 1 || leg == 2 ? 0.10 : 0)
-        part :"leg_#{i}_#{leg}_upper", shape: :oval, mesh: :arm, at: [sign*0.45,0.44,z], size: [0.29,0.07,0.10], material: :cloth, tint: color
-        part :"leg_#{i}_#{leg}_joint", shape: :oval, mesh: :head, at: [sign*reach,0.39,z], size: [0.10,0.11,0.10], material: :cloth, tint: color
-        part :"leg_#{i}_#{leg}_lower", shape: :oval, mesh: :arm, at: [sign*(reach+0.05),0.20,z], size: [0.09,0.23,0.09], material: :cloth, tint: color
+        part :"leg_#{i}_#{leg}_upper", shape: :oval, mesh: :arm, texture: (name == :spider ? "monsters/spider/upper" : nil), at: [sign*0.45,0.44,z], size: [0.29,0.07,0.10], material: :cloth, tint: color
+        part :"leg_#{i}_#{leg}_joint", shape: :oval, mesh: :head, texture: (name == :spider ? "monsters/spider/joint" : nil), at: [sign*reach,0.39,z], size: [0.10,0.11,0.10], material: :cloth, tint: color
+        part :"leg_#{i}_#{leg}_lower", shape: :oval, mesh: :arm, texture: (name == :spider ? "monsters/spider/lower" : nil), at: [sign*(reach+0.05),0.20,z], size: [0.09,0.23,0.09], material: :cloth, tint: color
       end
-      part :"eye_#{i}", shape: :oval, mesh: :eye, at: [sign*0.15,0.52,0.56], size: [0.075,0.09,0.06], material: :cloth, tint: [1,0.25,0.10]
+      part :"eye_#{i}", shape: :oval, mesh: :eye, texture: (name == :spider ? "monsters/spider/eye" : nil), at: [sign*0.15,0.52,0.56], size: [0.075,0.09,0.06], material: :cloth, tint: [1,0.25,0.10]
       if claws
         part :"claw_arm_#{i}", shape: :oval, mesh: :arm, at: [sign*0.43,0.39,0.56], size: [0.17,0.10,0.27], material: :cloth, tint: color
         part :"pincer_#{i}", shape: :oval, mesh: sign == -1 ? :pincer_left : :pincer_right, at: [sign*0.52,0.40,0.84], size: [0.23,0.13,0.20], material: :metal, tint: color
       else
-        part :"fang_#{i}", shape: :oval, mesh: :horn, at: [sign*0.12,0.27,0.59], size: [0.07,0.13,0.09], material: :metal, tint: [0.84,0.76,0.60]
+        part :"fang_#{i}", shape: :oval, mesh: :horn, texture: (name == :spider ? "monsters/spider/fang" : nil), at: [sign*0.12,0.27,0.59], size: [0.07,0.13,0.09], material: :metal, tint: [0.84,0.76,0.60]
       end
     end
     if claws
