@@ -16,6 +16,7 @@ def main():
         if not path.is_file():
             parser.error(f"File not found: {path}")
 
+    bpy.context.preferences.view.show_splash = False
     print(f"Fairlanes preview: {mesh} + {texture}", flush=True)
     for obj in list(bpy.context.scene.objects):
         bpy.data.objects.remove(obj, do_unlink=True)

@@ -1,0 +1,60 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+require_relative 'battlefield_codegen'
+
+root = File.expand_path('..', __dir__)
+asset_root = File.join(root, 'assets/mobile')
+mesh_root = File.join(asset_root, 'meshes')
+texture_root = File.join(asset_root, 'textures')
+compiler = BattlefieldCompiler.new(mesh_root)
+Dir.glob(File.join(asset_root, 'scenes', '*.rb')).sort.each do |path|
+  compiler.instance_eval(File.read(path), path)
+end
+
+pairs = compiler.explicit_texture_pairs
+abort 'No explicit mesh/texture pairs declared in the battlefield DSL.' if pairs.empty?
+
+pairs.each do |pair|
+  pair[:obj] = File.join(mesh_root, "#{pair[:mesh]}.obj")
+  pair[:png] = File.join(texture_root, "#{pair[:texture]}.png")
+  [pair[:obj], pair[:png]].each { |path| abort "Missing declared asset: #{path}" unless File.file?(path) }
+end
+
+if ARGV == ['--list']
+  pairs.each { |pair| puts "#{pair[:mesh]}.obj -> #{pair[:texture]}.png" }
+  exit
+end
+abort 'Usage: scripts/preview_texture [--list]' unless ARGV.empty?
+abort 'Interactive selection requires a terminal; use --list to inspect pairs.' unless $stdin.tty?
+
+filtered = pairs
+loop do
+  puts "\nFairlanes source texture preview (#{filtered.size}/#{pairs.size} pairs)"
+  filtered.each_with_index do |pair, index|
+    puts format('%3d. %-20s %s.png', index + 1, "#{pair[:mesh]}.obj", pair[:texture])
+  end
+  print "\nNumber to open, text to filter, * to reset, q to quit: "
+  $stdout.flush
+  input = $stdin.gets
+  exit unless input
+  input = input.strip
+  exit if input == 'q'
+  if input == '*'
+    filtered = pairs
+  elsif input.match?(/\A\d+\z/)
+    index = input.to_i - 1
+    unless index.between?(0, filtered.size - 1)
+      warn 'Invalid selection.'
+      next
+    end
+    pair = filtered.fetch(index)
+    blender = ENV.fetch('BLENDER', 'blender')
+    exec blender, '--factory-startup', '--no-splash', '--python-exit-code', '1',
+         '--python', File.join(__dir__, 'preview_texture.py'), '--', pair[:obj], pair[:png]
+  elsif !input.empty?
+    query = input.downcase
+    filtered = pairs.select do |pair|
+      ([pair[:mesh], pair[:texture]] + pair[:usages]).any? { |value| value.downcase.include?(query) }
+    end
+  end
+end
