@@ -137,6 +137,27 @@ class BattlefieldPreviewAssemblyTest < Minitest::Test
     end
   end
 
+  def test_boar_component_maps_and_uv_coverage
+    require_relative 'battlefield_atlas'
+    require_relative 'battlefield_uv_coverage'
+    parts = @models.fetch('monster/bristle_boar')
+    assert_equal 19, parts.size
+    assert_equal 10, parts.map { |part| part.fetch(:texture) }.uniq.size
+    assert_equal 2, parts.count { |part| part.fetch(:id).start_with?('tusk_') }
+    reader = BattlefieldMeshCompiler.new(File.join(ASSETS, 'meshes'))
+    parts.each do |part|
+      assert part.fetch(:explicit)
+      assert_match %r{\Amonsters/boar/}, part.fetch(:texture)
+      path = File.join(ASSETS, 'textures', "#{part.fetch(:texture)}.png")
+      w, h, pixels = BattlefieldAtlas.decode(File.binread(path))
+      mask = BattlefieldUvCoverage.mask(reader.read(part.fetch(:mesh)), w, h)
+      assert_equal pixels, BattlefieldUvCoverage.apply(pixels, mask)
+    end
+    %w[snowdrift_bison shield_bison].each do |name|
+      refute @models.fetch("monster/#{name}").any? { |part| part.fetch(:texture).start_with?('monsters/boar/') }
+    end
+  end
+
   def test_stag_component_maps
     parts = @models.fetch('monster/antler_stag')
     assert_equal 10, parts.map { |part| part.fetch(:texture) }.uniq.size
