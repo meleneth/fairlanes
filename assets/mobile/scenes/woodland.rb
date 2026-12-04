@@ -165,33 +165,34 @@ monster_model :bark_smack, of: :barkling
 {
   spider: [[0.39,0.29,0.46], [0.30,0.22,0.28], [0.30,0.22,0.18], false],
   scorpion: [[0.35,0.26,0.50], [0.30,0.22,0.28], [0.78,0.57,0.29], true],
+  blind_scorpion: [[0.35,0.26,0.50], [0.30,0.22,0.28], [0.72,0.68,0.60], true],
   tarantula: [[0.47,0.36,0.53], [0.37,0.28,0.32], [0.52,0.34,0.21], false],
   glass_scorpion: [[0.35,0.26,0.50], [0.30,0.22,0.28], [0.47,0.88,1], true]
 }.each do |name, (body, head, color, claws)|
   model name do
-    part :abdomen, shape: :oval, mesh: :torso, texture: (name == :spider ? "monsters/spider/abdomen" : nil), at: [0,0.49,-0.22], size: body, material: :cloth, tint: color
-    part :cephalothorax, shape: :oval, mesh: :head, texture: (name == :spider ? "monsters/spider/cephalothorax" : nil), at: [0,0.43,0.33], size: head, material: :cloth, tint: color
+    part :abdomen, shape: :oval, mesh: :torso, texture: (name == :spider ? "monsters/spider/abdomen" : (name == :blind_scorpion ? "monsters/blind_scorpion/abdomen" : nil)), at: [0,0.49,-0.22], size: body, material: :cloth, tint: color
+    part :cephalothorax, shape: :oval, mesh: :head, texture: (name == :spider ? "monsters/spider/cephalothorax" : (name == :blind_scorpion ? "monsters/blind_scorpion/cephalothorax" : nil)), at: [0,0.43,0.33], size: head, material: :cloth, tint: color
     [-1,1].each_with_index do |sign,i|
       4.times do |leg|
         z = -0.48 + leg*0.28
         reach = 0.63 + (leg == 1 || leg == 2 ? 0.10 : 0)
-        part :"leg_#{i}_#{leg}_upper", shape: :oval, mesh: :arm, texture: (name == :spider ? "monsters/spider/upper" : nil), at: [sign*0.45,0.44,z], size: [0.29,0.07,0.10], material: :cloth, tint: color
-        part :"leg_#{i}_#{leg}_joint", shape: :oval, mesh: :head, texture: (name == :spider ? "monsters/spider/joint" : nil), at: [sign*reach,0.39,z], size: [0.10,0.11,0.10], material: :cloth, tint: color
-        part :"leg_#{i}_#{leg}_lower", shape: :oval, mesh: :arm, texture: (name == :spider ? "monsters/spider/lower" : nil), at: [sign*(reach+0.05),0.20,z], size: [0.09,0.23,0.09], material: :cloth, tint: color
+        part :"leg_#{i}_#{leg}_upper", shape: :oval, mesh: :arm, texture: (name == :spider ? "monsters/spider/upper" : (name == :blind_scorpion ? "monsters/blind_scorpion/upper" : nil)), at: [sign*0.45,0.44,z], size: [0.29,0.07,0.10], material: :cloth, tint: color
+        part :"leg_#{i}_#{leg}_joint", shape: :oval, mesh: :head, texture: (name == :spider ? "monsters/spider/joint" : (name == :blind_scorpion ? "monsters/blind_scorpion/joint" : nil)), at: [sign*reach,0.39,z], size: [0.10,0.11,0.10], material: :cloth, tint: color
+        part :"leg_#{i}_#{leg}_lower", shape: :oval, mesh: :arm, texture: (name == :spider ? "monsters/spider/lower" : (name == :blind_scorpion ? "monsters/blind_scorpion/lower" : nil)), at: [sign*(reach+0.05),0.20,z], size: [0.09,0.23,0.09], material: :cloth, tint: color
       end
-      part :"eye_#{i}", shape: :oval, mesh: :eye, texture: (name == :spider ? "monsters/spider/eye" : nil), at: [sign*0.15,0.52,0.56], size: [0.075,0.09,0.06], material: :cloth, tint: [1,0.25,0.10]
+      part :"eye_#{i}", shape: :oval, mesh: :eye, texture: (name == :spider ? "monsters/spider/eye" : (name == :blind_scorpion ? "monsters/blind_scorpion/eye" : nil)), at: [sign*0.15,0.52,0.56], size: [0.075,0.09,0.06], material: :cloth, tint: (name == :blind_scorpion ? [0.72,0.70,0.65] : [1,0.25,0.10])
       if claws
-        part :"claw_arm_#{i}", shape: :oval, mesh: :arm, at: [sign*0.43,0.39,0.56], size: [0.17,0.10,0.27], material: :cloth, tint: color
-        part :"pincer_#{i}", shape: :oval, mesh: sign == -1 ? :pincer_left : :pincer_right, at: [sign*0.52,0.40,0.84], size: [0.23,0.13,0.20], material: :metal, tint: color
+        part :"claw_arm_#{i}", shape: :oval, mesh: :arm, texture: (name == :blind_scorpion ? "monsters/blind_scorpion/claw_arm" : nil), at: [sign*0.43,0.39,0.56], size: [0.17,0.10,0.27], material: :cloth, tint: color
+        part :"pincer_#{i}", shape: :oval, mesh: sign == -1 ? :pincer_left : :pincer_right, texture: (name == :blind_scorpion ? "monsters/blind_scorpion/pincer_#{i}" : nil), at: [sign*0.52,0.40,0.84], size: [0.23,0.13,0.20], material: :metal, tint: color
       else
         part :"fang_#{i}", shape: :oval, mesh: :horn, texture: (name == :spider ? "monsters/spider/fang" : nil), at: [sign*0.12,0.27,0.59], size: [0.07,0.13,0.09], material: :metal, tint: [0.84,0.76,0.60]
       end
     end
     if claws
       [[0,0.57,-0.64],[0,0.80,-0.80],[0,1.05,-0.80],[0,1.26,-0.62]].each_with_index do |pos,i|
-        part :"tail_segment_#{i}", shape: :oval, mesh: :torso, at: pos, size: [0.15,0.20,0.16], material: :metal, tint: color
+        part :"tail_segment_#{i}", shape: :oval, mesh: :torso, texture: (name == :blind_scorpion ? "monsters/blind_scorpion/tail" : nil), at: pos, size: [0.15,0.20,0.16], material: :metal, tint: color
       end
-      part :stinger, shape: :oval, mesh: :stinger, at: [0,1.42,-0.47], size: [0.15,0.22,0.15], material: :metal, tint: [0.83,0.27,0.16]
+      part :stinger, shape: :oval, mesh: :stinger, texture: (name == :blind_scorpion ? "monsters/blind_scorpion/stinger" : nil), at: [0,1.42,-0.47], size: [0.15,0.22,0.15], material: :metal, tint: [0.83,0.27,0.16]
     end
   end
 end
@@ -263,7 +264,7 @@ end
 
 monster_model :webling_spider, of: :spider
 monster_model :tarantula_nomad, of: :tarantula
-monster_model :blind_scorpion, of: :scorpion
+monster_model :blind_scorpion, of: :blind_scorpion
 monster_model :sand_scorpion, of: :scorpion
 monster_model :glass_scorpion, of: :glass_scorpion
 monster_model :cave_bat, of: :bat
