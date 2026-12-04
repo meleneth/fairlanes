@@ -39,6 +39,7 @@ class BattlefieldScene {
   static constexpr const battlefield_atlas::Region* hero_texture(const battlefield_content::Part& part) {
     const auto id=part.id;
     using battlefield_atlas::find;
+    if(!part.texture.empty()) return find(part.texture);
     if(id=="head" || id.ends_with("_arm")) return find("characters/skin");
     if(id.ends_with("_eye")) return find("characters/eyes");
     if(id.starts_with("hair_") || id=="beard") return find("characters/hair");
@@ -191,7 +192,7 @@ class BattlefieldScene {
         std::span<const battlefield_content::Part>{battlefield_content::scarecrow};
       const auto* region=*gallery_index<battlefield_content::gallery.size() ?
         monster_texture(battlefield_content::gallery[*gallery_index].kind) : nullptr;
-      for(const auto& part:parts) emit_textured_part(part,1.0F,region);
+      for(const auto& part:parts) emit_textured_part(part,1.0F,part.texture.empty() ? region : battlefield_atlas::find(part.texture));
     } else {
     const auto found=std::find_if(battlefield_content::arenas.begin(),battlefield_content::arenas.end(),
       [&](const auto& candidate) { return candidate.id==roster.arena_id; });
@@ -522,7 +523,7 @@ class BattlefieldScene {
             const float strength=visual.hit ? 0.75F : 0.30F;
             for(std::size_t i=0;i<3;++i) part.tint[i]=part.tint[i]*(1-strength)+color[i]*strength;
           }
-          const auto* region=hostile ?
+          const auto* region=!part.texture.empty() ? battlefield_atlas::find(part.texture) : hostile ?
             (member.monster ? monster_texture(*member.monster) : nullptr) :
             hero_texture(part);
           auto& group=groups[region ? atlas_batch : static_cast<std::size_t>(part.material)];
