@@ -966,6 +966,23 @@ if(ANDROID OR FAIRLANES_BUILD_SDL)
   if(NOT FAIRLANES_RUBY_COMMAND)
     message(FATAL_ERROR "Ruby is required to compile mobile battlefield content")
   endif()
+  file(GLOB_RECURSE battlefield_textures CONFIGURE_DEPENDS
+       "${CMAKE_CURRENT_SOURCE_DIR}/assets/mobile/textures/*.png")
+  add_custom_command(
+    OUTPUT "${scene_shader_dir}/battlefield_atlas.png" "${scene_shader_dir}/battlefield_atlas.hpp" "${scene_shader_dir}/battlefield_atlas_png.hpp"
+    COMMAND ${FAIRLANES_RUBY_COMMAND} "${CMAKE_CURRENT_SOURCE_DIR}/scripts/battlefield_atlas.rb"
+            "${CMAKE_CURRENT_SOURCE_DIR}/assets/mobile/textures"
+            "${scene_shader_dir}/battlefield_atlas.png"
+            "${scene_shader_dir}/battlefield_atlas.hpp"
+    COMMAND "${CMAKE_COMMAND}" -DINPUT=${scene_shader_dir}/battlefield_atlas.png -DOUTPUT=${scene_shader_dir}/battlefield_atlas_png.hpp -DNAME=battlefield_atlas_png -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_shader.cmake"
+    DEPENDS ${battlefield_textures}
+            "${CMAKE_CURRENT_SOURCE_DIR}/scripts/battlefield_atlas.rb"
+            "${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_shader.cmake"
+            "${CMAKE_CURRENT_SOURCE_DIR}/CMakeLists.txt"
+    VERBATIM)
+  target_sources(fairlanes_mobile PRIVATE
+    "${scene_shader_dir}/battlefield_atlas.hpp"
+    "${scene_shader_dir}/battlefield_atlas_png.hpp")
   file(GLOB battlefield_meshes CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/assets/mobile/meshes/*.obj")
   add_custom_command(
     OUTPUT "${scene_shader_dir}/battlefield_content.hpp"
