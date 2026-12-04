@@ -150,6 +150,19 @@ model :barkling do
   end
 end
 
+model :briar_hexling do
+  part :trunk, shape: :oval, mesh: :torso, texture: "monsters/briar_hexling/trunk", at: [0,0.79,0], size: [0.48,0.69,0.42], material: :cloth, tint: [0.45,0.24,0.38]
+  part :head, shape: :oval, mesh: :head, texture: "monsters/briar_hexling/head", at: [0,1.43,0], size: [0.46,0.39,0.38], material: :cloth, tint: [0.49,0.30,0.40]
+  part :foliage, shape: :oval, mesh: :head, texture: "monsters/briar_hexling/foliage", at: [0,1.80,0], size: [0.65,0.40,0.58], material: :ground, tint: [0.51,0.33,0.62]
+  [-1,1].each_with_index do |sign,i|
+    part :"branch_#{i}", shape: :oval, mesh: :arm, texture: "monsters/briar_hexling/branch", at: [sign*0.57,0.9,0], size: [0.19,0.43,0.20], material: :cloth, tint: [0.46,0.25,0.37]
+    part :"root_#{i}", shape: :oval, mesh: :boot, texture: "monsters/briar_hexling/root", at: [sign*0.25,0.16,0.16], size: [0.23,0.17,0.32], material: :cloth, tint: [0.37,0.23,0.31]
+    part :"eye_#{i}", shape: :oval, mesh: :eye, texture: "monsters/briar_hexling/eye", at: [sign*0.17,1.46,0.35], size: [0.08,0.10,0.04], material: :cloth, tint: [0.95,0.56,0.22]
+  end
+end
+
+monster_model :briar_hexling, of: :briar_hexling
+
 monster_model :field_mouse, of: :mouse
 monster_model :bumpkin_hare, of: :hare
 monster_model :dust_hare, of: :dust_hare
@@ -435,7 +448,6 @@ monster_model :prairie_meerkat, of: :meerkat
   moss_wolf: [:wolf, [0.32,0.70,0.27]],
   rimefang_hare: [:hare, [0.62,0.89,1.0]],
   miasma_toad: [:toad, [0.51,0.24,0.74]],
-  briar_hexling: [:barkling, [0.45,0.24,0.38]],
   sludge_saint: [:slime, [0.67,0.42,0.81]],
   powder_rat: [:mouse, [0.38,0.35,0.32]],
   rifle_hare: [:hare, [0.38,0.48,0.29]],
