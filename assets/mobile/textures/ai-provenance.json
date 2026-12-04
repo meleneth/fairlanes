@@ -472,6 +472,66 @@
       "original_blob": "ba8bac72dd97043990bc7b7fa4c131b0084e9485",
       "origin": "ai-assisted procedural",
       "human_reviewed": false
+    },
+    "assets/mobile/textures/effects/projectile.png": {
+      "original_blob": "a17e91620ebcfa958a802ba08c91a8c27ebcffda",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/effects/sweep.png": {
+      "original_blob": "7659bd550fb7e7e20a27db8dbeb2b84bdd4d1529",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/effects/burst.png": {
+      "original_blob": "976c155188b64abe0a3c12f6af389563417ac53f",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/effects/beam.png": {
+      "original_blob": "bae6132a58e9f7e7408c7d41abcb8b9f512393d8",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/effects/heal.png": {
+      "original_blob": "a575c3348b60c8fb84b7b0e3e2656f35e547a9c8",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/effects/cleanse.png": {
+      "original_blob": "884f622021d8ef335466f891cf92c77c51283c87",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/effects/glitch.png": {
+      "original_blob": "91ec91729c533039982e33856a463796f2be0362",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/effects/aura.png": {
+      "original_blob": "cef489d3e35388b5c55ab1e980667dcc1fd7aac7",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/effects/field.png": {
+      "original_blob": "608e7d435532566bb140cc99e84fc616000e48be",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/effects/observe.png": {
+      "original_blob": "ca5ac113b10ab5e5da371e06ddeb78ea171d0c08",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/effects/shield.png": {
+      "original_blob": "44470509fd984e38cefa24d6f70dcbcdfa875cf2",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/effects/haste.png": {
+      "original_blob": "7333246a5537a9d12db6b92f5be6f40bbd9955bb",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
     }
   }
 }
