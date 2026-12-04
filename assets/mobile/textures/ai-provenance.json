@@ -1574,6 +1574,126 @@
       "original_blob": "fd273e4fb28059fb75394cafed2f17669843ec0f",
       "origin": "ai-assisted procedural UV-aligned component painting",
       "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/snowdrift_bison/body.png": {
+      "original_blob": "db9d3ab68ba35f3e2c66ffae0863b3a76fd36b0c",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/snowdrift_bison/head.png": {
+      "original_blob": "927e48f135e63f7fba9fb8f5ef42ece170701f8d",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/snowdrift_bison/muzzle.png": {
+      "original_blob": "02edcb9eec08b2bb9dcf0ad25f9e26cd5d0a1168",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/snowdrift_bison/nose.png": {
+      "original_blob": "0a8dbe6c4c656035d9d1310ff6674c0d41ed12ca",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/snowdrift_bison/tail.png": {
+      "original_blob": "234d270bd88e40132230f2c019b6ccd378f626ef",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/snowdrift_bison/ear.png": {
+      "original_blob": "ced98c99f0c8d52c34ee10f7ffb68e294b94d14e",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/snowdrift_bison/eye.png": {
+      "original_blob": "09f7ae97b365f0ab2f621faa93b281cf91627d08",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/snowdrift_bison/leg.png": {
+      "original_blob": "a2bffd97c5d6e94f321547edfd3e3262a18762fe",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/snowdrift_bison/hoof.png": {
+      "original_blob": "3e27f2ff43a9e351861a2392aab5d2ea03449c27",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/snowdrift_bison/horn.png": {
+      "original_blob": "4146fad86692bbb78bcf1d493bd50cca1891f796",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/snowdrift_bison/hump.png": {
+      "original_blob": "5a4937b7b6ef663c3e806dd65437f34e293bac2f",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/shield_bison/body.png": {
+      "original_blob": "10891e0a482ef5608910b38459ab6889b79ae8cd",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/shield_bison/head.png": {
+      "original_blob": "9e0f25ce0b76a57ba65cc83252bacbd37ea0eb86",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/shield_bison/muzzle.png": {
+      "original_blob": "7d3e8d0d3db84768884a5b963cafdcf90f0a5621",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/shield_bison/nose.png": {
+      "original_blob": "3f140ed78205a22f452f14e5aa0e3405fbaacb6f",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/shield_bison/tail.png": {
+      "original_blob": "f8a8e22e30e6fb7ec7b862617bbe0f28039057ad",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/shield_bison/ear.png": {
+      "original_blob": "fa2d5c90fc7e22a422f6e22a44be04470e4368f3",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/shield_bison/eye.png": {
+      "original_blob": "d227c157c12c871fe5b786af666964d6de8dce85",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/shield_bison/leg.png": {
+      "original_blob": "53b8239a4701931076f8f65549fc9479790d7a20",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/shield_bison/hoof.png": {
+      "original_blob": "ad8597724c75639ed536de82eb6383255cd7700e",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/shield_bison/horn.png": {
+      "original_blob": "dbf42cc6f2437b0062fb5ea8e7cbcfb46fdcb9e7",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/shield_bison/hump.png": {
+      "original_blob": "969dbd5b65ec783cadbb6309d7355254fd85f98e",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/shield_bison/brow_plate.png": {
+      "original_blob": "8429d392fa1c4109ebe4dea5c82391742b9b9564",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/shield_bison/back_plate.png": {
+      "original_blob": "e6caf263c3e3a36e114bfd01f0076dd6a8679dbc",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
     }
   }
 }

@@ -316,38 +316,38 @@ monster_model :blue_screen_wisp, of: :skin_blue_screen_wisp
 {
   boar: [[0.54,0.43,0.70], [0.43,0.35,0.39], [0.57,0.35,0.25], :tusks],
   stag: [[0.38,0.47,0.66], [0.29,0.35,0.32], [0.68,0.45,0.27], :antlers],
-  bison: [[0.68,0.58,0.77], [0.49,0.44,0.42], [0.58,0.62,0.70], :horns],
+  snowdrift_bison: [[0.68,0.58,0.77], [0.49,0.44,0.42], [0.58,0.62,0.70], :horns],
   shield_bison: [[0.68,0.58,0.77], [0.49,0.44,0.42], [0.47,0.48,0.44], :shield]
 }.each do |name,(body,head,color,feature)|
   model name do
-    part :body, shape: :oval, mesh: :torso, texture: (%i[stag boar].include?(name) ? "monsters/#{name}/body" : nil), at: [0,0.81,0], size: body, material: :cloth, tint: color
-    part :head, shape: :oval, mesh: :head, texture: (%i[stag boar].include?(name) ? "monsters/#{name}/head" : nil), at: [0,1.03,0.60], size: head, material: :cloth, tint: color
-    part :muzzle, shape: :oval, mesh: :beast_muzzle, texture: (%i[stag boar].include?(name) ? "monsters/#{name}/muzzle" : nil), at: [0,0.88,0.91], size: [head[0]*0.74,0.18,0.26], material: :cloth, tint: [0.69,0.52,0.39]
-    part :nose, shape: :oval, mesh: :eye, texture: (%i[stag boar].include?(name) ? "monsters/#{name}/nose" : nil), at: [0,0.92,1.15], size: [0.14,0.08,0.05], material: :cloth, tint: [0.17,0.12,0.10]
-    part :tail, shape: :oval, mesh: :arm, texture: (%i[stag boar].include?(name) ? "monsters/#{name}/tail" : nil), at: [0,0.79,-0.77], size: [0.09,0.23,0.16], material: :cloth, tint: color
+    part :body, shape: :oval, mesh: :torso, texture: "monsters/#{name}/body", at: [0,0.81,0], size: body, material: :cloth, tint: color
+    part :head, shape: :oval, mesh: :head, texture: "monsters/#{name}/head", at: [0,1.03,0.60], size: head, material: :cloth, tint: color
+    part :muzzle, shape: :oval, mesh: :beast_muzzle, texture: "monsters/#{name}/muzzle", at: [0,0.88,0.91], size: [head[0]*0.74,0.18,0.26], material: :cloth, tint: [0.69,0.52,0.39]
+    part :nose, shape: :oval, mesh: :eye, texture: "monsters/#{name}/nose", at: [0,0.92,1.15], size: [0.14,0.08,0.05], material: :cloth, tint: [0.17,0.12,0.10]
+    part :tail, shape: :oval, mesh: :arm, texture: "monsters/#{name}/tail", at: [0,0.79,-0.77], size: [0.09,0.23,0.16], material: :cloth, tint: color
     [-1,1].each_with_index do |sign,i|
-      part :"ear_#{i}", shape: :oval, mesh: :arm, texture: (%i[stag boar].include?(name) ? "monsters/#{name}/ear" : nil), at: [sign*head[0]*0.85,1.32,0.54], size: [0.15,0.17,0.08], material: :cloth, tint: color
-      part :"eye_#{i}", shape: :oval, mesh: :eye, texture: (%i[stag boar].include?(name) ? "monsters/#{name}/eye" : nil), at: [sign*head[0]*0.61,1.14,0.89], size: [0.065,0.08,0.045], material: :cloth, tint: [0.11,0.08,0.06]
+      part :"ear_#{i}", shape: :oval, mesh: :arm, texture: "monsters/#{name}/ear", at: [sign*head[0]*0.85,1.32,0.54], size: [0.15,0.17,0.08], material: :cloth, tint: color
+      part :"eye_#{i}", shape: :oval, mesh: :eye, texture: "monsters/#{name}/eye", at: [sign*head[0]*0.61,1.14,0.89], size: [0.065,0.08,0.045], material: :cloth, tint: [0.11,0.08,0.06]
       [-1,1].each_with_index do |rank,j|
-        part :"leg_#{i}_#{j}", shape: :oval, mesh: :arm, texture: (%i[stag boar].include?(name) ? "monsters/#{name}/leg" : nil), at: [sign*body[0]*0.70,0.43,rank*body[2]*0.60], size: [0.13,0.40,0.14], material: :cloth, tint: color
-        part :"hoof_#{i}_#{j}", shape: :oval, mesh: :boot, texture: (%i[stag boar].include?(name) ? "monsters/#{name}/hoof" : nil), at: [sign*body[0]*0.70,0.12,rank*body[2]*0.60], size: [0.15,0.13,0.18], material: :cloth, tint: [0.22,0.19,0.16]
+        part :"leg_#{i}_#{j}", shape: :oval, mesh: :arm, texture: "monsters/#{name}/leg", at: [sign*body[0]*0.70,0.43,rank*body[2]*0.60], size: [0.13,0.40,0.14], material: :cloth, tint: color
+        part :"hoof_#{i}_#{j}", shape: :oval, mesh: :boot, texture: "monsters/#{name}/hoof", at: [sign*body[0]*0.70,0.12,rank*body[2]*0.60], size: [0.15,0.13,0.18], material: :cloth, tint: [0.22,0.19,0.16]
       end
       if feature == :tusks
-        part :"tusk_#{i}", shape: :oval, mesh: :tusk, texture: "monsters/boar/tusk", at: [sign*0.27,0.96,0.99], size: [0.09,0.24,0.10], material: :metal, tint: [0.95,0.88,0.71]
+        part :"tusk_#{i}", shape: :oval, mesh: :tusk, texture: "monsters/#{name}/tusk", at: [sign*0.27,0.96,0.99], size: [0.09,0.24,0.10], material: :metal, tint: [0.95,0.88,0.71]
       elsif feature == :antlers
-        part :"antler_main_#{i}", shape: :oval, mesh: :antler_tine, texture: (name == :stag ? "monsters/stag/antler" : nil), at: [sign*0.23,1.65,0.52], size: [0.12,0.45,0.11], material: :cloth, tint: [0.80,0.67,0.46]
-        part :"antler_outer_#{i}", shape: :oval, mesh: :antler_tine, texture: (name == :stag ? "monsters/stag/antler" : nil), at: [sign*0.40,1.77,0.52], size: [0.18,0.27,0.11], material: :cloth, tint: [0.80,0.67,0.46]
-        part :"antler_inner_#{i}", shape: :oval, mesh: :antler_tine, texture: (name == :stag ? "monsters/stag/antler" : nil), at: [sign*0.11,1.87,0.58], size: [0.10,0.24,0.10], material: :cloth, tint: [0.80,0.67,0.46]
+        part :"antler_main_#{i}", shape: :oval, mesh: :antler_tine, texture: "monsters/#{name}/antler", at: [sign*0.23,1.65,0.52], size: [0.12,0.45,0.11], material: :cloth, tint: [0.80,0.67,0.46]
+        part :"antler_outer_#{i}", shape: :oval, mesh: :antler_tine, texture: "monsters/#{name}/antler", at: [sign*0.40,1.77,0.52], size: [0.18,0.27,0.11], material: :cloth, tint: [0.80,0.67,0.46]
+        part :"antler_inner_#{i}", shape: :oval, mesh: :antler_tine, texture: "monsters/#{name}/antler", at: [sign*0.11,1.87,0.58], size: [0.10,0.24,0.10], material: :cloth, tint: [0.80,0.67,0.46]
       else
-        part :"horn_#{i}", shape: :oval, mesh: :horn, at: [sign*0.43,1.36,0.56], size: [0.17,0.30,0.15], material: :metal, tint: [0.86,0.82,0.68]
+        part :"horn_#{i}", shape: :oval, mesh: :horn, texture: "monsters/#{name}/horn", at: [sign*0.43,1.36,0.56], size: [0.17,0.30,0.15], material: :metal, tint: [0.86,0.82,0.68]
       end
     end
     if feature == :horns || feature == :shield
-      part :hump, shape: :oval, mesh: :torso, at: [0,1.18,0.18], size: [0.58,0.42,0.54], material: :cloth, tint: color
+      part :hump, shape: :oval, mesh: :torso, texture: "monsters/#{name}/hump", at: [0,1.18,0.18], size: [0.58,0.42,0.54], material: :cloth, tint: color
     end
     if feature == :shield
-      part :brow_plate, shape: :oval, mesh: :shield, at: [0,1.17,0.97], size: [0.43,0.35,0.12], material: :metal, tint: [0.66,0.73,0.82]
-      part :back_plate, shape: :oval, mesh: :plate_chest, at: [0,1.03,-0.06], size: [0.66,0.44,0.60], material: :metal, tint: [0.56,0.64,0.73]
+      part :brow_plate, shape: :oval, mesh: :shield, texture: "monsters/#{name}/brow_plate", at: [0,1.17,0.97], size: [0.43,0.35,0.12], material: :metal, tint: [0.66,0.73,0.82]
+      part :back_plate, shape: :oval, mesh: :plate_chest, texture: "monsters/#{name}/back_plate", at: [0,1.03,-0.06], size: [0.66,0.44,0.60], material: :metal, tint: [0.56,0.64,0.73]
     end
   end
 end
@@ -430,7 +430,7 @@ end
 
 monster_model :bristle_boar, of: :boar
 monster_model :antler_stag, of: :stag
-monster_model :snowdrift_bison, of: :bison
+monster_model :snowdrift_bison, of: :snowdrift_bison
 monster_model :shield_bison, of: :shield_bison
 monster_model :gorecap_sprout, of: :mushroom_sprout
 monster_model :rotcap_elder, of: :mushroom_elder

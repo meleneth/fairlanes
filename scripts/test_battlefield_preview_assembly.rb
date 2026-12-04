@@ -726,6 +726,40 @@ class BattlefieldPreviewAssemblyTest < Minitest::Test
     })
   end
 
+  def test_snowdrift_bison_component_textures
+    assert_component_textures('monster/snowdrift_bison', 'monsters/snowdrift_bison', {
+      'body' => %w[body],
+      'head' => %w[head],
+      'muzzle' => %w[muzzle],
+      'nose' => %w[nose],
+      'tail' => %w[tail],
+      'ear' => %w[ear_0 ear_1],
+      'eye' => %w[eye_0 eye_1],
+      'leg' => %w[leg_0_0 leg_0_1 leg_1_0 leg_1_1],
+      'hoof' => %w[hoof_0_0 hoof_0_1 hoof_1_0 hoof_1_1],
+      'horn' => %w[horn_0 horn_1],
+      'hump' => %w[hump],
+    })
+  end
+
+  def test_shield_bison_component_textures
+    assert_component_textures('monster/shield_bison', 'monsters/shield_bison', {
+      'body' => %w[body],
+      'head' => %w[head],
+      'muzzle' => %w[muzzle],
+      'nose' => %w[nose],
+      'tail' => %w[tail],
+      'ear' => %w[ear_0 ear_1],
+      'eye' => %w[eye_0 eye_1],
+      'leg' => %w[leg_0_0 leg_0_1 leg_1_0 leg_1_1],
+      'hoof' => %w[hoof_0_0 hoof_0_1 hoof_1_0 hoof_1_1],
+      'horn' => %w[horn_0 horn_1],
+      'hump' => %w[hump],
+      'brow_plate' => %w[brow_plate],
+      'back_plate' => %w[back_plate],
+    })
+  end
+
   def test_primitive_and_raw_mode
     part = @models.fetch('arena/woodland_clearing').first
     manifest = BattlefieldPreviewAssembly.manifest('terrain', [part], ASSETS, tint: false)
