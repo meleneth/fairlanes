@@ -412,6 +412,66 @@
       "original_blob": "0fc84f7d435a21f64b8812d6f91955cd08575d1f",
       "origin": "ai-assisted procedural",
       "human_reviewed": false
+    },
+    "assets/mobile/textures/effects/flame_wave.png": {
+      "original_blob": "128b3d38705a3560546f9806c7f9f8c8ec879e28",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/effects/shock.png": {
+      "original_blob": "445eddcab91469f86d3f63639552f0240733eb6f",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/effects/rocks_fall.png": {
+      "original_blob": "083de40fbf881e0c68162af716865b0cea32aa04",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/effects/poison_cloud.png": {
+      "original_blob": "abfe32b2fe08b845f1b8682d53f1845fbce3ae60",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/effects/holy_nova.png": {
+      "original_blob": "df240ffd923b9d3dc10c7d380fefa95355b6a7da",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/effects/blood_bloom.png": {
+      "original_blob": "638d8714aed2f74f2e73bd3995a3a2b7a1392869",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/effects/frost_crack.png": {
+      "original_blob": "7cf2c6989b43d121764c73781c257bb915c38188",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/effects/void_ripple.png": {
+      "original_blob": "df59c750d5ec0cf0120ebe4270ccc800cdf49ce7",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/effects/starfire.png": {
+      "original_blob": "5b99ada0851edb3c2fdd3ac48d5ff7a7df5e74f3",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/effects/impact.png": {
+      "original_blob": "dcc69023baa0d2e228058d36af0a58fcbaf83448",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/effects/slash.png": {
+      "original_blob": "f4433e9da77a87df86124e045a475cf19926bc55",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/effects/bite.png": {
+      "original_blob": "ba8bac72dd97043990bc7b7fa4c131b0084e9485",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
     }
   }
 }
