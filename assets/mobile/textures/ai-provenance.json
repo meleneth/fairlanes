@@ -534,6 +534,46 @@
       "original_blob": "7333246a5537a9d12db6b92f5be6f40bbd9955bb",
       "origin": "ai-assisted procedural",
       "human_reviewed": false
+    },
+    "assets/mobile/textures/characters/parts/head.png": {
+      "original_blob": "e143536296bdc057d67660a1d8e4a2a91cbb3b17",
+      "origin": "ai-assisted procedural UV-aligned paint-over",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/characters/parts/torso.png": {
+      "original_blob": "639518e7a231185d62e46ca7b63cd3e4551a1802",
+      "origin": "ai-assisted procedural UV-aligned paint-over",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/characters/parts/arm.png": {
+      "original_blob": "ea91bb75cf584210ee951f80b1cf6538c955c0c4",
+      "origin": "ai-assisted procedural UV-aligned paint-over",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/characters/parts/eye.png": {
+      "original_blob": "e020f8afd672aed7d135d3044c6ba69f7bb4f9ee",
+      "origin": "ai-assisted procedural UV-aligned paint-over",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/characters/parts/boot.png": {
+      "original_blob": "4fea02d71491dd9321d8206d47e67a540db2fb67",
+      "origin": "ai-assisted procedural UV-aligned paint-over",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/characters/parts/helmet.png": {
+      "original_blob": "a7525a5a95514090cd6e60eb610a47c91a0cb9ca",
+      "origin": "ai-assisted procedural UV-aligned paint-over",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/characters/parts/wizard_hat.png": {
+      "original_blob": "75f66c82d743c8e5af117b820746820871ae0338",
+      "origin": "ai-assisted procedural UV-aligned paint-over",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/characters/parts/shoulder.png": {
+      "original_blob": "3fdbcc47615cb290776e91a35ea123244ef67b78",
+      "origin": "ai-assisted procedural UV-aligned paint-over",
+      "human_reviewed": false
     }
   }
 }
