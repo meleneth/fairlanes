@@ -416,7 +416,9 @@
     "assets/mobile/textures/effects/flame_wave.png": {
       "original_blob": "128b3d38705a3560546f9806c7f9f8c8ec879e28",
       "origin": "ai-assisted procedural",
-      "human_reviewed": false
+      "human_reviewed": false,
+      "retired": true,
+      "reason": "Flame Wave visual lock: no texture or overlay."
     },
     "assets/mobile/textures/effects/shock.png": {
       "original_blob": "445eddcab91469f86d3f63639552f0240733eb6f",
