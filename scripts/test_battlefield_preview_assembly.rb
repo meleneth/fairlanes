@@ -40,6 +40,19 @@ class BattlefieldPreviewAssemblyTest < Minitest::Test
     end
   end
 
+  def test_grass_wolf_component_textures
+    assert_component_textures('monster/grass_wolf', 'monsters/wolf', {
+      'body' => %w[body],
+      'head' => %w[head],
+      'ear' => %w[ear_0 ear_1],
+      'eye' => %w[eye_0 eye_1],
+      'paw' => %w[paw_0_0 paw_0_1 paw_1_0 paw_1_1],
+      'muzzle' => %w[muzzle],
+      'nose' => %w[nose],
+      'tail' => %w[tail],
+    })
+  end
+
   def test_moss_wolf_keeps_wolf_geometry_with_its_own_maps
     parts = @models.fetch('monster/moss_wolf')
     head = parts.find { |part| part[:id] == 'skin_head' }
