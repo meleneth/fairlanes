@@ -112,6 +112,66 @@
       "original_blob": "47f37d1f6cbbfe94b748ea30ca2151b002790fa0",
       "origin": "ai-assisted procedural",
       "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/glass_scorpion.png": {
+      "original_blob": "c7e43f6f9bf6c25aafc6b7df31eec3118378ef89",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/cave_bat.png": {
+      "original_blob": "fcde01cfae8868c829e30a210a5db942efc563e8",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/echo_moth.png": {
+      "original_blob": "a6407c24f693d8ad9b85b45ed14f88456d918fc6",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/fire_drake.png": {
+      "original_blob": "b0fd981a1645a18e14a0c0a2b0b2722c9bd7bc2a",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/bog_snail.png": {
+      "original_blob": "3e265e39963829e45d24738c36aa75216617b8e5",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/snail_lantern.png": {
+      "original_blob": "ba5ed9aa5fe3fcd18feef440dff1005e2ad67f6a",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/choir_wisp.png": {
+      "original_blob": "8012965f0a47b4b27fdd162c118b5f5b4f737f0a",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/null_mote.png": {
+      "original_blob": "070604cc790a6314ccef6200b8ea8072af461e81",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/ice_mote.png": {
+      "original_blob": "37d547af7adb942e75648a00388faeaf979c9277",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/bristle_boar.png": {
+      "original_blob": "d4ab106ed760c87ed8dcbbe972f253f489ec1ace",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/antler_stag.png": {
+      "original_blob": "1b635fd011f7cf38abed6a6cee03642652a6c910",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/snowdrift_bison.png": {
+      "original_blob": "176c848a412d5e1f649b010dd7070ddd1aaa0395",
+      "origin": "ai-assisted procedural",
+      "human_reviewed": false
     }
   }
 }
