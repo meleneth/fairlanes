@@ -46,8 +46,8 @@ class BattlefieldPreviewAssemblyTest < Minitest::Test
     assert_equal 'monsters/field_mouse', mouse.fetch(:texture)
     refute mouse.fetch(:explicit)
     sword = @models.fetch('hero/chibi').find { |part| part[:id] == 'sword' }
-    assert_equal 'characters/weapon', sword.fetch(:texture)
-    refute sword.fetch(:explicit)
+    assert_equal 'characters/parts/sword', sword.fetch(:texture)
+    assert sword.fetch(:explicit)
   end
 
   def test_primitive_and_raw_mode

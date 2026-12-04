@@ -10,16 +10,16 @@ model :chibi do
     part :"#{side}_arm", shape: :oval, mesh: :arm, texture: "characters/parts/arm", at: [sign*0.58,0.62,0], size: [0.18,0.34,0.18], material: :cloth, tint: [1,0.86,0.72]
     part :"#{side}_eye", shape: :oval, mesh: :eye, texture: "characters/parts/eye", at: [sign*0.22,1.58,0.50], size: [0.078,0.10,0.045], material: :cloth, tint: [0.11,0.12,0.10]
   end
-  part :shield, shape: :oval, mesh: :shield, at: [-0.76,0.69,0.22], size: [0.36,0.49,0.12], material: :metal, tint: [0.4,0.63,0.95]
-  part :sword, shape: :box, mesh: :sword, at: [0.80,1.03,0], size: [0.14,0.71,0.13], material: :metal, tint: [0.95,0.97,1]
-  part :sword_guard, shape: :box, mesh: :sword_guard, at: [0.80,0.70,0], size: [0.22,0.08,0.12], material: :metal, tint: [0.92,0.66,0.29]
+  part :shield, shape: :oval, mesh: :shield, texture: "characters/parts/shield", at: [-0.76,0.69,0.22], size: [0.36,0.49,0.12], material: :metal, tint: [0.4,0.63,0.95]
+  part :sword, shape: :box, mesh: :sword, texture: "characters/parts/sword", at: [0.80,1.03,0], size: [0.14,0.71,0.13], material: :metal, tint: [0.95,0.97,1]
+  part :sword_guard, shape: :box, mesh: :sword_guard, texture: "characters/parts/sword_guard", at: [0.80,0.70,0], size: [0.22,0.08,0.12], material: :metal, tint: [0.92,0.66,0.29]
 end
 
 # Alternative equipment parts share the same local attachment coordinates.
 model :gear_variants do
   part :cloth_helm, shape: :oval, mesh: :wizard_hat, texture: "characters/parts/wizard_hat", at: [0,2.45,0], size: [0.88,0.35,0.79], material: :cloth, tint: [0.49,0.35,0.82]
   part :leather_helm, shape: :oval, mesh: :leather_cap, at: [0,1.91,0], size: [0.67,0.32,0.58], material: :cloth, tint: [0.64,0.40,0.24]
-  part :plate_chest, shape: :oval, mesh: :plate_chest, at: [0,0.75,0], size: [0.56,0.60,0.40], material: :metal, tint: [0.72,0.78,0.89]
+  part :plate_chest, shape: :oval, mesh: :plate_chest, texture: "characters/parts/plate_chest", at: [0,0.75,0], size: [0.56,0.60,0.40], material: :metal, tint: [0.72,0.78,0.89]
   part :leather_chest, shape: :oval, mesh: :leather_chest, at: [0,0.75,0], size: [0.55,0.60,0.40], material: :cloth, tint: [0.68,0.43,0.26]
   part :axe, shape: :oval, mesh: :axe_head, at: [0.80,1.35,0], size: [0.36,0.34,0.19], material: :metal, tint: [0.88,0.90,0.94]
   part :staff, shape: :oval, mesh: :staff, at: [0.80,1.02,0], size: [0.24,0.97,0.24], material: :cloth, tint: [0.75,0.52,0.25]
