@@ -654,6 +654,21 @@
       "original_blob": "dced48e58cb633ac6e80bec2b5d37056c5e0b525",
       "origin": "ai-assisted procedural UV-aligned paint-over",
       "human_reviewed": false
+    },
+    "assets/mobile/textures/characters/parts/staff.png": {
+      "original_blob": "3da86db82b70dd000195af8ae850d390eb62f41b",
+      "origin": "ai-assisted procedural UV-aligned paint-over",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/characters/parts/focus.png": {
+      "original_blob": "dc922a9f5f979b1a9aaaab47715bf88d15c7dfd3",
+      "origin": "ai-assisted procedural UV-aligned paint-over",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/characters/parts/cape.png": {
+      "original_blob": "d3b0425eb9476bfeed30a8f620aec1d169fa42a8",
+      "origin": "ai-assisted procedural UV-aligned paint-over",
+      "human_reviewed": false
     }
   }
 }

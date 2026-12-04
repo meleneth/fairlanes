@@ -22,10 +22,10 @@ model :gear_variants do
   part :plate_chest, shape: :oval, mesh: :plate_chest, texture: "characters/parts/plate_chest", at: [0,0.75,0], size: [0.56,0.60,0.40], material: :metal, tint: [0.72,0.78,0.89]
   part :leather_chest, shape: :oval, mesh: :leather_chest, texture: "characters/parts/leather_chest", at: [0,0.75,0], size: [0.55,0.60,0.40], material: :cloth, tint: [0.68,0.43,0.26]
   part :axe, shape: :oval, mesh: :axe_head, texture: "characters/parts/axe_head", at: [0.80,1.35,0], size: [0.36,0.34,0.19], material: :metal, tint: [0.88,0.90,0.94]
-  part :staff, shape: :oval, mesh: :staff, at: [0.80,1.02,0], size: [0.24,0.97,0.24], material: :cloth, tint: [0.75,0.52,0.25]
+  part :staff, shape: :oval, mesh: :staff, texture: "characters/parts/staff", at: [0.80,1.02,0], size: [0.24,0.97,0.24], material: :cloth, tint: [0.75,0.52,0.25]
   part :bow, shape: :oval, mesh: :bow, texture: "characters/parts/bow", at: [0.80,0.95,0], size: [0.32,0.75,0.19], material: :cloth, tint: [0.83,0.58,0.28]
-  part :focus, shape: :oval, mesh: :focus, at: [-0.76,0.8,0.16], size: [0.24,0.24,0.24], material: :metal, tint: [0.57,0.83,1.0]
-  part :cape, shape: :oval, mesh: :cape, at: [0,0.96,-0.46], size: [0.54,0.39,0.18], material: :cloth, tint: [0.48,0.22,0.65]
+  part :focus, shape: :oval, mesh: :focus, texture: "characters/parts/focus", at: [-0.76,0.8,0.16], size: [0.24,0.24,0.24], material: :metal, tint: [0.57,0.83,1.0]
+  part :cape, shape: :oval, mesh: :cape, texture: "characters/parts/cape", at: [0,0.96,-0.46], size: [0.54,0.39,0.18], material: :cloth, tint: [0.48,0.22,0.65]
 end
 
 
