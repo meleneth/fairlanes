@@ -1038,6 +1038,19 @@ class BattlefieldPreviewAssemblyTest < Minitest::Test
     })
   end
 
+  def test_drill_beetle_component_textures
+    assert_component_textures('monster/drill_beetle', 'monsters/drill_beetle', {
+      'body' => %w[body],
+      'head' => %w[head],
+      'seam' => %w[seam],
+      'shell' => %w[shell_0 shell_1],
+      'eye' => %w[eye_0 eye_1],
+      'leg' => %w[leg_0_0 leg_0_1 leg_0_2 leg_1_0 leg_1_1 leg_1_2],
+      'foot' => %w[foot_0_0 foot_0_1 foot_0_2 foot_1_0 foot_1_1 foot_1_2],
+      'drill' => %w[drill],
+    })
+  end
+
   def test_primitive_and_raw_mode
     part = @models.fetch('arena/woodland_clearing').first
     manifest = BattlefieldPreviewAssembly.manifest('terrain', [part], ASSETS, tint: false)

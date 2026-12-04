@@ -2444,6 +2444,46 @@
       "original_blob": "a05ba3874f512508dc8812155f9db32cebbc9d1d",
       "origin": "ai-assisted procedural UV-aligned component painting",
       "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/drill_beetle/body.png": {
+      "original_blob": "3a04e73fece6c0b698168370c6089ef46c4dd48d",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/drill_beetle/head.png": {
+      "original_blob": "fe37be6102c8938c644046e5cc4790744cfcf74f",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/drill_beetle/seam.png": {
+      "original_blob": "d91d8051fd51c830ab01a777a19f09f21027817f",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/drill_beetle/shell.png": {
+      "original_blob": "039cddf1446d90e7326b31a005b2b3a286a14121",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/drill_beetle/eye.png": {
+      "original_blob": "01c1c043c5ad880141ea1a81ab15a5aff26b6484",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/drill_beetle/leg.png": {
+      "original_blob": "8c81c1eb7ad49a97334fa891d629a12aa06e068f",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/drill_beetle/foot.png": {
+      "original_blob": "2b4be58b55350268a7b5fce81dcd66bebe96a8a9",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/drill_beetle/drill.png": {
+      "original_blob": "af611ea6fdba5c1bff335fb2f11e64b24800998b",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
     }
   }
 }

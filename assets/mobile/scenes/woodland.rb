@@ -656,8 +656,19 @@ end
 end
 
 model :drill_beetle do
-  instance :shell, of: :scorpion, omit: %i[tail_segment_0 tail_segment_1 tail_segment_2 tail_segment_3 stinger]
-  part :drill, shape: :oval, mesh: :horn, at: [0,0.55,0.90], size: [0.25,0.20,0.47], material: :metal, tint: [0.75,0.81,0.89]
+  part :body, shape: :oval, mesh: :torso, texture: "monsters/drill_beetle/body", at: [0,0.47,-0.19], size: [0.45,0.34,0.61], material: :cloth, tint: [0.87,0.72,0.57]
+  part :head, shape: :oval, mesh: :head, texture: "monsters/drill_beetle/head", at: [0,0.44,0.42], size: [0.31,0.24,0.29], material: :cloth, tint: [0.78,0.67,0.57]
+  part :seam, shape: :oval, mesh: :arm, texture: "monsters/drill_beetle/seam", at: [0,0.76,-0.26], size: [0.052,0.09,0.47], material: :metal, tint: [0.72,0.68,0.60]
+  [-1,1].each_with_index do |sign,i|
+    part :"shell_#{i}", shape: :oval, mesh: :head, texture: "monsters/drill_beetle/shell", at: [sign*0.23,0.59,-0.23], size: [0.26,0.27,0.56], material: :metal, tint: [0.90,0.73,0.51]
+    part :"eye_#{i}", shape: :oval, mesh: :eye, texture: "monsters/drill_beetle/eye", at: [sign*0.17,0.53,0.65], size: [0.075,0.09,0.06], material: :metal, tint: [1,0.85,0.63]
+    3.times do |j|
+      z = -0.47+j*0.31
+      part :"leg_#{i}_#{j}", shape: :oval, mesh: :arm, texture: "monsters/drill_beetle/leg", at: [sign*0.48,0.36,z], size: [0.25,0.08,0.09], material: :cloth, tint: [0.78,0.66,0.54]
+      part :"foot_#{i}_#{j}", shape: :oval, mesh: :boot, texture: "monsters/drill_beetle/foot", at: [sign*0.68,0.17,z], size: [0.11,0.20,0.12], material: :metal, tint: [0.78,0.73,0.64]
+    end
+  end
+  part :drill, shape: :oval, mesh: :beetle_drill, texture: "monsters/drill_beetle/drill", at: [0,0.54,0.88], size: [0.21,0.20,0.45], material: :metal, tint: [0.75,0.81,0.89]
 end
 monster_model :drill_beetle, of: :drill_beetle
 
