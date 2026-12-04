@@ -515,6 +515,90 @@ class BattlefieldPreviewAssemblyTest < Minitest::Test
     })
   end
 
+  def test_yeti_component_textures
+    assert_component_textures('monster/yeti', 'monsters/yeti', {
+      'body' => %w[body],
+      'head' => %w[head],
+      'arm' => %w[arm_0 arm_1],
+      'fist' => %w[fist_0 fist_1],
+      'foot' => %w[foot_0 foot_1],
+      'eye' => %w[eye_0 eye_1],
+      'horn' => %w[horn_0 horn_1],
+      'chest_core' => %w[chest_core],
+    })
+  end
+
+  def test_orbital_yeti_component_textures
+    assert_component_textures('monster/orbital_yeti', 'monsters/orbital_yeti', {
+      'body' => %w[body],
+      'head' => %w[head],
+      'arm' => %w[arm_0 arm_1],
+      'fist' => %w[fist_0 fist_1],
+      'foot' => %w[foot_0 foot_1],
+      'eye' => %w[eye_0 eye_1],
+      'horn' => %w[horn_0 horn_1],
+      'chest_core' => %w[chest_core],
+      'helmet' => %w[helmet],
+      'visor' => %w[visor],
+    })
+  end
+
+  def test_stormtick_imp_component_textures
+    assert_component_textures('monster/stormtick_imp', 'monsters/stormtick_imp', {
+      'body' => %w[body],
+      'head' => %w[head],
+      'arm' => %w[arm_0 arm_1],
+      'fist' => %w[fist_0 fist_1],
+      'foot' => %w[foot_0 foot_1],
+      'eye' => %w[eye_0 eye_1],
+      'horn' => %w[horn_0 horn_1],
+      'chest_core' => %w[chest_core],
+    })
+  end
+
+  def test_fork_bomb_imp_component_textures
+    assert_component_textures('monster/fork_bomb_imp', 'monsters/fork_bomb_imp', {
+      'body' => %w[body],
+      'head' => %w[head],
+      'arm' => %w[arm_0 arm_1],
+      'fist' => %w[fist_0 fist_1],
+      'foot' => %w[foot_0 foot_1],
+      'eye' => %w[eye_0 eye_1],
+      'horn' => %w[horn_0 horn_1],
+      'chest_core' => %w[chest_core],
+    })
+  end
+
+  def test_pickaxe_goblin_component_textures
+    assert_component_textures('monster/pickaxe_goblin', 'monsters/pickaxe_goblin', {
+      'body' => %w[body],
+      'head' => %w[head],
+      'arm' => %w[arm_0 arm_1],
+      'fist' => %w[fist_0 fist_1],
+      'foot' => %w[foot_0 foot_1],
+      'eye' => %w[eye_0 eye_1],
+      'horn' => %w[horn_0 horn_1],
+      'chest_core' => %w[chest_core],
+      'helmet' => %w[helmet],
+      'pick_handle' => %w[pick_handle],
+      'pick_head' => %w[pick_head],
+    })
+  end
+
+  def test_visitor_herald_component_textures
+    assert_component_textures('monster/visitor_herald', 'monsters/visitor_herald', {
+      'body' => %w[body],
+      'head' => %w[head],
+      'arm' => %w[arm_0 arm_1],
+      'fist' => %w[fist_0 fist_1],
+      'foot' => %w[foot_0 foot_1],
+      'eye' => %w[eye_0 eye_1],
+      'horn' => %w[horn_0 horn_1],
+      'chest_core' => %w[chest_core],
+      'mantle' => %w[mantle],
+    })
+  end
+
   def test_primitive_and_raw_mode
     part = @models.fetch('arena/woodland_clearing').first
     manifest = BattlefieldPreviewAssembly.manifest('terrain', [part], ASSETS, tint: false)

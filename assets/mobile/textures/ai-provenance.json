@@ -924,6 +924,276 @@
       "original_blob": "142a7b0e7e2b7a60f5b768e2c24a2ddbeed3a29f",
       "origin": "ai-assisted procedural UV-aligned component painting",
       "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/yeti/body.png": {
+      "original_blob": "391636f31468b4089ef9485bd1cfb28c91318892",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/yeti/head.png": {
+      "original_blob": "a9c64d18ace837a099bac0841ca124447d8d26b1",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/yeti/arm.png": {
+      "original_blob": "108293a81e8922ca3f881ce78fa9974487cf8b99",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/yeti/fist.png": {
+      "original_blob": "79bf144480331484b3ae014a02bb05d523f0dcc6",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/yeti/foot.png": {
+      "original_blob": "2ebcd478cb01c364c1ea1b408765ca8656a0c219",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/yeti/eye.png": {
+      "original_blob": "6898168343b1f9af6cc590ee0fa476ac09866e87",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/yeti/horn.png": {
+      "original_blob": "0ce6854e36a3b302d16e821535685e01c4d9eefd",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/yeti/chest_core.png": {
+      "original_blob": "5c257dd0724085e6daa79b96573e43d382db8b09",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/orbital_yeti/body.png": {
+      "original_blob": "a9606bdb27742755dd35a70223b21c441131967e",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/orbital_yeti/head.png": {
+      "original_blob": "7f63b4252dd412b9a123a866261af988497c4864",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/orbital_yeti/arm.png": {
+      "original_blob": "82a7d08fab1beb4ccea2bcb0da886bbcec933a06",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/orbital_yeti/fist.png": {
+      "original_blob": "1f7b2247a860d28c868d51238ad491a47642bcaa",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/orbital_yeti/foot.png": {
+      "original_blob": "670ddb8eb565fe7165ccb6b33e6a62800180a71e",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/orbital_yeti/eye.png": {
+      "original_blob": "0d4bf46c6ec681a2aaaacfc7ad549fa1291ccff0",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/orbital_yeti/horn.png": {
+      "original_blob": "f3ec707bc1411636d7465f17c06be40067e6231d",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/orbital_yeti/chest_core.png": {
+      "original_blob": "8b08d54c4e9bc4fd3a1c05bd3bf0c92ce613c074",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/orbital_yeti/helmet.png": {
+      "original_blob": "2e36e4e181f89c140c9cffe8bba58927dffa38b5",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/orbital_yeti/visor.png": {
+      "original_blob": "b4deb5600279667bc86f37643a8c5da382fcc79d",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/stormtick_imp/body.png": {
+      "original_blob": "872e2475ec952805559f313e8796b8a50b7483ab",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/stormtick_imp/head.png": {
+      "original_blob": "42dac757c59f9b375eda92eadd276d050755a793",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/stormtick_imp/arm.png": {
+      "original_blob": "19504b66a04a7dd20092490ad4262155e248b13e",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/stormtick_imp/fist.png": {
+      "original_blob": "de2792231f7cbc9e82e12bbe8a6287f0ca4bacbe",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/stormtick_imp/foot.png": {
+      "original_blob": "b01a7e729de7e829895481504a89ce0097be4d1e",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/stormtick_imp/eye.png": {
+      "original_blob": "2ab70911e5846f83f2f89c0aa7e06c3988c84e15",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/stormtick_imp/horn.png": {
+      "original_blob": "466bc6bba551ae2881b22fb541ad0b060df1920d",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/stormtick_imp/chest_core.png": {
+      "original_blob": "1bb917f8377c0f8d0537c7f70c8ce45b9199730b",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/fork_bomb_imp/body.png": {
+      "original_blob": "fe71964576b4785f6d5288067012fc844425bcea",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/fork_bomb_imp/head.png": {
+      "original_blob": "92a808e7d9c54814589c792ad89236cd75bcfa8c",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/fork_bomb_imp/arm.png": {
+      "original_blob": "77a694bde86c8233783ea3e1c8190469c46264d6",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/fork_bomb_imp/fist.png": {
+      "original_blob": "423c0dc3f2cab9bda163a688d51e5168ef932870",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/fork_bomb_imp/foot.png": {
+      "original_blob": "c21e40495eba11c9d936c3d537fac6b175e829b0",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/fork_bomb_imp/eye.png": {
+      "original_blob": "79254f1a1f3326c5ea64fef247c6c085bcc40d43",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/fork_bomb_imp/horn.png": {
+      "original_blob": "23ccb3dda30d7f950f33aeb0c5eef381aa24f9ae",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/fork_bomb_imp/chest_core.png": {
+      "original_blob": "b71f5e15ef994caa7c9ef4f86fae610986739fa0",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/pickaxe_goblin/body.png": {
+      "original_blob": "691339af1038b4cd4623230e35d1ead865a3d9d0",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/pickaxe_goblin/head.png": {
+      "original_blob": "71978e0ac990827e0cefaa426867be3c166b6e7b",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/pickaxe_goblin/arm.png": {
+      "original_blob": "567b948a9fcb3a927c48fe47da6f087109bdcb58",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/pickaxe_goblin/fist.png": {
+      "original_blob": "49fabfd93a51a77b4c1567d0199e72643564e969",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/pickaxe_goblin/foot.png": {
+      "original_blob": "c4c374675e1b0dfc05f3386675ddf191e0f41f60",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/pickaxe_goblin/eye.png": {
+      "original_blob": "b4e5c2c7117c0d04288838811cecce8b545dd8d3",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/pickaxe_goblin/horn.png": {
+      "original_blob": "cc13fa418cdc0003f375b5761ed4e4d7968e8ddc",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/pickaxe_goblin/chest_core.png": {
+      "original_blob": "613f9a6fb2d0552940ded0ee6f3e242dfb99fdb0",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/pickaxe_goblin/helmet.png": {
+      "original_blob": "2f80ebf0837792b9c38a2f5273d45f8a46d1cbca",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/pickaxe_goblin/pick_handle.png": {
+      "original_blob": "86cb57509221a266b0db09db235424b549b3cd4e",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/pickaxe_goblin/pick_head.png": {
+      "original_blob": "b0ec8b595845385aabaadabe4532ba4eb57c75a7",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/visitor_herald/body.png": {
+      "original_blob": "efc450f91e939c6450f91ea418d8483ef9d552ff",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/visitor_herald/head.png": {
+      "original_blob": "43f4b8b7f8cd11411c733bcea823e28950d1c31c",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/visitor_herald/arm.png": {
+      "original_blob": "3a7c54930408db940f3869c43d396bf567cf913f",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/visitor_herald/fist.png": {
+      "original_blob": "dbd36011dc02cc8b3079b3d7d7fd2b2ebb59dcab",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/visitor_herald/foot.png": {
+      "original_blob": "9e057feeaf54c909bbc553f081bdfa81d97e8973",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/visitor_herald/eye.png": {
+      "original_blob": "e764fc61aea670d00ec89e0c6be871645aae1c61",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/visitor_herald/horn.png": {
+      "original_blob": "bfa8fa8006260aad1231cc1105cf4cd5a39d56d3",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/visitor_herald/chest_core.png": {
+      "original_blob": "923bfd4f7ca201c4cca25c56d02890eb6f185514",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/visitor_herald/mantle.png": {
+      "original_blob": "64b20561fbd8710cb0b7b22cd4968dacf61fd4bc",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
     }
   }
 }

@@ -552,19 +552,25 @@ end
   visitor_herald: [[0.65,0.82,0.46], [0.22,0.19,0.36], [0.94,0.72,0.31]]
 }.each do |kind,(body,color,accent)|
   model kind do
-    part :body, shape: :oval, mesh: :torso, at: [0,0.87,0], size: body, material: :cloth, tint: color
-    part :head, shape: :oval, mesh: :head, at: [0,1.58,0.08], size: [body[0]*0.75,0.36,0.34], material: :cloth, tint: color
+    part :body, shape: :oval, mesh: :torso, texture: "monsters/#{kind}/body", at: [0,0.87,0], size: body, material: :cloth, tint: color
+    part :head, shape: :oval, mesh: :head, texture: "monsters/#{kind}/head", at: [0,1.58,0.08], size: [body[0]*0.75,0.36,0.34], material: :cloth, tint: color
     [-1,1].each_with_index do |sign,i|
-      part :"arm_#{i}", shape: :oval, mesh: :arm, at: [sign*(body[0]+0.14),0.86,0], size: [0.23,0.52,0.24], material: :cloth, tint: color
-      part :"fist_#{i}", shape: :oval, mesh: :rock_fist, at: [sign*(body[0]+0.17),0.37,0.12], size: [0.23,0.24,0.24], material: :metal, tint: accent
-      part :"foot_#{i}", shape: :oval, mesh: :boot, at: [sign*0.28,0.17,0.08], size: [0.24,0.22,0.30], material: :cloth, tint: color
-      part :"eye_#{i}", shape: :oval, mesh: :eye, at: [sign*0.17,1.64,0.39], size: [0.08,0.10,0.05], material: :metal, tint: accent
-      part :"horn_#{i}", shape: :oval, mesh: :horn, at: [sign*0.24,1.94,0.06], size: [0.15,0.27,0.13], material: :metal, tint: accent
+      part :"arm_#{i}", shape: :oval, mesh: :arm, texture: "monsters/#{kind}/arm", at: [sign*(body[0]+0.14),0.86,0], size: [0.23,0.52,0.24], material: :cloth, tint: color
+      part :"fist_#{i}", shape: :oval, mesh: :rock_fist, texture: "monsters/#{kind}/fist", at: [sign*(body[0]+0.17),0.37,0.12], size: [0.23,0.24,0.24], material: :metal, tint: accent
+      part :"foot_#{i}", shape: :oval, mesh: :boot, texture: "monsters/#{kind}/foot", at: [sign*0.28,0.17,0.08], size: [0.24,0.22,0.30], material: :cloth, tint: color
+      part :"eye_#{i}", shape: :oval, mesh: :eye, texture: "monsters/#{kind}/eye", at: [sign*0.17,1.64,0.39], size: [0.08,0.10,0.05], material: :metal, tint: accent
+      part :"horn_#{i}", shape: :oval, mesh: :horn, texture: "monsters/#{kind}/horn", at: [sign*0.24,1.94,0.06], size: [0.15,0.27,0.13], material: :metal, tint: accent
     end
-    part :chest_core, shape: :oval, mesh: :focus, at: [0,0.96,body[2]], size: [0.19,0.25,0.10], material: :metal, tint: accent
+    part :chest_core, shape: :oval, mesh: :focus, texture: "monsters/#{kind}/chest_core", at: [0,0.96,body[2]], size: [0.19,0.25,0.10], material: :metal, tint: accent
     if kind == :pickaxe_goblin
-      part :pick_handle, shape: :oval, mesh: :staff, at: [0.75,0.95,0.12], size: [0.10,0.82,0.10], material: :cloth, tint: [0.64,0.43,0.23]
-      part :pick_head, shape: :oval, mesh: :axe_head, at: [0.75,1.65,0.12], size: [0.42,0.20,0.14], material: :metal, tint: accent
+      part :helmet, shape: :oval, mesh: :helmet, texture: "monsters/pickaxe_goblin/helmet", at: [0,1.90,0.05], size: [0.34,0.21,0.38], material: :metal, tint: [0.77,0.81,0.81]
+      part :pick_handle, shape: :oval, mesh: :staff, texture: "monsters/#{kind}/pick_handle", at: [0.75,0.95,0.12], size: [0.10,0.82,0.10], material: :cloth, tint: [0.64,0.43,0.23]
+      part :pick_head, shape: :oval, mesh: :axe_head, texture: "monsters/#{kind}/pick_head", at: [0.75,1.65,0.12], size: [0.42,0.20,0.14], material: :metal, tint: accent
+    elsif kind == :orbital_yeti
+      part :helmet, shape: :oval, mesh: :helmet, texture: "monsters/orbital_yeti/helmet", at: [0,1.96,0.06], size: [0.56,0.28,0.43], material: :metal, tint: [0.73,0.80,0.93]
+      part :visor, shape: :oval, mesh: :eye, texture: "monsters/orbital_yeti/visor", at: [0,1.75,0.39], size: [0.39,0.13,0.095], material: :metal, tint: [0.58,0.81,0.92]
+    elsif kind == :visitor_herald
+      part :mantle, shape: :oval, mesh: :cape, texture: "monsters/visitor_herald/mantle", at: [0,1.13,-0.37], size: [0.67,0.57,0.23], material: :cloth, tint: [0.52,0.42,0.69]
     end
   end
   monster_model kind, of: kind
