@@ -101,11 +101,11 @@ class BattlefieldCompiler
     end
     lines << '}};'
     if @models.key?(:scarecrow)
-      lines << 'struct GalleryEntry { fl::monster::MonsterKind kind; std::string_view name; };'
+      lines << 'struct GalleryEntry { fl::monster::MonsterKind kind; std::string_view name, texture; };'
       lines << "inline constexpr std::array<GalleryEntry, #{@monster_models.size}> gallery{{"
       @monster_models.each_key do |kind|
         cpp_id = kind.to_s.split('_').map(&:capitalize).join
-        lines << "  {fl::monster::MonsterKind::#{cpp_id}, \"#{kind.to_s.split('_').map(&:capitalize).join(' ')}\"},"
+        lines << "  {fl::monster::MonsterKind::#{cpp_id}, \"#{kind.to_s.split('_').map(&:capitalize).join(' ')}\", \"monsters/#{kind}\"},"
       end
       lines << '}};'
       lines << 'static_assert([] { for (auto kind : fl::monster::all_monster_kinds) { bool found=false; for (const auto& entry : gallery) if (entry.kind==kind) found=true; if (!found) return false; } return true; }(), "Missing battlefield monster model");'

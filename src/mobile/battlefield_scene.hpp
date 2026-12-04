@@ -8,6 +8,8 @@
 #include <cmath>
 #include "png_material.hpp"
 #include "battlefield_content.hpp"
+#include "battlefield_atlas.hpp"
+#include "battlefield_atlas_png.hpp"
 #include "battlefield_camera.hpp"
 #include "battlefield_roster.hpp"
 #include "battlefield_decal_geometry.hpp"
@@ -26,7 +28,38 @@ namespace fl::mobile {
 class BattlefieldScene {
   struct Vertex { float x,y,z,r,g,b,u,v,nx,ny,nz; };
   using Material = battlefield_content::Material;
-  static constexpr std::size_t material_count=3;
+  static constexpr std::size_t atlas_batch=3;
+  static constexpr std::size_t material_count=4;
+  static_assert([] {
+    for(const auto& entry : battlefield_content::gallery)
+      if(!battlefield_atlas::find(entry.texture)) return false;
+    return true;
+  }(), "Missing monster source texture");
+  // Explicit source texture selection for the existing modular hero model.
+  static constexpr const battlefield_atlas::Region* hero_texture(const battlefield_content::Part& part) {
+    const auto id=part.id;
+    using battlefield_atlas::find;
+    if(id=="head" || id.ends_with("_arm")) return find("characters/skin");
+    if(id.ends_with("_eye")) return find("characters/eyes");
+    if(id.starts_with("hair_") || id=="beard") return find("characters/hair");
+    if(id=="cape") return find("characters/cape");
+    if(id=="staff" || id=="bow") return find("characters/wood");
+    if(id=="sword" || id=="axe" || id=="sword_guard" || id=="shield") return find("characters/weapon");
+    if(id=="focus" || id.ends_with("_gem") || id=="plate_crest" || id=="leather_buckle" || id=="robe_sash")
+      return find("characters/accent");
+    if(part.material==Material::Metal) return find("characters/plate");
+    if(id.starts_with("leather_") || id.ends_with("_boot")) return find("characters/leather");
+    return find("characters/cloth");
+  }
+  static_assert([] {
+    for(const auto key: {"skin","eyes","hair","cloth","leather","plate","wood","weapon","cape","accent"}) {
+      bool found=false;
+      for(const auto& entry:battlefield_atlas::entries)
+        if(entry.key.starts_with("characters/") && entry.key.substr(11)==key) found=true;
+      if(!found) return false;
+    }
+    return true;
+  }(), "Missing character source texture");
   struct Batch { Uint32 first{}, count{}; };
   std::array<Batch,material_count> batches_{};
   std::array<SDL_GPUTexture*,material_count> materials_{};
@@ -130,11 +163,35 @@ class BattlefieldScene {
       }
       }
     };
+    // Keep the existing material path for terrain and effects. Atlas-backed parts
+    // reuse its geometry, but move their vertices into the single atlas batch.
+    const auto emit_textured_part=[&](const battlefield_content::Part& part,
+                                      float facing,const battlefield_atlas::Region* region) {
+      if(!region) { emit_part(part,facing); return; }
+      auto& source=groups[static_cast<std::size_t>(part.material)];
+      const auto first=source.size();
+      emit_part(part,facing);
+      auto& destination=groups[atlas_batch];
+      for(std::size_t i=first;i<source.size();++i) {
+        auto vertex=source[i];
+        vertex.u=region->u0+(region->u1-region->u0)*std::clamp(vertex.u,0.0F,1.0F);
+        vertex.v=region->v0+(region->v1-region->v0)*std::clamp(vertex.v,0.0F,1.0F);
+        destination.push_back(vertex);
+      }
+      source.resize(first);
+    };
+    const auto monster_texture=[](fl::monster::MonsterKind kind) {
+      for(const auto& entry:battlefield_content::gallery)
+        if(entry.kind==kind) return battlefield_atlas::find(entry.texture);
+      return static_cast<const battlefield_atlas::Region*>(nullptr);
+    };
     if(gallery_index) {
       const auto parts=*gallery_index<battlefield_content::gallery.size() ?
         battlefield_content::monster_parts(battlefield_content::gallery[*gallery_index].kind) :
         std::span<const battlefield_content::Part>{battlefield_content::scarecrow};
-      for(const auto& part:parts) emit_part(part);
+      const auto* region=*gallery_index<battlefield_content::gallery.size() ?
+        monster_texture(battlefield_content::gallery[*gallery_index].kind) : nullptr;
+      for(const auto& part:parts) emit_textured_part(part,1.0F,region);
     } else {
     const auto found=std::find_if(battlefield_content::arenas.begin(),battlefield_content::arenas.end(),
       [&](const auto& candidate) { return candidate.id==roster.arena_id; });
@@ -465,9 +522,12 @@ class BattlefieldScene {
             const float strength=visual.hit ? 0.75F : 0.30F;
             for(std::size_t i=0;i<3;++i) part.tint[i]=part.tint[i]*(1-strength)+color[i]*strength;
           }
-          auto& group=groups[static_cast<std::size_t>(part.material)];
+          const auto* region=hostile ?
+            (member.monster ? monster_texture(*member.monster) : nullptr) :
+            hero_texture(part);
+          auto& group=groups[region ? atlas_batch : static_cast<std::size_t>(part.material)];
           const auto first=group.size();
-          emit_part(part,facing);
+          emit_textured_part(part,facing,region);
           if(pose.collapse>0) {
             const float a=pose.collapse*1.5707963F;
             const float c=std::cos(a), t=std::sin(a);
@@ -645,6 +705,7 @@ class BattlefieldScene {
     materials_[0]=upload_png(device_,ground_png,sizeof(ground_png));
     materials_[1]=upload_png(device_,cloth_png,sizeof(cloth_png));
     materials_[2]=upload_png(device_,metal_png,sizeof(metal_png));
+    materials_[atlas_batch]=upload_png(device_,battlefield_atlas_png,sizeof(battlefield_atlas_png));
     for(auto* material:materials_) if (!material) return fail("PNG material");
     SDL_GPUSamplerCreateInfo sampler{};
     sampler.min_filter=SDL_GPU_FILTER_LINEAR; sampler.mag_filter=SDL_GPU_FILTER_LINEAR;
