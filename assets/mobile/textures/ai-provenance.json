@@ -859,6 +859,46 @@
       "original_blob": "4663f07db668402efb0bc594b29754d71e5096b6",
       "origin": "ai-assisted procedural UV-aligned component painting",
       "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/carrion_dragonfly/thorax.png": {
+      "original_blob": "c6eea3c657f1c73fefd7eb5dc597ad78a0d7bd27",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/carrion_dragonfly/head.png": {
+      "original_blob": "36cdb6a8fcf7dae918f750c13c3a15df273162a9",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/carrion_dragonfly/abdomen.png": {
+      "original_blob": "149f8d52832f7a596d956274ffabd125e8abe8e7",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/carrion_dragonfly/wing_0.png": {
+      "original_blob": "6b140f734cfc8a2229bc9204f002dd224d928e20",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/carrion_dragonfly/eye.png": {
+      "original_blob": "1f0fe0fbef80fb9fe5c3e5316dd9e7f1d5e8280a",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/carrion_dragonfly/mandible.png": {
+      "original_blob": "1415a0cba69f5496e6585468016454e41c7f4485",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/carrion_dragonfly/leg.png": {
+      "original_blob": "f4cd6275dfb49c84b0b1f3974804ef7a07055ed4",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
+    },
+    "assets/mobile/textures/monsters/carrion_dragonfly/wing_1.png": {
+      "original_blob": "bf9d8aa3fb8f72c9b5b782f39ca7d1eef2a997f1",
+      "origin": "ai-assisted procedural UV-aligned component painting",
+      "human_reviewed": false
     }
   }
 }

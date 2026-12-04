@@ -492,6 +492,19 @@ class BattlefieldPreviewAssemblyTest < Minitest::Test
     })
   end
 
+  def test_carrion_dragonfly_component_textures
+    assert_component_textures('monster/carrion_dragonfly', 'monsters/carrion_dragonfly', {
+      'thorax' => %w[thorax],
+      'head' => %w[head],
+      'abdomen' => %w[abdomen_0 abdomen_1 abdomen_2 abdomen_3],
+      'wing_0' => %w[forewing_0 hindwing_0],
+      'eye' => %w[eye_0 eye_1],
+      'mandible' => %w[mandible_0 mandible_1],
+      'leg' => %w[leg_0_0 leg_0_1 leg_0_2 leg_1_0 leg_1_1 leg_1_2],
+      'wing_1' => %w[forewing_1 hindwing_1],
+    })
+  end
+
   def test_primitive_and_raw_mode
     part = @models.fetch('arena/woodland_clearing').first
     manifest = BattlefieldPreviewAssembly.manifest('terrain', [part], ASSETS, tint: false)
