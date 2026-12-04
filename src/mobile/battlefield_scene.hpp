@@ -378,12 +378,60 @@ class BattlefieldScene {
           }
         }
         if(member.alive) {
-          std::size_t status_index=0;
+          // Persistent statuses are world-space effects, not floating labels.
+          // Shield, haste and slow already have dedicated looping decals;
+          // poison, dire bleed and freeze retain their existing geometry.
+          using Status=fl::ecs::components::CombatStatusKind;
+          std::array<bool,8> shown{};
           for(const auto& status:visual.statuses) {
-            const auto c=status.color;
-            level_labels_.push_back({{anchor[0],anchor[1]+2.45F+
-              0.32F*static_cast<float>(status_index++),anchor[2]},
-              {c.red,c.green,c.blue},status.text});
+            if(!status.kind) continue;
+            const auto kind=*status.kind;
+            const auto index=static_cast<std::size_t>(kind);
+            if(index>=shown.size() || shown[index]) continue;
+            shown[index]=true;
+            constexpr float tau=6.2831853F;
+            for(int i=0;i<6;++i) {
+              const float p=static_cast<float>(i)/6.0F;
+              const float a=p*tau+phase;
+              const float cycle=std::fmod(p+angle*0.7F,1.0F);
+              const float x=anchor[0]+0.83F*std::cos(a);
+              const float z=anchor[2]+0.70F*std::sin(a);
+              const float y=anchor[1];
+              switch(kind) {
+              case Status::Brace:
+                box(x,y+0.08F,z,0.24F,0.30F,0.24F,{0.95F,0.72F,0.24F},Material::Metal);
+                break;
+              case Status::Blind:
+                oval({x,y+1.45F+0.25F*cycle,z},{0.16F,0.12F,0.16F},
+                     {0.28F,0.22F,0.38F},Material::Metal);
+                break;
+              case Status::Silence:
+                if(i%2==0)
+                  box(x,y+1.05F,z,0.16F,0.40F,0.16F,{0.76F,0.32F,0.96F},Material::Metal);
+                break;
+              case Status::Stun: {
+                const float h=y+2.45F+0.12F*std::sin(a*2);
+                const Point gold{1.0F,0.86F,0.25F};
+                box(x,h,z,0.24F,0.06F,0.06F,gold,Material::Metal);
+                box(x,h-0.09F,z,0.06F,0.24F,0.06F,gold,Material::Metal);
+                break;
+              }
+              case Status::Burn: {
+                const float h=y+0.12F+cycle*1.5F;
+                const float radius=0.14F*(1.0F-cycle)+0.04F;
+                const Point fire{1.0F,0.25F+0.5F*(1.0F-cycle),0.06F};
+                triangle({x-radius,h,z},{x+radius,h,z},{x,h+0.45F,z},
+                         fire,Material::Metal,{0,0},{1,0},{0.5F,1});
+                triangle({x,h,z-radius},{x,h,z+radius},{x,h+0.45F,z},
+                         fire,Material::Metal,{0,0},{1,0},{0.5F,1});
+                break;
+              }
+              case Status::Shield:
+              case Status::Haste:
+              case Status::Slow:
+                break;
+              }
+            }
           }
           const float time=static_cast<float>(roster.beat)*0.19F;
           for(int i=0;i<8;++i) {
