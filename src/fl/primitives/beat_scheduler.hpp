@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <cmath>
 #include <functional>
 #include <utility>
@@ -20,6 +21,7 @@ public:
     constexpr long double boundary_tolerance = 1e-12L;
     for (int i = 0; i < kMaxBeatsPerInput && pending_beats_ >= 1 - boundary_tolerance; ++i) {
       pending_beats_ -= 1;
+      const BeatDispatch dispatch{dispatching_};
       beat_();
     }
   }
@@ -31,14 +33,39 @@ public:
   void view_paused(bool paused) noexcept { view_paused_ = paused; }
   void toggle_autoplay() noexcept { autoplay_ = !autoplay_; reset(); }
   [[nodiscard]] bool autoplay() const noexcept { return autoplay_; }
-  void reset() noexcept { pending_beats_ = 0; }
+  // The established scheduler reset discards pending work. Preserve only the
+  // portion that could already have been displayed before the reset.
+  void reset() noexcept {
+    presentation_offset_ += visible_fraction();
+    pending_beats_ = 0;
+  }
+  [[nodiscard]] double presentation_seconds() const noexcept {
+    return static_cast<double>((static_cast<long double>(clock_.elapsed_beats()) +
+                                presentation_offset_ + visible_fraction()) /
+                               WorldClock::kBeatsPerSecond);
+  }
   void suspend() noexcept { suspended_ = true; reset(); }
   void resume() noexcept { suspended_ = false; reset(); }
 private:
+  struct BeatDispatch {
+    bool& dispatching;
+    const bool previous;
+    explicit BeatDispatch(bool& active) : dispatching{active}, previous{std::exchange(active, true)} {}
+    ~BeatDispatch() { dispatching = previous; }
+  };
+
+  [[nodiscard]] long double visible_fraction() const noexcept {
+    // A frame may reach the next boundary during capped catch-up, but must
+    // never evaluate past events that the scheduler has yet to dispatch.
+    return dispatching_ ? 0.0L : std::clamp(pending_beats_, 0.0L, 1.0L);
+  }
+
   static constexpr int kMaxBeatsPerInput = 32;
   WorldClock& clock_;
   std::function<void()> beat_;
   long double pending_beats_{};
+  long double presentation_offset_{};
+  bool dispatching_{};
   bool suspended_{};
   bool view_paused_{};
   bool autoplay_{true};

@@ -1,3 +1,4 @@
+#include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <nlohmann/json.hpp>
 
@@ -13,10 +14,15 @@ using namespace fl::presentation;
 using fl::events::PartyEvent;
 using fl::loot::EquipmentSlot;
 
+PresentationStamp stamp(const fl::GrandCentral& world) {
+  return {world.world_clock().elapsed_beats(), world.presentation_seconds()};
+}
+
 SessionContext session_for(fl::GrandCentral& world) {
   auto account = world.account_context(0);
   auto& data = account.account_data();
-  auto& visual = account.reg().ctx().emplace<CombatVisualEvents>();
+  const auto now = [&world] { return stamp(world); };
+  auto& visual = account.reg().ctx().emplace<CombatVisualEvents>(now);
   return {{account.reg(), data},
           SessionIntents{world.session_bus()},
           world.world_clock(),
@@ -29,7 +35,7 @@ SessionContext session_for(fl::GrandCentral& world) {
           },
           [] { return false; },
           visual.observe(),
-          RaidOutcomes{data.raid_bus()}};
+          RaidOutcomes{data.raid_bus()}, now};
 }
 
 entt::entity part(const BattlefieldModels& models, entt::entity actor, std::string_view name) {
@@ -105,14 +111,14 @@ TEST_CASE("Battlefield subscriptions reconnect once and receive both sides of ro
 
   struct Receiver {
     int assigned{}, removed{}, received{};
-    void assign(const ModelAssignment&, std::uint64_t) {
+    void assign(const ModelAssignment&, PresentationStamp) {
       ++assigned;
     }
     void remove(entt::entity) {
       ++removed;
     }
     void begin_encounter(std::string_view) {}
-    void end_encounter(std::uint64_t) {}
+    void end_encounter(PresentationStamp) {}
     void update_equipment(entt::entity, EquipmentSlot, const EquipmentAppearance&) {}
     void receive(const StampedCombatVisualEvent&) {
       ++received;
@@ -152,15 +158,15 @@ TEST_CASE("Equipment replacement preserves unrelated attachments and active samp
   EquipmentAppearance appearance;
   appearance.mainhand = HandVisual::Blade;
   appearance.offhand = HandVisual::Shield;
-  models.assign({actor, false, true, false, {}, appearance}, 0);
+  models.assign({actor, false, true, false, {}, appearance}, {});
   const auto root = models.presentation_root(actor);
   const auto sword = part(models, actor, "sword");
   const auto shield = part(models, actor, "shield");
   const auto head = part(models, actor, "head");
   REQUIRE(models.registry().all_of<skeletal::BoneAttachment>(sword));
   REQUIRE(models.registry().all_of<skeletal::BoneAttachment>(shield));
-  models.receive({1, 0, fl::events::SkillCastStarted{actor, fl::skills::SkillId::Thump}});
-  models.evaluate(3);
+  models.receive({{1, 0.08}, 0, fl::events::SkillCastStarted{actor, fl::skills::SkillId::Thump}});
+  models.evaluate({3, 0.25});
   const auto* context = models.registry().get<skeletal::SkeletonPose>(root).base.context.get();
   const auto start = models.playback(actor)->base.start;
 
@@ -186,10 +192,10 @@ TEST_CASE("Replacing a model invalidates previous part handles and supports reus
   BattlefieldModels models;
   auto source = entt::registry{};
   const auto actor = source.create();
-  models.assign({actor, true, true, false, fl::monster::MonsterKind::GrassWolf, {}}, 0);
+  models.assign({actor, true, true, false, fl::monster::MonsterKind::GrassWolf, {}}, {});
   const auto body = part(models, actor, "body");
   REQUIRE(models.playback(actor));
-  models.assign({actor, true, true, false, fl::monster::MonsterKind::FieldMouse, {}}, 1);
+  models.assign({actor, true, true, false, fl::monster::MonsterKind::FieldMouse, {}}, {1, 0.08});
   CHECK_FALSE(models.registry().valid(body));
   CHECK_FALSE(models.playback(actor));
   CHECK_FALSE(models.registry().all_of<skeletal::BoneAttachment>(part(models, actor, "body")));
@@ -198,8 +204,8 @@ TEST_CASE("Replacing a model invalidates previous part handles and supports reus
   source.destroy(actor);
   const auto recycled = source.create();
   REQUIRE(entt::to_entity(recycled) == entt::to_entity(actor));
-  models.assign({recycled, true, true, false, fl::monster::MonsterKind::GrassWolf, {}}, 2);
-  models.receive({3, 0, CombatantDied{actor}});
+  models.assign({recycled, true, true, false, fl::monster::MonsterKind::GrassWolf, {}}, {2, 0.16});
+  models.receive({{3, 0.25}, 0, CombatantDied{actor}});
   CHECK_FALSE(models.contains(actor));
   REQUIRE(models.playback(recycled));
   CHECK(models.playback(recycled)->role() == skeletal::Role::Idle);
@@ -229,7 +235,7 @@ TEST_CASE("Seeded combat recording is identical with and without skeletal presen
       fight.advance_beat();
       if (models && (fight.beats() % 11 == 0 || fight.finished())) {
         scene.apply(*models);
-        models->evaluate(world.world_clock().elapsed_beats());
+        models->evaluate(stamp(world));
       }
     }
     REQUIRE(fight.outcome() == "hero_victory");
@@ -240,4 +246,46 @@ TEST_CASE("Seeded combat recording is identical with and without skeletal presen
   REQUIRE(animated.at("events") == baseline.at("events"));
   REQUIRE(animated.at("result") == baseline.at("result"));
   REQUIRE(animated.at("regression_telemetry") == baseline.at("regression_telemetry"));
+}
+
+TEST_CASE("A deferred battlefield frame keeps occurrence times and resamples within a beat",
+          "[mobile][animation][clock]") {
+  using Catch::Approx;
+  fl::GrandCentral world{1, 1, 1};
+  const auto session = session_for(world);
+  auto account = world.account_context(0);
+  const auto hero = account.account_data().party(0).members().front().member_id();
+  BattlefieldModels models;
+  BattlefieldLifecycle lifecycle;
+  lifecycle.open(session, 0);
+  auto send = [&](double seconds) { session.events.publish(fl::events::WallTimeElapsed{seconds}); };
+
+  send(0.02);
+  record_combat_visual_event(account.reg(), fl::events::SkillCastStarted{hero, fl::skills::SkillId::Thump});
+  send(0.02);
+  record_combat_visual_event(account.reg(), CombatantDamaged{hero, 1});
+  send(0.02);
+  lifecycle.apply(models);
+  models.evaluate(session.presentation_now());
+  REQUIRE(models.playback(hero));
+  const auto& playback = *models.playback(hero);
+  REQUIRE(playback.base.clip);
+  REQUIRE(playback.additive.front().clip);
+  CHECK(playback.base.start == Approx(0.02));
+  CHECK(playback.additive.front().start == Approx(0.04));
+  const auto evaluate_weapon = [&] {
+    const auto shoulder = part(models, hero, "right_arm");
+    REQUIRE(shoulder != entt::null);
+    return skeletal::point(models.project(shoulder, models.occupant(hero), false, {}, 0, false)
+                               .rigid.value().position, {0, 1, 0});
+  };
+  const auto first = evaluate_weapon();
+  const auto revision = models.pose_revision();
+  models.evaluate(session.presentation_now());
+  CHECK(models.pose_revision() == revision);
+  send(0.02);
+  REQUIRE(session.clock.elapsed_beats() == 0);
+  models.evaluate(session.presentation_now());
+  CHECK(models.pose_revision() != revision);
+  CHECK(evaluate_weapon() != first);
 }

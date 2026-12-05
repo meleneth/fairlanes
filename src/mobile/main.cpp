@@ -2,7 +2,6 @@
 #include <SDL3/SDL_main.h>
 
 #include <algorithm>
-#include <chrono>
 #include <cstdint>
 #include <exception>
 #include <optional>
@@ -48,8 +47,7 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe,
         fl::presentation::SessionSelectionOutcomes selection_outcomes) {
   using namespace fl::presentation;
   std::optional<SessionContext> active{std::move(initial)};
-  using Clock = std::chrono::steady_clock;
-  auto previous = Clock::now();
+  auto previous = SDL_GetTicksNS();
   bool running = true;
   bool paused = false;
   bool layout_dirty = true;
@@ -63,6 +61,14 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe,
   std::size_t journey_selected=0;
   const auto active_game = [&]() -> SessionContext& { return *active; };
   const auto active_account = [&]() { return active->account; };
+  const auto advance_wall_to = [&](std::uint64_t timestamp) {
+    if (timestamp <= previous) return;
+    const auto elapsed = static_cast<double>(timestamp - previous) / SDL_NS_PER_SECOND;
+    previous = timestamp;
+    if (paused) return;
+    if (navigation.current() == Screen::Bestiary) bestiary.advance(elapsed);
+    active_game().events.publish(fl::events::WallTimeElapsed{elapsed});
+  };
   const auto zoo_button=[](Rect title) { return Rect{title.x,title.y,title.w/2-2,title.h}; };
   const auto chaos_button=[](Rect title) { return Rect{title.x+title.w/2+2,title.y,title.w/2-2,title.h}; };
   Rect logical_canvas{0, 0, static_cast<float>(width), static_cast<float>(height)};
@@ -104,7 +110,6 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe,
     if (navigation.current() != Screen::Combat) return;
     battlefield_lifecycle.open(*active, selected);
     battlefield_lifecycle.apply(battlefield_models);
-    battlefield_models.evaluate(active->clock.elapsed_beats());
     if (inspection.visible() && !battlefield_models.contains(inspection.entity())) inspection.clear();
   };
   auto visual_removed = battlefield_models.observe_removal([&](const VisualActorRemoved& event) {
@@ -128,7 +133,6 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe,
     inspection.clear();
     character.inspected=entt::null;
     character.clear_lists(); story.clear_lists();
-    previous=Clock::now();
   });
   const auto start_journey = [&] {
     selection_intents.publish(JourneyRequested{});
@@ -208,7 +212,6 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe,
   auto settings_input = actions.subscribe<Activated>([&](const Activated& input) {
     if (input.action.kind == ActionKind::SetOverdrive) {
       active->events.publish(fl::events::SimulationRateRequested{static_cast<int>(input.action.party)});
-      previous = Clock::now();
     } else {
       settings.handle(input.action, navigation, [](const char* url) { return SDL_OpenURL(url); });
     }
@@ -231,7 +234,6 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe,
     case ActionKind::Back: back.publish(BackRequested{}); break;
     case ActionKind::ToggleAutoplay:
       active->events.publish(fl::events::SimulationAutoplayToggleRequested{});
-      previous = Clock::now();
       break;
     default: break;
     }
@@ -313,11 +315,19 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe,
     bool canvas_ready = configure();
     SDL_Event event{};
     while (SDL_PollEvent(&event)) {
+      // Apply time under the old controls before an input can change rate,
+      // pause, or select another session. Ignore timestamps already sampled.
+      const auto advance_to_input = [&] {
+        advance_wall_to(std::min(event.common.timestamp, SDL_GetTicksNS()));
+      };
       switch (event.type) {
       case SDL_EVENT_QUIT: running = false; break;
       case SDL_EVENT_KEY_DOWN:
         if (!paused && !event.key.repeat) {
-          if (event.key.key == SDLK_ESCAPE || event.key.key == SDLK_AC_BACK) back.publish(BackRequested{});
+          if (event.key.key == SDLK_ESCAPE || event.key.key == SDLK_AC_BACK) {
+            advance_to_input();
+            back.publish(BackRequested{});
+          }
           if (event.key.key == SDLK_F8) battlefield.toggle_animation_debug();
         }
         break;
@@ -325,14 +335,22 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe,
       case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
       case SDL_EVENT_WINDOW_SAFE_AREA_CHANGED:
         gestures.cancel(); canvas_ready = configure(); break;
-      case SDL_EVENT_WILL_ENTER_BACKGROUND: gestures.cancel(); paused = true;
-        active_game().events.publish(fl::events::SimulationSuspended{}); break;
-      case SDL_EVENT_DID_ENTER_FOREGROUND: paused = false; previous = Clock::now();
-        active_game().events.publish(fl::events::SimulationResumed{}); break;
+      case SDL_EVENT_WILL_ENTER_BACKGROUND:
+        advance_to_input();
+        gestures.cancel();
+        paused = true;
+        active_game().events.publish(fl::events::SimulationSuspended{});
+        break;
+      case SDL_EVENT_DID_ENTER_FOREGROUND:
+        advance_to_input();
+        paused = false;
+        active_game().events.publish(fl::events::SimulationResumed{});
+        break;
       case SDL_EVENT_MOUSE_BUTTON_DOWN:
         if (canvas_ready && !paused && event.button.button == SDL_BUTTON_LEFT &&
             event.button.which != SDL_TOUCH_MOUSEID && !gestures.active() &&
             SDL_ConvertEventToRenderCoordinates(renderer, &event)) {
+          advance_to_input();
           pointer_down(mouse_pointer(event.button.which), event.button.x, event.button.y);
         }
         break;
@@ -344,9 +362,10 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe,
       case SDL_EVENT_MOUSE_BUTTON_UP:
         if (event.button.button == SDL_BUTTON_LEFT && event.button.which != SDL_TOUCH_MOUSEID) {
           const auto id = mouse_pointer(event.button.which);
-          if (SDL_ConvertEventToRenderCoordinates(renderer, &event))
+          if (SDL_ConvertEventToRenderCoordinates(renderer, &event)) {
+            advance_to_input();
             pointer_up(id, event.button.x, event.button.y);
-          else { log.end(id); inspection.cancel(id); }
+          } else { log.end(id); inspection.cancel(id); }
         }
         break;
       case SDL_EVENT_FINGER_DOWN:
@@ -363,9 +382,10 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe,
       case SDL_EVENT_FINGER_UP:
         if (event.tfinger.touchID != SDL_MOUSE_TOUCHID) {
           const auto id = touch_pointer(event.tfinger);
-          if (SDL_ConvertEventToRenderCoordinates(renderer, &event))
+          if (SDL_ConvertEventToRenderCoordinates(renderer, &event)) {
+            advance_to_input();
             pointer_up(id, event.tfinger.x, event.tfinger.y);
-          else { log.end(id); inspection.cancel(id); }
+          } else { log.end(id); inspection.cancel(id); }
         }
         break;
       case SDL_EVENT_FINGER_CANCELED:
@@ -388,13 +408,10 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe,
       if (std::exchange(layout_dirty, false)) canvas_ready = configure();
     }
     if (!running) break;
-    const auto now = Clock::now();
+    advance_wall_to(SDL_GetTicksNS());
     if (!paused) {
-      const auto frame_seconds=std::chrono::duration<double>(now - previous).count();
       auto& game=active_game();
       const auto account=active_account();
-      if (navigation.current() == Screen::Bestiary) bestiary.advance(frame_seconds);
-      game.events.publish(fl::events::WallTimeElapsed{frame_seconds});
       game.events.publish(fl::events::RenderPreparationRequested{});
       battlefield_lifecycle.apply(battlefield_models);
       if (canvas_ready) {
@@ -437,9 +454,9 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe,
           button(renderer,zoo_button(combat_layout.title),"Zoo");
           button(renderer,chaos_button(combat_layout.title),"Chaos",static_cast<bool>(chaos_game));
           const auto region = combat_layout.battlefield;
-          const auto beat = game.clock.elapsed_beats();
-          battlefield_models.evaluate(beat);
-          if (!battlefield.draw(renderer, region, battlefield_roster(account, selected, battlefield_models, beat)) &&
+          const auto frame = game.presentation_now();
+          battlefield_models.evaluate(frame);
+          if (!battlefield.draw(renderer, region, battlefield_roster(account, selected, battlefield_models, frame.beat)) &&
               !battlefield.error().empty())
             label(renderer, region.x + 4, region.y + 4, "3D unavailable");
           if (inspection.visible())
@@ -449,7 +466,6 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe,
         SDL_RenderPresent(renderer);
       }
     }
-    previous = now;
     SDL_Delay(paused ? 50 : 8);
   }
   return 0;

@@ -36,10 +36,6 @@ struct ModelMaterial {
 };
 struct ActorParts { std::vector<entt::entity> ordered; };
 
-inline double presentation_time(std::uint64_t beat) {
-  return static_cast<double>(beat) / seerin::BEATS_PER_SEC;
-}
-
 enum class PartGroup { Core, Head, Chest, Shoulders, Boots, Mainhand, Offhand, Cape };
 
 inline PartGroup part_group(std::string_view id) {
@@ -163,7 +159,8 @@ class BattlefieldModels {
   fl::presentation::CombatAnimationTimeline legacy_;
   std::unordered_map<entt::entity, entt::entity> roots_;
   std::array<std::vector<entt::entity>, 2> sides_;
-  std::uint64_t beat_{}, revision_{}, evaluated_revision_{};
+  fl::presentation::PresentationStamp sampled_{};
+  std::uint64_t revision_{}, evaluated_revision_{}, pose_revision_{};
 
   [[nodiscard]] entt::entity root(entt::entity actor) const {
     const auto entry = roots_.find(actor);
@@ -253,7 +250,7 @@ public:
     for (auto& side : sides_) side.clear();
     legacy_.reset();
     arena_ = fl::primitives::arena_ids[0][0];
-    beat_ = 0;
+    sampled_ = {};
     ++revision_;
   }
 
@@ -269,7 +266,7 @@ public:
     events_.emit(VisualActorRemoved{entity});
   }
 
-  void assign(const ModelAssignment& model, std::uint64_t beat) {
+  void assign(const ModelAssignment& model, fl::presentation::PresentationStamp when) {
     auto owner = root(model.entity);
     if (owner != entt::null && registry_.get<ModelAssignment>(owner).hostile != model.hostile) {
       remove(model.entity);
@@ -295,10 +292,10 @@ public:
         : battlefield_content::chibi_rig;
     if (rig.empty()) {
       animation_.release(owner);
-      legacy_.add(model.entity, model.alive, beat);
+      legacy_.add(model.entity, model.alive, when.beat);
     } else {
-      animation_.assign(owner, assets_.at(rig), presentation_time(beat), model.alive);
-      animation_.freeze(owner, model.frozen, presentation_time(beat));
+      animation_.assign(owner, assets_.at(rig), when.seconds, model.alive);
+      animation_.freeze(owner, model.frozen, when.seconds);
     }
     auto& attachments = registry_.get<ActorParts>(owner).ordered;
     select_model_parts(model, [&](const auto& part, bool detail) {
@@ -312,9 +309,9 @@ public:
     ++revision_;
   }
 
-  void end_encounter(std::uint64_t beat) {
+  void end_encounter(fl::presentation::PresentationStamp when) {
     while (!sides_[true].empty()) remove(sides_[true].back());
-    for (const auto entity : sides_[false]) animation_.end_encounter(root(entity), presentation_time(beat));
+    for (const auto entity : sides_[false]) animation_.end_encounter(root(entity), when.seconds);
     begin_encounter(fl::primitives::arena_ids[0][0]);
   }
 
@@ -344,7 +341,7 @@ public:
     if (!registry_.all_of<skeletal::SkeletonRef>(owner)) {
       legacy_.consume(stamp);
     } else {
-      const auto now = presentation_time(stamp.beat);
+      const auto now = stamp.when.seconds;
       std::visit([&](const auto& event) {
         using Event = std::decay_t<decltype(event)>;
         if constexpr (std::is_same_v<Event, fl::events::SkillCastStarted>) {
@@ -372,20 +369,22 @@ public:
     ++revision_;
   }
 
-  void evaluate(std::uint64_t beat) {
-    if (beat_ == beat && evaluated_revision_ == revision_) return;
-    legacy_.advance_to(beat);
-    animation_.evaluate(presentation_time(beat));
-    beat_ = beat;
+  void evaluate(fl::presentation::PresentationStamp frame) {
+    if (sampled_.seconds == frame.seconds && sampled_.beat == frame.beat &&
+        evaluated_revision_ == revision_) return;
+    legacy_.advance_to(frame.beat);
+    animation_.evaluate(frame.seconds);
+    sampled_ = frame;
     evaluated_revision_ = revision_;
+    ++pose_revision_;
   }
 
   template<class Listener> auto observe_removal(Listener&& listener) {
     return events_.subscribe<VisualActorRemoved>(std::forward<Listener>(listener));
   }
 
-  [[nodiscard]] std::uint64_t revision() const { return revision_; }
-  [[nodiscard]] std::uint64_t beat() const { return beat_; }
+  [[nodiscard]] std::uint64_t pose_revision() const { return pose_revision_; }
+  [[nodiscard]] fl::presentation::PresentationStamp sampled_at() const { return sampled_; }
   [[nodiscard]] std::string_view arena() const { return arena_; }
   [[nodiscard]] std::span<const entt::entity> visible(bool hostile) const { return sides_[hostile]; }
   [[nodiscard]] bool contains(entt::entity actor) const { return root(actor) != entt::null; }
@@ -398,7 +397,7 @@ public:
     const auto* playback = registry_.try_get<skeletal::AnimationPlayback>(owner);
     float sweep = pose.swing;
     if (playback && !playback->frozen && playback->role() == skeletal::Role::Attack) {
-      const auto phase = playback->base.phase(presentation_time(beat_));
+      const auto phase = playback->base.phase(sampled_.seconds);
       sweep = std::max(0.f, 1.f - std::abs(phase - 0.55F) * 6.f);
     }
     return {actor, model.alive, model.appearance, model.monster, std::move(visual), pose, sweep};

@@ -95,7 +95,7 @@ public:
   void consume(const fl::presentation::StampedCombatVisualEvent& stamp) {
     const auto found = actors_.find(visual_actor(stamp.event));
     if (found == actors_.end()) return;
-    advance_to(stamp.beat);
+    advance_to(stamp.when.beat);
     auto& a = *found->second;
     std::visit([&](const auto& event) {
       using E=std::decay_t<decltype(event)>;

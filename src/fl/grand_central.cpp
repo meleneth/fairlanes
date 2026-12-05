@@ -1,6 +1,4 @@
-#include "fl/presentation/combat_visual_events.hpp"
 #include "fl/ecs/components/visual_effects.hpp"
-#include "fl/presentation/combat_visual_events.hpp"
 #include "grand_central.hpp"
 
 #include <array>
@@ -187,8 +185,6 @@ bool GrandCentral::advance_beat(const std::function<bool()>& after_beat) {
       : reg_.ctx().emplace<fl::ecs::components::DecalClock>();
   decal_clock.now=seerin::uWu{
       static_cast<int64_t>(world_clock_.elapsed_beats())*seerin::UWU_PER_BEAT.v};
-  if(auto* journal=reg_.ctx().find<fl::presentation::CombatVisualEvents>())
-    journal->begin_beat(world_clock_.elapsed_beats());
   fl::ecs::systems::ConsumableSystem::expire_timed_buffs(reg_, world_clock_.elapsed_beats());
   gc_beat_bus_.emit(seerin::Beat{});
   resolve_visuals_for_render();

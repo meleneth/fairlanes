@@ -63,6 +63,7 @@ struct SessionContext {
   std::function<bool()> autoplay;
   CombatVisualOutcomes combat_visuals;
   RaidOutcomes raid_outcomes;
+  PresentationClock presentation_now;
 };
 
 struct ChaosRequested {};

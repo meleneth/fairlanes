@@ -180,15 +180,25 @@ current pose, and an encounter ending clears transient layers and frozen state.
 A cast or attack that completes enters idle at its exact deadline, before
 sampling the remaining elapsed time. A completed death holds its final pose.
 
-Presentation time is the session's committed world beat divided by the
-unscaled beat frequency. Rate changes change how quickly beats arrive.
-Pausing the session holds its presentation time. Changing a clip's playback
-rate re-anchors its elapsed time and preserves its phase. The SDL client
-samples on committed beats, which are 12 Hz at normal simulation speed.
-Frames may skip intermediate poses. Simulation events still reach presentation
-in order, including lifecycle events. Existing replay and regression runs
-continue to advance the authoritative beat stream independently. Animation
-completion and clip markers have no path back to gameplay.
+The simulation scheduler still commits whole beats. Presentation reads the
+same scheduler's fractional carry along with the committed beat. Dividing by
+the unscaled beat frequency yields continuous presentation seconds, advancing
+at the current simulation multiplier. The scheduler preserves its existing
+reset rules for pending simulation work. When a reset discards pending work,
+it anchors presentation at the already-visible fraction so rate changes and
+background suspension cannot move it backward. Capped simulation catch-up
+limits presentation to the next undispatched beat boundary.
+
+Combat and lifecycle events capture a beat and presentation timestamp at
+dispatch. All occurrences in a committed beat share its logical boundary and
+are consumed in dispatch order. Outside beat dispatch, events use the current
+fraction. SDL applies elapsed time up to a control input's timestamp before the
+input changes rate or pause state. Late input whose timestamp has already been
+sampled takes effect at the current input boundary. The SDL client samples ozz
+at the current presentation time once for the battlefield and inspection
+portrait. Explicit beat replay provides the same logical occurrence timestamps
+without reading the renderer or a wall clock. Existing decals and spell effects
+continue to use their simulation-authored time.
 
 ## GPU skinning boundary
 

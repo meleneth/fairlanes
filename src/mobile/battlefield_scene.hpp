@@ -718,6 +718,12 @@ class BattlefieldScene {
       return SDL_FPoint{bounds.x + (1.f + projected[0]) * bounds.w / 2.f,
                         bounds.y + (1.f - projected[1]) * bounds.h / 2.f};
     };
+    const auto frame = models_.sampled_at();
+    char timing[128];
+    std::snprintf(timing, sizeof(timing), "Beat %llu  Presentation %.3fs  Pose %llu",
+                  static_cast<unsigned long long>(frame.beat), frame.seconds,
+                  static_cast<unsigned long long>(models_.pose_revision()));
+    label(renderer, bounds.x + 4.f, bounds.y + bounds.h - theme::log_row_height, timing, {217, 255, 232});
     for (const auto& actor : actor_anchors_) {
       const auto* state = models_.playback(actor.entity);
       if (!state) continue;
@@ -740,8 +746,8 @@ class BattlefieldScene {
         const auto id = cursor.clip->id();
         const auto& layer = cursor.clip->layer;
         char text[128];
-        std::snprintf(text, sizeof(text), "%s / %.*s %.2f", layer.c_str(), static_cast<int>(id.size()),
-                      id.data(), static_cast<double>(cursor.phase(presentation_time(models_.beat()))));
+        std::snprintf(text, sizeof(text), "%s / %.*s %.2f x%.2f", layer.c_str(), static_cast<int>(id.size()),
+                      id.data(), static_cast<double>(cursor.phase(frame.seconds)), cursor.rate);
         label(renderer, at.x, y, text, {217, 255, 232});
         y += theme::log_row_height;
       };
@@ -775,7 +781,7 @@ public:
   bool draw_portrait(SDL_Renderer* renderer, Rect bounds, entt::entity actor, bool hostile) {
     if (!models_.contains(actor)) return false;
     BattlefieldRoster roster;
-    roster.beat = models_.beat();
+    roster.beat = models_.sampled_at().beat;
     (hostile ? roster.enemies : roster.heroes).front() = models_.occupant(actor);
     return draw(renderer, bounds, roster, std::nullopt, 3.14159265F, true);
   }
@@ -788,13 +794,13 @@ public:
     if(!gallery_index && !portrait) angle=static_cast<float>(roster.beat%7200ULL)/static_cast<float>(seerin::BEATS_PER_SEC);
     if (!roster_ || *roster_!=roster || gallery_index_!=gallery_index ||
         portrait_mode_ != portrait || (!gallery_index && angle!=gallery_angle_) ||
-        (!gallery_index && model_revision_ != models_.revision())) {
+        (!gallery_index && model_revision_ != models_.pose_revision())) {
       if (!upload_geometry(roster,gallery_index,angle,portrait)) return false;
       roster_=roster;
       gallery_index_=gallery_index;
       gallery_angle_=angle;
       portrait_mode_=portrait;
-      model_revision_ = models_.revision();
+      model_revision_ = models_.pose_revision();
     }
     float sx=1,sy=1;
     SDL_GetRenderScale(renderer,&sx,&sy);

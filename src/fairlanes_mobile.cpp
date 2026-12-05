@@ -13,9 +13,11 @@ int fairlanes_mobile_entry() {
     auto account = world.account_context(0);
     auto& account_data = account.account_data();
     auto* story = world.objectives();
+    const auto presentation_now = [&world] {
+      return PresentationStamp{world.world_clock().elapsed_beats(), world.presentation_seconds()};
+    };
     auto* visuals = account.reg().ctx().find<CombatVisualEvents>();
-    if (!visuals) visuals = &account.reg().ctx().emplace<CombatVisualEvents>();
-    visuals->begin_beat(world.world_clock().elapsed_beats());
+    if (!visuals) visuals = &account.reg().ctx().emplace<CombatVisualEvents>(presentation_now);
     return {{account.reg(), account.account_data()}, SessionIntents{world.session_bus()},
             world.world_clock(), story,
             story ? StoryIntents{story->bus()} : StoryIntents{},
@@ -26,7 +28,7 @@ int fairlanes_mobile_entry() {
               return {PartyIntents{events}, PartyOutcomes{events}};
             },
             [&world] { return world.simulation_autoplay(); },
-            visuals->observe(), RaidOutcomes{account_data.raid_bus()}};
+            visuals->observe(), RaidOutcomes{account_data.raid_bus()}, presentation_now};
   };
   auto enter = bus.subscribe<ChaosRequested>([&](const auto&) {
     if (chaos) return;

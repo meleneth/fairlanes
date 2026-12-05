@@ -12,10 +12,11 @@ namespace fl::mobile {
 // when several beats finish before presentation resumes. Only scene entry reads
 // initial membership. All subsequent mutations carry the affected handles.
 class BattlefieldLifecycle {
-  struct Spawn { ModelAssignment model; std::uint64_t beat; };
+  using Stamp = fl::presentation::PresentationStamp;
+  struct Spawn { ModelAssignment model; Stamp when; };
   struct Remove { entt::entity entity; };
   struct EncounterStarted { std::string_view arena; };
-  struct EncounterEnded { std::uint64_t beat; };
+  struct EncounterEnded { Stamp when; };
   struct Equip {
     entt::entity entity;
     fl::loot::EquipmentSlot slot;
@@ -35,7 +36,7 @@ class BattlefieldLifecycle {
   fl::events::RaidBus::Subscription<fl::events::RaidStarted> raid_;
   fl::presentation::CombatVisualBus::Subscription<fl::presentation::StampedCombatVisualEvent> visual_;
 
-  void spawn(const entt::registry& registry, entt::entity entity, bool hostile, std::uint64_t beat) {
+  void spawn(const entt::registry& registry, entt::entity entity, bool hostile, Stamp when) {
     using namespace fl::ecs::components;
     if (!registry.valid(entity) || (hostile && registry.all_of<FledEncounter>(entity))) return;
     const auto* stats = registry.try_get<Stats>(entity);
@@ -43,13 +44,13 @@ class BattlefieldLifecycle {
     const auto* identity = registry.try_get<MonsterIdentity>(entity);
     pending_.emplace_back(Spawn{{entity, hostile, stats->is_alive(), registry.all_of<Freeze>(entity),
         identity ? std::optional{identity->kind} : std::nullopt,
-        hostile ? EquipmentAppearance{} : equipment_appearance(registry, entity)}, beat});
+        hostile ? EquipmentAppearance{} : equipment_appearance(registry, entity)}, when});
   }
 
   void start_encounter(const entt::registry& registry, std::span<const entt::entity> enemies,
-                       std::string_view arena, std::uint64_t beat) {
+                       std::string_view arena, Stamp when) {
     pending_.emplace_back(EncounterStarted{arena});
-    for (auto entity : enemies) spawn(registry, entity, true, beat);
+    for (auto entity : enemies) spawn(registry, entity, true, when);
   }
 
 public:
@@ -75,40 +76,41 @@ public:
     if (index >= parties.size()) return;
     const auto& party = parties[index];
     const auto& registry = session.account.reg();
-    const auto& clock = session.clock;
+    const auto& now = session.presentation_now;
     const auto party_id = party.party_id();
     const auto events = session.party_events(index).outcomes;
-    joined_ = events.subscribe<MemberJoined>([this, &registry, &clock](const auto& event) {
-      spawn(registry, event.member, false, clock.elapsed_beats());
+    joined_ = events.subscribe<MemberJoined>([this, &registry, now](const auto& event) {
+      spawn(registry, event.member, false, now());
     });
     transferred_ = events.subscribe<RosterTransferCommitted>(
-        [this, &registry, &clock, party_id](const auto& event) {
+        [this, &registry, now, party_id](const auto& event) {
           if (event.source_party == party_id) pending_.emplace_back(Remove{event.member});
           if (event.destination_party == party_id)
-            spawn(registry, event.member, false, clock.elapsed_beats());
+            spawn(registry, event.member, false, now());
         });
-    started_ = events.subscribe<PartyCombatStarted>([this, &registry, &clock](const auto& event) {
-      start_encounter(registry, event.enemies, event.arena, clock.elapsed_beats());
+    started_ = events.subscribe<PartyCombatStarted>([this, &registry, now](const auto& event) {
+      start_encounter(registry, event.enemies, event.arena, now());
     });
-    left_ = events.subscribe<PartyLeftCombat>([this, &clock](const auto&) {
-      pending_.emplace_back(EncounterEnded{clock.elapsed_beats()});
+    left_ = events.subscribe<PartyLeftCombat>([this, now](const auto&) {
+      pending_.emplace_back(EncounterEnded{now()});
     });
     equipped_ = events.subscribe<EquipmentEquipped>([this, &registry](const auto& event) {
       pending_.emplace_back(Equip{event.member, event.slot, equipment_appearance(registry, event.member)});
     });
-    raid_ = session.raid_outcomes.subscribe<RaidStarted>([this, &registry, &clock](const auto& event) {
-      start_encounter(registry, event.enemies, event.arena, clock.elapsed_beats());
+    raid_ = session.raid_outcomes.subscribe<RaidStarted>([this, &registry, now](const auto& event) {
+      start_encounter(registry, event.enemies, event.arena, now());
     });
     visual_ = session.combat_visuals.subscribe<fl::presentation::StampedCombatVisualEvent>(
         [this](const auto& event) { pending_.emplace_back(event); });
 
     // Session or screen selection is an explicit scene entry. Load the current
     // participants once, including a raid already active before scene entry.
+    const auto entered = now();
     for (const auto& member : party.members())
-      spawn(registry, member.member_id(), false, clock.elapsed_beats());
+      spawn(registry, member.member_id(), false, entered);
     if (party.has_encounter()) {
       const auto& encounter = party.encounter_data();
-      start_encounter(registry, encounter.attackers().members(), encounter.arena_id(), clock.elapsed_beats());
+      start_encounter(registry, encounter.attackers().members(), encounter.arena_id(), entered);
     }
   }
 
@@ -116,10 +118,10 @@ public:
     for (const auto& notice : pending_) {
       std::visit([&](const auto& event) {
         using Event = std::decay_t<decltype(event)>;
-        if constexpr (std::is_same_v<Event, Spawn>) models.assign(event.model, event.beat);
+        if constexpr (std::is_same_v<Event, Spawn>) models.assign(event.model, event.when);
         else if constexpr (std::is_same_v<Event, Remove>) models.remove(event.entity);
         else if constexpr (std::is_same_v<Event, EncounterStarted>) models.begin_encounter(event.arena);
-        else if constexpr (std::is_same_v<Event, EncounterEnded>) models.end_encounter(event.beat);
+        else if constexpr (std::is_same_v<Event, EncounterEnded>) models.end_encounter(event.when);
         else if constexpr (std::is_same_v<Event, Equip>) models.update_equipment(event.entity, event.slot, event.appearance);
         else models.receive(event);
       }, notice);

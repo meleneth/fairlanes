@@ -2,12 +2,14 @@
 
 #include <cstdint>
 #include <type_traits>
+#include <utility>
 #include <variant>
 
 #include <entt/entity/registry.hpp>
 
 #include "fl/events/event_capability.hpp"
 #include "fl/events/party_bus.hpp"
+#include "fl/presentation/presentation_clock.hpp"
 
 namespace fl::presentation {
 // Execution reached its authoritative resolution callback.
@@ -28,7 +30,7 @@ using CombatVisualEvent = std::variant<fl::events::SkillCastStarted, fl::events:
     CombatantDied, CombatantRevived, fl::events::CombatantFled,
     fl::events::FreezeStarted, fl::events::FreezeEnded>;
 struct StampedCombatVisualEvent {
-  std::uint64_t beat{};
+  PresentationStamp when;
   std::uint64_t sequence{};
   CombatVisualEvent event;
 };
@@ -53,13 +55,14 @@ using CombatVisualOutcomes = fl::events::EventObserver<CombatVisualBus, StampedC
 // Optional, session-scoped producer. Listeners copy the facts for presentation
 // after simulation dispatch has finished.
 class CombatVisualEvents {
-  std::uint64_t beat_{}, sequence_{};
+  PresentationClock clock_;
+  std::uint64_t sequence_{};
   CombatVisualBus events_;
 public:
-  void begin_beat(std::uint64_t beat) noexcept { beat_ = beat; }
+  explicit CombatVisualEvents(PresentationClock clock) : clock_{std::move(clock)} {}
   [[nodiscard]] CombatVisualOutcomes observe() { return CombatVisualOutcomes{events_}; }
   template<class Event> void record(const Event& event) {
-    events_.emit(StampedCombatVisualEvent{beat_, sequence_++, event});
+    events_.emit(StampedCombatVisualEvent{clock_(), sequence_++, event});
   }
 };
 

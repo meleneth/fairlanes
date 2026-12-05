@@ -106,6 +106,9 @@ public:
   }
 
   fl::events::SessionBus& session_bus() noexcept { return session_bus_; }
+  [[nodiscard]] double presentation_seconds() const noexcept {
+    return beat_scheduler_.presentation_seconds();
+  }
   [[nodiscard]] bool simulation_autoplay() const noexcept {
     return objectives_ ? objectives_->autoplay_enabled() : beat_scheduler_.autoplay();
   }
