@@ -21,9 +21,9 @@ The matrix follows declared biome plans. Woodland floor overrides also use Antle
 | origin plains | dust_hare | dust_hare | bump, gnat_cloud, flee | — | hare |
 | origin plains | grass_wolf | wolf | bite, pack_howl, claw | wolf | wolf |
 | origin plains | prairie_meerkat | meerkat | pebble_spit, flee, thump | — | meerkat |
-| origin murky swamp | bog_snail | snail | shell_guard, squish, miasma_cloud | — | — |
-| origin murky swamp | dragonfly_cutter | dragonfly_cutter | rake_line, venom_needle, flee | — | — |
-| origin murky swamp | mosquito_choir | mosquito_choir | venom_needle, gnat_cloud, blood_bloom | — | — |
+| origin murky swamp | bog_snail | snail | shell_guard, squish, miasma_cloud | — | snail |
+| origin murky swamp | dragonfly_cutter | dragonfly_cutter | rake_line, venom_needle, flee | — | dragonfly |
+| origin murky swamp | mosquito_choir | mosquito_choir | venom_needle, gnat_cloud, blood_bloom | — | mosquito |
 | origin caves | blind_scorpion | blind_scorpion | venom_needle, burrow, bump | — | — |
 | origin caves | cave_bat | bat | bite, whiteout, flee | — | — |
 | origin caves | echo_moth | moth | whiteout, gnat_cloud, flee | — | — |
@@ -32,8 +32,8 @@ The matrix follows declared biome plans. Woodland floor overrides also use Antle
 | resonance dark forest | briar_hexling | briar_hexling | hush_hex, root_leech, blood_bloom | — | tree |
 | resonance dark forest | choir_wisp | wisp | mercyburst | — | — |
 | resonance dark forest | owlshade | owlshade | whiteout, hush_hex, rake_line | — | — |
-| resonance dark forest | snail_lantern | lantern_snail | mercyburst, shell_guard, clearbell | — | — |
-| resonance fetid swamp | carrion_dragonfly | carrion_dragonfly | rake_line, miasma_cloud, blood_bloom | — | — |
+| resonance dark forest | snail_lantern | lantern_snail | mercyburst, shell_guard, clearbell | — | snail |
+| resonance fetid swamp | carrion_dragonfly | carrion_dragonfly | rake_line, miasma_cloud, blood_bloom | — | dragonfly |
 | resonance fetid swamp | gorecap_sprout | mushroom_sprout | blood_bloom | — | — |
 | resonance fetid swamp | miasma_toad | skin_miasma_toad | sour_breath | — | toad |
 | resonance fetid swamp | rotcap_elder | mushroom_elder | rot_bloom, blood_bloom, miasma_cloud | — | — |
