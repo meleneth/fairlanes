@@ -95,6 +95,8 @@ class BattlefieldModels {
   }
 
 public:
+  void reset() { for(auto& actor:actors_) clear(actor); }
+
   void sync(std::size_t slot,bool hostile,const BattlefieldOccupant& member) {
     auto& actor=actors_.at(slot+(hostile ? battlefield_capacity : 0));
     if(member.entity==entt::null) { clear(actor); return; }

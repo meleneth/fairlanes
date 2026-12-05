@@ -20,7 +20,10 @@ using PartyIntents = fl::events::EventPublisher<fl::events::PartyBus,
 using PartyOutcomes = fl::events::EventObserver<fl::events::PartyBus,
     fl::events::SkillEquipResolved, fl::events::SkillDropResolved, fl::events::EquipmentEquipResolved,
     fl::events::CombatAffinityResolved, fl::events::TowerSelectionResolved,
-    fl::events::ForgottenSkillFarmResolved>;
+    fl::events::ForgottenSkillFarmResolved, fl::events::MemberJoined,
+    fl::events::RosterTransferCommitted, fl::events::HeroRecruited,
+    fl::events::PartyCombatStarted, fl::events::PartyLeftCombat,
+    fl::events::EquipmentEquipped, fl::events::PartyReturnedToTown>;
 struct PartyInteraction {
   PartyIntents intents;
   PartyOutcomes outcomes;

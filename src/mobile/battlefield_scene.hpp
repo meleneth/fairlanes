@@ -601,10 +601,6 @@ class BattlefieldScene {
         }
       }
     };
-    for(std::size_t i=0;i<battlefield_capacity;++i) {
-      models_.sync(i,false,roster.heroes[i]);
-      models_.sync(i,true,roster.enemies[i]);
-    }
     place(roster.heroes,false);
     place(roster.enemies,true);
     // A party-level pedestal occupies the open central lane, independent of
@@ -789,10 +785,19 @@ public:
         closest = &region;
     return closest ? std::optional{std::pair{closest->entity, closest->hostile}} : std::nullopt;
   }
+  void reset_models() { models_.reset(); roster_.reset(); }
+  void update_models(const BattlefieldRoster& roster) {
+    for(std::size_t i=0;i<battlefield_capacity;++i) {
+      models_.sync(i,false,roster.heroes[i]);
+      models_.sync(i,true,roster.enemies[i]);
+    }
+    roster_.reset();
+  }
   bool draw_portrait(SDL_Renderer* renderer, Rect bounds, const BattlefieldOccupant& actor,
                      bool hostile) {
     BattlefieldRoster roster;
     (hostile ? roster.enemies : roster.heroes).front() = actor;
+    update_models(roster);
     return draw(renderer, bounds, roster, std::nullopt, 3.14159265F, true);
   }
   bool draw(SDL_Renderer* renderer,Rect bounds,const BattlefieldRoster& roster,

@@ -35,6 +35,7 @@
 #include "viewport_debug.hpp"
 #include "gpu_probe.hpp"
 #include "battlefield_scene.hpp"
+#include "battlefield_lifecycle.hpp"
 #include "bestiary_view.hpp"
 #include "component_registry.hpp"
 #include "outcome_wiring.hpp"
@@ -95,8 +96,13 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe,
     return PointerId{PointerDevice::Mouse, static_cast<std::int64_t>(id), 0};
   };
   OutcomeWiring outcomes;
+  BattlefieldLifecycle battlefield_lifecycle;
   const auto bind_party = [&] {
-    outcomes.bind_party(active->party_events(selected).outcomes, character, towers);
+    const auto events=active->party_events(selected).outcomes;
+    outcomes.bind_party(events, character, towers);
+    battlefield_lifecycle.bind(events);
+    battlefield.reset_models();
+    battlefield.update_models(battlefield_roster(active->account, selected));
   };
   bind_party();
   outcomes.bind_story(active->story_outcomes, story, navigation);
@@ -376,6 +382,8 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe,
       if (navigation.current() == Screen::Bestiary) bestiary.advance(frame_seconds);
       game.events.publish(fl::events::WallTimeElapsed{frame_seconds});
       game.events.publish(fl::events::RenderPreparationRequested{});
+      if (battlefield_lifecycle.consume())
+        battlefield.update_models(battlefield_roster(account, selected));
       if (canvas_ready) {
         const auto& parties = account.account_data().parties();
         if (inspection.visible()) {
