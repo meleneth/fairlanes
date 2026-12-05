@@ -2,8 +2,10 @@
 # Host-only scene compiler. No SDL or Ruby runtime dependency in generated data.
 require_relative "battlefield_mesh_compiler"
 require_relative "battlefield_animation_dsl"
+require_relative "battlefield_animation_coverage"
 
 class BattlefieldCompiler
+  include BattlefieldAnimationCoverage
   MATERIALS = %i[ground cloth metal].freeze
   SHAPES = %i[box oval plane].freeze
   def initialize(mesh_root = nil, rig_only: false)
@@ -106,7 +108,7 @@ class BattlefieldCompiler
   end
 
   def creature_motion(family, pace:, idle:, alert:, windup:, contact:, settle:,
-                      charge:, release:, recoil:, fallen:)
+                      charge:, release:, recoil:, fallen:, ranged: false, support: false, guard: false)
     wind, impact, recover, finish = pace
     phrase family, :idle, 2400, { 750 => idle, 2400 => idle.transform_values { neutral } },
            loop: true, role: :idle, transition: 110
@@ -125,6 +127,32 @@ class BattlefieldCompiler
            additive: true, role: :hit, layer: :impact, mask: recoil.transform_values { 1 }, transition: 25
     phrase family, :death, finish + 290, { wind => recoil, finish + 150 => fallen, finish + 290 => fallen },
            role: :death, transition: 55
+    phrase family, :evade, 380, {
+      70 => recoil.merge(root: move(0.15, -0.045, -0.05)),
+      185 => { root: move(0.085, -0.018, 0.025) },
+      380 => recoil.merge(root: neutral).transform_values { neutral }
+    }, additive: true, layer: :evasion, mask: recoil.transform_values { 0.55 }.merge(root: 1), transition: 30
+    if ranged
+      phrase family, :ranged, finish, {
+        wind => charge, impact => release.merge(root: move(0, 0.025, -0.10)),
+        recover => { root: move(0, 0, -0.04) },
+        finish => charge.merge(release).merge(root: neutral).transform_values { neutral }
+      }, transition: 50
+    end
+    if support
+      lifted = charge.merge(root: move(0, 0.075, 0))
+      phrase family, :support, finish + 245, {
+        wind + 115 => charge, impact + 185 => lifted, recover + 185 => lifted,
+        finish + 245 => lifted.transform_values { neutral }
+      }, transition: 65
+    end
+    if guard
+      brace = windup.merge(root: move(0, -0.04, -0.06))
+      phrase family, :guard, finish, {
+        wind => brace, recover => brace, finish => brace.transform_values { neutral }
+      }, transition: 50
+    end
+
   end
 
   def creature_catalog(path)
@@ -415,11 +443,21 @@ class BattlefieldCompiler
 end
 
 if $PROGRAM_NAME == __FILE__
-  rig_only = !!ARGV.delete('--rigs')
+  actions = !!ARGV.delete('--actions')
+  rig_only = !!ARGV.delete('--rigs') || actions
   input, output = ARGV
-  abort 'usage: battlefield_codegen.rb [--rigs] INPUT OUTPUT' unless input && output
+  abort 'usage: battlefield_codegen.rb [--rigs|--actions] INPUT OUTPUT' unless input && output
   compiler = BattlefieldCompiler.new(File.expand_path("../meshes", File.dirname(input)), rig_only: rig_only)
   compiler.instance_eval(File.read(input), input)
-  generated = rig_only ? compiler.generate_rigs : compiler.generate
+  generated = if actions
+                $LOAD_PATH.unshift(File.expand_path("../ruby/fairlanes_content/lib", __dir__))
+                require "fairlanes_content"
+                content = FairlanesContent::DeclarationSet.load_file(File.expand_path("fairlanes_content_declarations.rb", __dir__))
+                compiler.generate_actions(content)
+              elsif rig_only
+                compiler.generate_rigs
+              else
+                compiler.generate
+              end
   File.write(output, generated) unless File.exist?(output) && File.read(output) == generated
 end

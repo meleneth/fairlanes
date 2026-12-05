@@ -45,7 +45,7 @@
     return_stroke.merge!(hind_0: rotate(0, 6, 27), hind_1: rotate(0, -6, -27))
   end
   phrase family, :flight, period, { 0 => stroke, period / 2 => return_stroke, period => stroke },
-         additive: true, loop: true, layer: :flight, mask: stroke.transform_values { 0.82 }
+         additive: true, loop: true, layer: :flight, mask: stroke.transform_values { 0.82 }, transition: 95
 
   phrase family, :ranged, 480, {
     145 => { body: move(0, 0.06, -0.04), head: rotate(-17) },

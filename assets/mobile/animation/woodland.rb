@@ -78,6 +78,11 @@
     tail: { 92 => rotate(-17, -12), 235 => neutral }
   }, role: :hit, layer: :impact, additive: true, transition: 25,
      mask: { body: 0.75, head: 1, tail: 0.7 }
+  phrase family, :evade, 360, {
+    78 => { body: move(0.19, rise * 0.39, -0.07).merge(rotate(-8, 11, -15)), tail: rotate(0, -24) },
+    173 => { body: move(0.10, 0, -0.06), tail: rotate(0, 16) },
+    360 => { body: neutral, tail: neutral }
+  }, additive: true, layer: :evasion, mask: { body: 1, tail: 0.8 }, transition: 24
   motion family, :death, 570, {
     body: { 152 => move(0, -0.07, 0.02).merge(rotate(7, 0, 17)),
             409 => move(-0.08, -y * 0.43, 0.01).merge(rotate(6, 0, 88)),
@@ -135,7 +140,7 @@ articulated :gel, %i[slime skin_sludge_saint], [
   [:left_lobe, :mass, [-0.38, 0.39, 0], "arm_0"],
   [:right_lobe, :mass, [0.38, 0.39, 0], "arm_1"]
 ]
-creature_motion :gel, pace: [210, 340, 460, 700],
+creature_motion :gel, support: true, pace: [210, 340, 460, 700],
   idle: { mass: stretch(1.07, 0.90, 1.05), crown: rotate(-6) },
   alert: { mass: stretch(0.92, 1.16, 0.93), crown: rotate(0, 18, -6) },
   windup: { mass: stretch(1.20, 0.62, 1.15).merge(move(0, 0, -0.12)) },
@@ -169,7 +174,7 @@ creature_motion :toad, pace: [175, 280, 420, 580],
 # through the cephalothorax, while the abdomen trails a pounce.
 spider_joints = arachnid_joints
 articulated :spider, %i[spider tarantula skin_holo_tarantula], spider_joints
-creature_motion :spider, pace: [170, 265, 360, 540],
+creature_motion :spider, ranged: true, pace: [170, 265, 360, 540],
   idle: { abdomen: rotate(-7), leg_0_1: rotate(0, 6, -5), leg_1_2: rotate(0, -6, 6) },
   alert: { left_fang: rotate(0, -26), right_fang: rotate(0, 26), leg_0_3: rotate(0, 11, 29), leg_1_3: rotate(0, -11, -26) },
   windup: { body: move(0, -0.07, -0.10), left_fang: rotate(0, -34), right_fang: rotate(0, 34),
@@ -184,3 +189,18 @@ creature_motion :spider, pace: [170, 265, 360, 540],
     spider_joints.select { |id, _, _, _| id.to_s.end_with?("_knee") }.to_h do |id, _, _, _|
       [id, rotate(0, 0, id.to_s.start_with?("leg_0") ? -63 : 63)]
     end)
+
+phrase :tree, :evade, 385, {
+  95 => { trunk: rotate(0, -12, 18), crown: rotate(6, 0, -21) },
+  220 => { trunk: rotate(0, 4, -7), crown: rotate(0, 0, 13) },
+  385 => { trunk: neutral, crown: neutral }
+}, additive: true, layer: :evasion, mask: { trunk: 1, crown: 0.8 }, transition: 35
+
+%i[badger mouse].each do |family|
+  phrase family, :lob, 635, {
+    190 => { body: rotate(-20, 22).merge(move(0, 0.10, -0.12)), right_front: rotate(-105, 0, 26) },
+    300 => { body: rotate(16, -23).merge(move(0, 0.07, 0.13)), right_front: rotate(-54, -20, -15), head: rotate(11) },
+    415 => { body: rotate(8, -15), right_front: rotate(-19), tail: rotate(0, 18) },
+    635 => { body: neutral, right_front: neutral, head: neutral, tail: neutral }
+  }, transition: 55
+end

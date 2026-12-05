@@ -2,7 +2,6 @@
 # Prototype models in local coordinates, facing +Z. Parts are independently named.
 rigs = File.expand_path("../animation/rigs.rb", __dir__)
 instance_eval(File.read(rigs), rigs)
-animation_catalog(File.expand_path("../animation/clips.rb", __dir__))
 
 model :chibi do
   skeleton :humanoid
@@ -722,6 +721,9 @@ end
 %w[woodland plains murky_swamp caves desert later_cycles].each do |catalog|
   creature_catalog(File.expand_path("../animation/#{catalog}.rb", __dir__))
 end
+
+animation_catalog(File.expand_path("../animation/clips.rb", __dir__))
+animation_catalog(File.expand_path("../animation/actions.rb", __dir__))
 
 scene :woodland_clearing do
   formation

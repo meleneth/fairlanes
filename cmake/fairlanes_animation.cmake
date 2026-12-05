@@ -42,10 +42,13 @@ set(animation_generated_dir "${CMAKE_CURRENT_BINARY_DIR}/animation")
 set(animation_scene "${CMAKE_CURRENT_SOURCE_DIR}/assets/mobile/scenes/woodland.rb")
 file(GLOB battlefield_meshes CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/assets/mobile/meshes/*.obj")
 file(GLOB creature_animation_catalogs CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/assets/mobile/animation/*.rb")
-list(REMOVE_ITEM creature_animation_catalogs "${CMAKE_CURRENT_SOURCE_DIR}/assets/mobile/animation/clips.rb")
+list(REMOVE_ITEM creature_animation_catalogs
+  "${CMAKE_CURRENT_SOURCE_DIR}/assets/mobile/animation/clips.rb"
+  "${CMAKE_CURRENT_SOURCE_DIR}/assets/mobile/animation/actions.rb")
 set(model_dsl_sources
   "${animation_scene}" ${creature_animation_catalogs}
-  scripts/battlefield_codegen.rb scripts/battlefield_animation_dsl.rb scripts/battlefield_mesh_compiler.rb
+  scripts/battlefield_codegen.rb scripts/battlefield_animation_dsl.rb
+  scripts/battlefield_animation_coverage.rb scripts/battlefield_mesh_compiler.rb
 )
 add_custom_command(
   OUTPUT "${animation_generated_dir}/battlefield_content.hpp"
@@ -55,14 +58,26 @@ add_custom_command(
   DEPENDS ${model_dsl_sources} ${battlefield_meshes}
   VERBATIM
 )
-add_custom_target(fairlanes_battlefield_model_content DEPENDS "${animation_generated_dir}/battlefield_content.hpp")
+file(GLOB_RECURSE animation_content_dsl CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/ruby/fairlanes_content/lib/*.rb")
+add_custom_command(
+  OUTPUT "${animation_generated_dir}/battlefield_actions.hpp"
+  COMMAND "${CMAKE_COMMAND}" -E make_directory "${animation_generated_dir}"
+  COMMAND ${FAIRLANES_RUBY_COMMAND} "${CMAKE_CURRENT_SOURCE_DIR}/scripts/battlefield_codegen.rb"
+    --actions "${animation_scene}" "${animation_generated_dir}/battlefield_actions.hpp"
+  DEPENDS ${model_dsl_sources} ${animation_content_dsl}
+    assets/mobile/animation/clips.rb assets/mobile/animation/actions.rb
+    scripts/fairlanes_content_declarations.rb
+  VERBATIM
+)
+add_custom_target(fairlanes_battlefield_model_content
+  DEPENDS "${animation_generated_dir}/battlefield_content.hpp" "${animation_generated_dir}/battlefield_actions.hpp")
 
 add_custom_command(
   OUTPUT "${animation_generated_dir}/rigs.txt"
   COMMAND "${CMAKE_COMMAND}" -E make_directory "${animation_generated_dir}"
   COMMAND ${FAIRLANES_RUBY_COMMAND} "${CMAKE_CURRENT_SOURCE_DIR}/scripts/battlefield_codegen.rb"
     --rigs "${animation_scene}" "${animation_generated_dir}/rigs.txt"
-  DEPENDS ${model_dsl_sources} assets/mobile/animation/clips.rb
+  DEPENDS ${model_dsl_sources} assets/mobile/animation/clips.rb assets/mobile/animation/actions.rb
   VERBATIM
 )
 add_custom_command(

@@ -24,7 +24,7 @@
   }.fetch(family)
   folded = { wing_0: rotate(0, -38, -41), wing_1: rotate(0, 38, 41) }
   flared = { wing_0: rotate(0, 16, stroke), wing_1: rotate(0, -16, -stroke) }
-  creature_motion family, pace: [wind, wind + 123, wind + 229, wind + 449],
+  creature_motion family, ranged: family == :bat, support: family == :raptor, pace: [wind, wind + 123, wind + 229, wind + 449],
     idle: { body: move(0, flyer ? 0.075 : 0.02, 0), head: rotate(-4, 9), tail: rotate(0, -7) },
     alert: { body: rotate(-6, 4, 12), head: rotate(-5, -19), tail_tip: rotate(0, 19) }.merge(flared),
     windup: { body: move(0, 0.10, -0.14).merge(rotate(-pitch / 2)), jaw: rotate(25), head: rotate(-9) }.merge(flared),
@@ -43,7 +43,7 @@
                    hind_0: rotate(0, 0, -stroke / 2), hind_1: rotate(0, 0, stroke / 2) }
     upstroke = downstroke.transform_values { |value| rotate(0, 0, -value.fetch(:rotation).last) }
     phrase family, :flight, period, { 0 => upstroke, period * 2 / 5 => downstroke, period => upstroke },
-           additive: true, loop: true, layer: :flight, mask: upstroke.transform_values { 0.65 }
+           additive: true, loop: true, layer: :flight, mask: upstroke.transform_values { 0.65 }, transition: 110
   end
 end
 

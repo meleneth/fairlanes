@@ -19,7 +19,7 @@
   end
   articulated family, models, joints
   wind = rigid ? 315 : 238
-  creature_motion family, pace: [wind, wind + 120, wind + 269, wind + 508],
+  creature_motion family, support: true, pace: [wind, wind + 120, wind + 269, wind + 508],
     idle: { body: move(0, rigid ? -0.009 : 0.042, 0), head: rotate(0, 7), core: stretch(1.12, 1.12, 1.05) },
     alert: { head: rotate(-9, -23), arm_0: rotate(-9, 3, -12), core: stretch(1.25, 1.25, 1.12) },
     windup: { body: move(0, -0.08, -0.08).merge(rotate(-13, 18)), arm_1: rotate(116, 8, 21),
@@ -83,7 +83,7 @@ end
   reptile_joints << [:"tail_#{i}", i.zero? ? :body : :"tail_#{i - 1}", [i * 0.04, 0.38 - i * 0.055, -0.51 - i * 0.17], "tail_#{i}"]
 end
 articulated :reptile, %i[salamander_model glass_lizard_model prism_newt_model chrome_gecko_model], reptile_joints
-creature_motion :reptile, pace: [169, 236, 364, 522],
+creature_motion :reptile, ranged: true, support: true, guard: true, pace: [169, 236, 364, 522],
   idle: { body: rotate(0, 4), head: rotate(-5, -7), tail_0: rotate(0, -8), tail_2: rotate(0, 12) },
   alert: { head: rotate(-16, 16), tail_0: rotate(0, 14), tail_2: rotate(-16, -16) },
   windup: { body: move(-0.05, -0.065, -0.10).merge(rotate(0, 17)), jaw: rotate(25), tail_0: rotate(0, -31) },
@@ -136,7 +136,7 @@ swimmer_joints = [
     i == 6 ? /\A(segment_6|tail_\d)\z/ : "segment_#{i}"]
 end
 articulated :swimmer, %i[berg_wyrm packet_snake bilge_eel swordfish_duelist narwhal_gunner], swimmer_joints
-creature_motion :swimmer, pace: [211, 335, 461, 680],
+creature_motion :swimmer, support: true, guard: true, pace: [211, 335, 461, 680],
   idle: { body: move(0, 0.041, 0), head: rotate(0, 7), segment_2: rotate(0, -11), segment_4: rotate(0, 14), segment_6: rotate(0, 11) },
   alert: { head: rotate(-13, -19), segment_1: rotate(0, 14), segment_3: rotate(0, -20), fin_1: rotate(0, 0, -24) },
   windup: { body: move(-0.12, 0.07, -0.14).merge(rotate(-10, 22)),
@@ -166,7 +166,7 @@ kraken_joints = [[:mantle, :root, [0, 0.59, 0], /\A(mantle|eye_\d)\z/]]
   end
 end
 articulated :kraken, %i[deck_kraken null_kraken], kraken_joints
-creature_motion :kraken, pace: [290, 439, 550, 830],
+creature_motion :kraken, ranged: true, pace: [290, 439, 550, 830],
   idle: { mantle: move(0, 0.04, 0), tentacle_0_1: rotate(0, -6, 12), tentacle_4_1: rotate(0, 11, -12),
           tentacle_2_2: rotate(14), tentacle_6_2: rotate(-17) },
   alert: { mantle: rotate(-7, 11), tentacle_0_1: rotate(0, 14, 28), tentacle_4_1: rotate(0, -14, -27) },
@@ -224,7 +224,7 @@ end
 articulated :orchid, [:neon_orchid], orchid_joints
 closed = 6.times.to_h { |i| [:"petal_#{i}", rotate(-27 * Math.sin(i * Math::PI / 3), 53 * Math.cos(i * Math::PI / 3))] }
 open = 6.times.to_h { |i| [:"petal_#{i}", rotate(13 * Math.sin(i * Math::PI / 3), -24 * Math.cos(i * Math::PI / 3))] }
-creature_motion :orchid, pace: [225, 325, 450, 700],
+creature_motion :orchid, ranged: true, support: true, pace: [225, 325, 450, 700],
   idle: { stem: rotate(0, 0, 4), bloom: rotate(0, 0, -12) },
   alert: { stem: rotate(-4, 0, -7), bloom: rotate(-10, 13, 13) }.merge(open),
   windup: { stem: rotate(-18), bloom: rotate(-12) }.merge(closed),
