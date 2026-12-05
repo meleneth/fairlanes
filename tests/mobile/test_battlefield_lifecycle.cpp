@@ -311,7 +311,7 @@ TEST_CASE("A deferred battlefield frame keeps occurrence times and resamples wit
   CHECK(impact->start == Approx(0.04));
   const auto evaluate_weapon = [&] {
     const auto shoulder = part(models, hero, "right_arm");
-    REQUIRE(shoulder != entt::null);
+    REQUIRE(shoulder != static_cast<entt::entity>(entt::null));
     return skeletal::point(models.project(shoulder, models.occupant(hero), false, {}, false)
                                .rigid.position, {0, 1, 0});
   };
