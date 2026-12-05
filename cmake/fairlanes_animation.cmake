@@ -60,3 +60,14 @@ add_custom_command(
   DEPENDS ${animation_compiler_dependencies} "${animation_generated_dir}/rigs.txt" cmake/embed_shader.cmake
   VERBATIM
 )
+
+
+add_library(fl_animation STATIC
+  src/fl/presentation/animation/assets.cpp
+  src/fl/presentation/animation/playback.cpp
+  "${animation_generated_dir}/battlefield_rigs.hpp"
+)
+target_include_directories(fl_animation PUBLIC src "${animation_generated_dir}")
+target_link_libraries(fl_animation PUBLIC ozz_animation EnTT::EnTT Boost::sml::system)
+target_compile_features(fl_animation PUBLIC cxx_std_20)
+fairlanes_set_warnings(fl_animation)

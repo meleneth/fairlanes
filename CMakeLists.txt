@@ -1095,6 +1095,7 @@ if(FL_BUILD_TESTS)
   file(GLOB_RECURSE TEST_SOURCES CONFIGURE_DEPENDS
     ${CMAKE_SOURCE_DIR}/tests/*.cpp
   )
+  list(FILTER TEST_SOURCES EXCLUDE REGEX "/tests/presentation/animation/")
   if(NOT FAIRLANES_BUILD_TUI)
     list(FILTER TEST_SOURCES EXCLUDE REGEX "/tests/widgets/")
   endif()
@@ -1139,6 +1140,12 @@ if(FL_BUILD_TESTS)
 
   include(Catch)
   catch_discover_tests(fairlanes_tests)
+
+  add_executable(fairlanes_animation_tests tests/presentation/animation/test_skeleton_playback.cpp)
+  target_link_libraries(fairlanes_animation_tests PRIVATE fl_animation Catch2::Catch2WithMain)
+  catch_discover_tests(fairlanes_animation_tests)
+  add_test(NAME fairlanes_animation_dsl
+    COMMAND ${FAIRLANES_RUBY_COMMAND} "${CMAKE_SOURCE_DIR}/scripts/test_battlefield_animation_dsl.rb")
 
   if(ENABLE_COVERAGE)
     add_dependencies(coverage fairlanes_tests)

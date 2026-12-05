@@ -1,47 +1,55 @@
 # frozen_string_literal: true
 # Prototype models in local coordinates, facing +Z. Parts are independently named.
+%w[rigs clips].each do |declarations|
+  file = File.expand_path("../animation/#{declarations}.rb", __dir__)
+  instance_eval(File.read(file), file)
+end
+
 model :chibi do
-  part :torso, shape: :oval, mesh: :torso, texture: "characters/parts/torso", at: [0,0.75,0], size: [0.53,0.61,0.38], material: :cloth, tint: [0.40,0.63,0.95]
-  part :head, shape: :oval, mesh: :head, texture: "characters/parts/head", at: [0,1.55,0], size: [0.63,0.61,0.54], material: :cloth, tint: [1,0.86,0.72]
-  part :helmet, shape: :oval, mesh: :helmet, texture: "characters/parts/helmet", at: [0,1.90,0], size: [0.66,0.35,0.57], material: :metal, tint: [0.40,0.63,0.95]
+  skeleton :humanoid
+  part :torso, attach_to: :chestplate, shape: :oval, mesh: :torso, texture: "characters/parts/torso", at: [0,0.75,0], size: [0.53,0.61,0.38], material: :cloth, tint: [0.40,0.63,0.95]
+  part :head, attach_to: :head, shape: :oval, mesh: :head, texture: "characters/parts/head", at: [0,1.55,0], size: [0.63,0.61,0.54], material: :cloth, tint: [1,0.86,0.72]
+  part :helmet, attach_to: :helmet, shape: :oval, mesh: :helmet, texture: "characters/parts/helmet", at: [0,1.90,0], size: [0.66,0.35,0.57], material: :metal, tint: [0.40,0.63,0.95]
   %i[left right].zip([-1,1]).each do |side, sign|
-    part :"#{side}_boot", shape: :oval, mesh: :boot, texture: "characters/parts/boot", at: [sign*0.26,0.23,0], size: [0.23,0.25,0.31], material: :cloth, tint: [0.43,0.32,0.25]
-    part :"#{side}_shoulder", shape: :oval, mesh: :shoulder, texture: "characters/parts/shoulder", at: [sign*0.58,0.91,0], size: [0.25,0.24,0.26], material: :metal, tint: [0.40,0.63,0.95]
-    part :"#{side}_arm", shape: :oval, mesh: :arm, texture: "characters/parts/arm", at: [sign*0.58,0.62,0], size: [0.18,0.34,0.18], material: :cloth, tint: [1,0.86,0.72]
-    part :"#{side}_eye", shape: :oval, mesh: :eye, texture: "characters/parts/eye", at: [sign*0.22,1.58,0.50], size: [0.078,0.10,0.045], material: :cloth, tint: [0.11,0.12,0.10]
+    part :"#{side}_boot", attach_to: :"#{side}_foot", shape: :oval, mesh: :boot, texture: "characters/parts/boot", at: [sign*0.26,0.23,0], size: [0.23,0.25,0.31], material: :cloth, tint: [0.43,0.32,0.25]
+    part :"#{side}_shoulder", attach_to: :"#{side}_shoulder", shape: :oval, mesh: :shoulder, texture: "characters/parts/shoulder", at: [sign*0.58,0.91,0], size: [0.25,0.24,0.26], material: :metal, tint: [0.40,0.63,0.95]
+    part :"#{side}_arm", attach_to: :"#{side}_elbow", shape: :oval, mesh: :arm, texture: "characters/parts/arm", at: [sign*0.58,0.62,0], size: [0.18,0.34,0.18], material: :cloth, tint: [1,0.86,0.72]
+    part :"#{side}_eye", attach_to: :head, shape: :oval, mesh: :eye, texture: "characters/parts/eye", at: [sign*0.22,1.58,0.50], size: [0.078,0.10,0.045], material: :cloth, tint: [0.11,0.12,0.10]
   end
-  part :shield, shape: :oval, mesh: :shield, texture: "characters/parts/shield", at: [-0.76,0.69,0.22], size: [0.36,0.49,0.12], material: :metal, tint: [0.4,0.63,0.95]
-  part :sword, shape: :box, mesh: :sword, texture: "characters/parts/sword", at: [0.80,1.03,0], size: [0.14,0.71,0.13], material: :metal, tint: [0.95,0.97,1]
-  part :sword_guard, shape: :box, mesh: :sword_guard, texture: "characters/parts/sword_guard", at: [0.80,0.70,0], size: [0.22,0.08,0.12], material: :metal, tint: [0.92,0.66,0.29]
+  part :shield, attach_to: :shield, shape: :oval, mesh: :shield, texture: "characters/parts/shield", at: [-0.76,0.69,0.22], size: [0.36,0.49,0.12], material: :metal, tint: [0.4,0.63,0.95]
+  part :sword, attach_to: :weapon, shape: :box, mesh: :sword, texture: "characters/parts/sword", at: [0.80,1.03,0], size: [0.14,0.71,0.13], material: :metal, tint: [0.95,0.97,1]
+  part :sword_guard, attach_to: :weapon, shape: :box, mesh: :sword_guard, texture: "characters/parts/sword_guard", at: [0.80,0.70,0], size: [0.22,0.08,0.12], material: :metal, tint: [0.92,0.66,0.29]
 end
 
 # Alternative equipment parts share the same local attachment coordinates.
 model :gear_variants do
-  part :cloth_helm, shape: :oval, mesh: :wizard_hat, texture: "characters/parts/wizard_hat", at: [0,2.45,0], size: [0.88,0.35,0.79], material: :cloth, tint: [0.49,0.35,0.82]
-  part :leather_helm, shape: :oval, mesh: :leather_cap, texture: "characters/parts/leather_cap", at: [0,1.91,0], size: [0.67,0.32,0.58], material: :cloth, tint: [0.64,0.40,0.24]
-  part :plate_chest, shape: :oval, mesh: :plate_chest, texture: "characters/parts/plate_chest", at: [0,0.75,0], size: [0.56,0.60,0.40], material: :metal, tint: [0.72,0.78,0.89]
-  part :leather_chest, shape: :oval, mesh: :leather_chest, texture: "characters/parts/leather_chest", at: [0,0.75,0], size: [0.55,0.60,0.40], material: :cloth, tint: [0.68,0.43,0.26]
-  part :axe, shape: :oval, mesh: :axe_head, texture: "characters/parts/axe_head", at: [0.80,1.35,0], size: [0.36,0.34,0.19], material: :metal, tint: [0.88,0.90,0.94]
-  part :staff, shape: :oval, mesh: :staff, texture: "characters/parts/staff", at: [0.80,1.02,0], size: [0.24,0.97,0.24], material: :cloth, tint: [0.75,0.52,0.25]
-  part :bow, shape: :oval, mesh: :bow, texture: "characters/parts/bow", at: [0.80,0.95,0], size: [0.32,0.75,0.19], material: :cloth, tint: [0.83,0.58,0.28]
-  part :focus, shape: :oval, mesh: :focus, texture: "characters/parts/focus", at: [-0.76,0.8,0.16], size: [0.24,0.24,0.24], material: :metal, tint: [0.57,0.83,1.0]
-  part :cape, shape: :oval, mesh: :cape, texture: "characters/parts/cape", at: [0,0.96,-0.46], size: [0.54,0.39,0.18], material: :cloth, tint: [0.48,0.22,0.65]
+  skeleton :humanoid
+  part :cloth_helm, attach_to: :helmet, shape: :oval, mesh: :wizard_hat, texture: "characters/parts/wizard_hat", at: [0,2.45,0], size: [0.88,0.35,0.79], material: :cloth, tint: [0.49,0.35,0.82]
+  part :leather_helm, attach_to: :helmet, shape: :oval, mesh: :leather_cap, texture: "characters/parts/leather_cap", at: [0,1.91,0], size: [0.67,0.32,0.58], material: :cloth, tint: [0.64,0.40,0.24]
+  part :plate_chest, attach_to: :chestplate, shape: :oval, mesh: :plate_chest, texture: "characters/parts/plate_chest", at: [0,0.75,0], size: [0.56,0.60,0.40], material: :metal, tint: [0.72,0.78,0.89]
+  part :leather_chest, attach_to: :chestplate, shape: :oval, mesh: :leather_chest, texture: "characters/parts/leather_chest", at: [0,0.75,0], size: [0.55,0.60,0.40], material: :cloth, tint: [0.68,0.43,0.26]
+  part :axe, attach_to: :weapon, shape: :oval, mesh: :axe_head, texture: "characters/parts/axe_head", at: [0.80,1.35,0], size: [0.36,0.34,0.19], material: :metal, tint: [0.88,0.90,0.94]
+  part :staff, attach_to: :weapon, shape: :oval, mesh: :staff, texture: "characters/parts/staff", at: [0.80,1.02,0], size: [0.24,0.97,0.24], material: :cloth, tint: [0.75,0.52,0.25]
+  part :bow, attach_to: :weapon, shape: :oval, mesh: :bow, texture: "characters/parts/bow", at: [0.80,0.95,0], size: [0.32,0.75,0.19], material: :cloth, tint: [0.83,0.58,0.28]
+  part :focus, attach_to: :shield, shape: :oval, mesh: :focus, texture: "characters/parts/focus", at: [-0.76,0.8,0.16], size: [0.24,0.24,0.24], material: :metal, tint: [0.57,0.83,1.0]
+  part :cape, attach_to: :cloak, shape: :oval, mesh: :cape, texture: "characters/parts/cape", at: [0,0.96,-0.46], size: [0.54,0.39,0.18], material: :cloth, tint: [0.48,0.22,0.65]
 end
 
 
 # Small modular silhouette accents; all attachment positions use hero local space.
 model :hero_details do
-  part :hair_short, shape: :oval, mesh: :head, at: [0,1.90,-0.14], size: [0.55,0.27,0.47], material: :cloth, tint: [0.23,0.12,0.07]
-  part :hair_long, shape: :oval, mesh: :head, at: [0,1.56,-0.40], size: [0.49,0.55,0.25], material: :cloth, tint: [0.75,0.47,0.16]
-  part :hair_crest, shape: :oval, mesh: :horn, at: [0,1.99,-0.08], size: [0.20,0.36,0.35], material: :cloth, tint: [0.28,0.18,0.12]
-  part :beard, shape: :oval, mesh: :head, at: [0,1.28,0.43], size: [0.28,0.23,0.15], material: :cloth, tint: [0.29,0.17,0.10]
-  part :robe_skirt, shape: :oval, mesh: :cape, at: [0,0.43,0], size: [0.55,0.48,0.38], material: :cloth, tint: [0.36,0.25,0.68]
-  part :robe_sash, shape: :oval, at: [0,0.67,0], size: [0.55,0.09,0.40], material: :cloth, tint: [0.90,0.72,0.33]
-  part :leather_belt, shape: :oval, at: [0,0.55,0], size: [0.55,0.10,0.41], material: :cloth, tint: [0.30,0.17,0.09]
-  part :leather_buckle, shape: :box, at: [0,0.55,0.42], size: [0.18,0.16,0.08], material: :metal, tint: [0.78,0.58,0.26]
-  part :plate_crest, shape: :oval, mesh: :focus, at: [0,0.93,0.40], size: [0.18,0.23,0.10], material: :metal, tint: [0.95,0.73,0.29]
-  part :staff_gem, shape: :oval, mesh: :focus, at: [0.80,1.92,0], size: [0.17,0.23,0.17], material: :metal, tint: [0.48,0.94,1]
-  part :blade_gem, shape: :oval, mesh: :focus, at: [0.80,0.76,0.11], size: [0.09,0.11,0.06], material: :metal, tint: [0.61,0.83,1]
+  skeleton :humanoid
+  part :hair_short, attach_to: :head, shape: :oval, mesh: :head, at: [0,1.90,-0.14], size: [0.55,0.27,0.47], material: :cloth, tint: [0.23,0.12,0.07]
+  part :hair_long, attach_to: :head, shape: :oval, mesh: :head, at: [0,1.56,-0.40], size: [0.49,0.55,0.25], material: :cloth, tint: [0.75,0.47,0.16]
+  part :hair_crest, attach_to: :head, shape: :oval, mesh: :horn, at: [0,1.99,-0.08], size: [0.20,0.36,0.35], material: :cloth, tint: [0.28,0.18,0.12]
+  part :beard, attach_to: :head, shape: :oval, mesh: :head, at: [0,1.28,0.43], size: [0.28,0.23,0.15], material: :cloth, tint: [0.29,0.17,0.10]
+  part :robe_skirt, attach_to: :ornaments, shape: :oval, mesh: :cape, at: [0,0.43,0], size: [0.55,0.48,0.38], material: :cloth, tint: [0.36,0.25,0.68]
+  part :robe_sash, attach_to: :ornaments, shape: :oval, at: [0,0.67,0], size: [0.55,0.09,0.40], material: :cloth, tint: [0.90,0.72,0.33]
+  part :leather_belt, attach_to: :ornaments, shape: :oval, at: [0,0.55,0], size: [0.55,0.10,0.41], material: :cloth, tint: [0.30,0.17,0.09]
+  part :leather_buckle, attach_to: :ornaments, shape: :box, at: [0,0.55,0.42], size: [0.18,0.16,0.08], material: :metal, tint: [0.78,0.58,0.26]
+  part :plate_crest, attach_to: :chestplate, shape: :oval, mesh: :focus, at: [0,0.93,0.40], size: [0.18,0.23,0.10], material: :metal, tint: [0.95,0.73,0.29]
+  part :staff_gem, attach_to: :weapon, shape: :oval, mesh: :focus, at: [0.80,1.92,0], size: [0.17,0.23,0.17], material: :metal, tint: [0.48,0.94,1]
+  part :blade_gem, attach_to: :weapon, shape: :oval, mesh: :focus, at: [0.80,0.76,0.11], size: [0.09,0.11,0.06], material: :metal, tint: [0.61,0.83,1]
 end
 
 model :oak do
@@ -77,17 +85,25 @@ end
   wolf: [[0.47,0.31,0.72], [0.36,0.32,0.39], [0.14,0.23,0.09], [0.51,0.63,0.45]]
 }.each do |name, (body, head, ear, fur)|
   model name do
-    part :body, shape: :oval, mesh: :torso, texture: "monsters/#{name}/body", at: [0,body[1]+0.15,0], size: body, material: :cloth, tint: fur
-    part :head, shape: :oval, mesh: :head, texture: "monsters/#{name}/head", at: [0,body[1]+0.30,body[2]*0.75], size: head, material: :cloth, tint: fur
+    wolf_rig = name == :wolf
+    if wolf_rig
+      skeleton :quadruped, proportions: {
+        body: { translation: [0, body[1] + 0.15, 0] },
+        head: { translation: [0, 0.09, body[2] * 0.75 - 0.33] },
+        tail: { translation: [0, -0.05, -body[2] * 0.88] }
+      }
+    end
+    part :body, attach_to: (wolf_rig ? :body : nil), shape: :oval, mesh: :torso, texture: "monsters/#{name}/body", at: [0,body[1]+0.15,0], size: body, material: :cloth, tint: fur
+    part :head, attach_to: (wolf_rig ? :head : nil), shape: :oval, mesh: :head, texture: "monsters/#{name}/head", at: [0,body[1]+0.30,body[2]*0.75], size: head, material: :cloth, tint: fur
     [-1,1].each_with_index do |sign, index|
-      part :"ear_#{index}", shape: :oval, mesh: (name == :wolf || name == :cat ? :wolf_ear : (name == :mouse ? :head : :arm)), texture: "monsters/#{name}/ear", at: [sign*head[0]*0.65,body[1]+0.30+head[1]*0.9,body[2]*0.72], size: ear, material: :cloth, tint: fur
-      part :"eye_#{index}", shape: :oval, mesh: :eye, texture: "monsters/#{name}/eye", at: [sign*head[0]*0.55,body[1]+0.37,body[2]*0.75+head[2]*0.84], size: [0.055,0.066,0.035], material: :cloth, tint: [0.08,0.06,0.05]
+      part :"ear_#{index}", attach_to: (wolf_rig ? :head : nil), shape: :oval, mesh: (name == :wolf || name == :cat ? :wolf_ear : (name == :mouse ? :head : :arm)), texture: "monsters/#{name}/ear", at: [sign*head[0]*0.65,body[1]+0.30+head[1]*0.9,body[2]*0.72], size: ear, material: :cloth, tint: fur
+      part :"eye_#{index}", attach_to: (wolf_rig ? :head : nil), shape: :oval, mesh: :eye, texture: "monsters/#{name}/eye", at: [sign*head[0]*0.55,body[1]+0.37,body[2]*0.75+head[2]*0.84], size: [0.055,0.066,0.035], material: :cloth, tint: [0.08,0.06,0.05]
       [-1,1].each_with_index do |rank, row|
-        part :"paw_#{index}_#{row}", shape: :oval, mesh: :boot, texture: "monsters/#{name}/paw", at: [sign*body[0]*0.65,0.17,rank*body[2]*0.58], size: [0.13,0.18,0.19], material: :cloth, tint: fur
+        part :"paw_#{index}_#{row}", attach_to: (wolf_rig ? :"#{sign < 0 ? :left : :right}_#{rank < 0 ? :rear : :front}_paw" : nil), shape: :oval, mesh: :boot, texture: "monsters/#{name}/paw", at: [sign*body[0]*0.65,0.17,rank*body[2]*0.58], size: [0.13,0.18,0.19], material: :cloth, tint: fur
       end
     end
-    part :muzzle, shape: :oval, mesh: (name == :wolf ? :wolf_muzzle : :head), texture: "monsters/#{name}/muzzle", at: [0,body[1]+0.19,body[2]*0.75+head[2]*(name == :wolf ? 0.84 : 0.8)], size: (name == :wolf ? [head[0]*0.50,0.13,0.28] : [head[0]*0.64,0.13,0.20]), material: :cloth, tint: [0.89,0.83,0.72]
-    part :nose, shape: :oval, mesh: :eye, texture: "monsters/#{name}/nose", at: [0,body[1]+0.24,body[2]*0.75+head[2]+(name == :wolf ? 0.20 : 0.14)], size: [0.085,0.06,0.05], material: :cloth, tint: [0.13,0.09,0.07]
+    part :muzzle, attach_to: (wolf_rig ? :jaw : nil), shape: :oval, mesh: (name == :wolf ? :wolf_muzzle : :head), texture: "monsters/#{name}/muzzle", at: [0,body[1]+0.19,body[2]*0.75+head[2]*(name == :wolf ? 0.84 : 0.8)], size: (name == :wolf ? [head[0]*0.50,0.13,0.28] : [head[0]*0.64,0.13,0.20]), material: :cloth, tint: [0.89,0.83,0.72]
+    part :nose, attach_to: (wolf_rig ? :head : nil), shape: :oval, mesh: :eye, texture: "monsters/#{name}/nose", at: [0,body[1]+0.24,body[2]*0.75+head[2]+(name == :wolf ? 0.20 : 0.14)], size: [0.085,0.06,0.05], material: :cloth, tint: [0.13,0.09,0.07]
     case name
     when :mouse
       # A long, narrow segmented tail and prominent round ears distinguish the mouse.
@@ -116,7 +132,7 @@ end
       part :mantle, shape: :oval, mesh: :torso, texture: "monsters/badger/mantle", at: [0,body[1]+0.35,-0.05], size: [0.48,0.20,0.59], material: :cloth, tint: [0.76,0.75,0.68]
       part :crown, shape: :oval, mesh: :head, texture: "monsters/badger/crown", at: [0,body[1]+0.52,body[2]*0.75], size: [0.30,0.16,0.30], material: :cloth, tint: [0.76,0.75,0.68]
     else
-      part :tail, shape: :oval, mesh: :arm, texture: "monsters/#{name}/tail", at: [0,body[1]+0.10,-body[2]-(name == :wolf ? 0.02 : 0.15)], size: [name == :wolf ? 0.15 : 0.09,name == :hare ? 0.13 : 0.16,name == :hare ? 0.13 : 0.37], material: :cloth, tint: fur
+      part :tail, attach_to: (wolf_rig ? :tail : nil), shape: :oval, mesh: :arm, texture: "monsters/#{name}/tail", at: [0,body[1]+0.10,-body[2]-(name == :wolf ? 0.02 : 0.15)], size: [name == :wolf ? 0.15 : 0.09,name == :hare ? 0.13 : 0.16,name == :hare ? 0.13 : 0.37], material: :cloth, tint: fur
     end
   end
 end
@@ -482,7 +498,7 @@ monster_model :prairie_meerkat, of: :meerkat
       part :rifle_receiver, shape: :oval, mesh: :stone_block, texture: "monsters/rifle_hare/rifle_receiver", at: [0.34,0.64,0.11], size: [0.08,0.08,0.15], material: :metal, tint: [0.62,0.68,0.66]
       part :rifle_barrel, shape: :oval, mesh: :arm, texture: "monsters/rifle_hare/rifle_barrel", at: [0.34,0.65,0.49], size: [0.048,0.045,0.32], material: :metal, tint: [0.60,0.65,0.63]
     when :trench_wolf
-      part :collar, shape: :oval, mesh: :torso, texture: "monsters/trench_wolf/collar", at: [0,0.48,0.44], size: [0.39,0.31,0.13], material: :metal, tint: [0.62,0.65,0.59]
+      part :collar, attach_to: :neck, shape: :oval, mesh: :torso, texture: "monsters/trench_wolf/collar", at: [0,0.48,0.44], size: [0.39,0.31,0.13], material: :metal, tint: [0.62,0.65,0.59]
     when :grenadier_badger
       part :satchel, shape: :oval, mesh: :leather_chest, texture: "monsters/grenadier_badger/satchel", at: [0.53,0.56,0.06], size: [0.16,0.28,0.29], material: :cloth, tint: [0.81,0.70,0.54]
     end
