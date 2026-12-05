@@ -74,8 +74,16 @@ TEST_CASE("PartyGearing equips the same armor kind already being worn",
   party.add_item(cloth_mainhand);
   party.add_item(necklace);
 
+  std::vector<fl::events::EquipmentEquipped> changes;
+  auto equipped = party.party_bus().subscribe<fl::events::EquipmentEquipped>([&](const auto& event) {
+    CHECK(event.source == fl::events::EquipmentChangeSource::Automatic);
+    CHECK(closet.equipped_item(event.slot) == event.item);
+    CHECK_FALSE(inventory_contains(party, event.item));
+    changes.push_back(event);
+  });
   const auto previous_log_size = party.log().size();
   fl::ecs::systems::PartyGearing::commit(party_ctx);
+  REQUIRE(changes.size() == 3);
 
   REQUIRE(closet.helm == cloth_helm);
   REQUIRE(closet.mainhand == leather_mainhand);

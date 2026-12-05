@@ -55,8 +55,9 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe,
   bool layout_dirty = true;
   std::size_t selected = 0;
   Navigation navigation;
-  BattlefieldScene battlefield;
-  CombatInspection inspection;
+  BattlefieldModels battlefield_models;
+  BattlefieldScene battlefield{battlefield_models};
+  CombatInspection inspection{battlefield_models};
   BestiaryView bestiary;
   bool chaos_game=false;
   std::size_t journey_selected=0;
@@ -97,12 +98,22 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe,
   };
   OutcomeWiring outcomes;
   BattlefieldLifecycle battlefield_lifecycle;
+  const auto bind_battlefield = [&] {
+    battlefield_lifecycle.close();
+    battlefield_models.reset();
+    if (navigation.current() != Screen::Combat) return;
+    battlefield_lifecycle.open(*active, selected);
+    battlefield_lifecycle.apply(battlefield_models);
+    battlefield_models.evaluate(active->clock.elapsed_beats());
+    if (inspection.visible() && !battlefield_models.contains(inspection.entity())) inspection.clear();
+  };
+  auto visual_removed = battlefield_models.observe_removal([&](const VisualActorRemoved& event) {
+    if (inspection.entity() == event.actor) inspection.clear();
+  });
   const auto bind_party = [&] {
     const auto events=active->party_events(selected).outcomes;
     outcomes.bind_party(events, character, towers);
-    battlefield_lifecycle.bind(events);
-    battlefield.reset_models();
-    battlefield.update_models(battlefield_roster(active->account, selected));
+    bind_battlefield();
   };
   bind_party();
   outcomes.bind_story(active->story_outcomes, story, navigation);
@@ -137,6 +148,7 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe,
   auto screen_changed = navigation.observe([&](const ScreenChanged& change) {
     active_game().events.publish(fl::events::SimulationViewPaused{
         change.current == Screen::Bestiary});
+    bind_battlefield();
     gestures.cancel();
     if (change.current == Screen::Combat) {
       character.inspected = inspection.player() ? inspection.entity() : entt::null;
@@ -304,8 +316,10 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe,
       switch (event.type) {
       case SDL_EVENT_QUIT: running = false; break;
       case SDL_EVENT_KEY_DOWN:
-        if (!paused && !event.key.repeat &&
-            (event.key.key == SDLK_ESCAPE || event.key.key == SDLK_AC_BACK)) back.publish(BackRequested{});
+        if (!paused && !event.key.repeat) {
+          if (event.key.key == SDLK_ESCAPE || event.key.key == SDLK_AC_BACK) back.publish(BackRequested{});
+          if (event.key.key == SDLK_F8) battlefield.toggle_animation_debug();
+        }
         break;
       case SDL_EVENT_WINDOW_RESIZED:
       case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
@@ -382,21 +396,9 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe,
       if (navigation.current() == Screen::Bestiary) bestiary.advance(frame_seconds);
       game.events.publish(fl::events::WallTimeElapsed{frame_seconds});
       game.events.publish(fl::events::RenderPreparationRequested{});
-      const auto model_changes=battlefield_lifecycle.consume();
-      if (model_changes.structure)
-        battlefield.update_models(battlefield_roster(account, selected));
-      else for(auto member:model_changes.equipment)
-        if(account.reg().valid(member))
-          battlefield.update_equipment(member,equipment_appearance(account.reg(),member));
+      battlefield_lifecycle.apply(battlefield_models);
       if (canvas_ready) {
         const auto& parties = account.account_data().parties();
-        if (inspection.visible()) {
-          const auto entity = inspection.entity();
-          const auto* party = selected < parties.size() ? &parties[selected] : nullptr;
-          const bool enrolled = party && (inspection.player() ? party->members().contains(entity)
-              : party->has_encounter() && party->encounter_data().is_bad_guy(entity));
-          if (!enrolled || !account.reg().valid(entity)) inspection.clear();
-        }
         if ((navigation.current() == Screen::Character || navigation.current() == Screen::Equipment || navigation.current() == Screen::Skills) &&
             (selected >= parties.size() || !account.reg().valid(character.inspected) ||
              !parties[selected].members().contains(character.inspected))) {
@@ -435,7 +437,10 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe,
           button(renderer,zoo_button(combat_layout.title),"Zoo");
           button(renderer,chaos_button(combat_layout.title),"Chaos",static_cast<bool>(chaos_game));
           const auto region = combat_layout.battlefield;
-          if (!battlefield.draw(renderer, region, battlefield_roster(account, selected)) && !battlefield.error().empty())
+          const auto beat = game.clock.elapsed_beats();
+          battlefield_models.evaluate(beat);
+          if (!battlefield.draw(renderer, region, battlefield_roster(account, selected, battlefield_models, beat)) &&
+              !battlefield.error().empty())
             label(renderer, region.x + 4, region.y + 4, "3D unavailable");
           if (inspection.visible())
             inspection.draw(renderer, combat_layout.log, account, character.feedback);

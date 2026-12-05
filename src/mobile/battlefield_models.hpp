@@ -1,21 +1,26 @@
 #pragma once
-#include <entt/entity/registry.hpp>
+
+#include "battlefield_content.hpp"
+#include "battlefield_rigs.hpp"
+#include "battlefield_roster.hpp"
+#include "fl/presentation/animation/playback.hpp"
+
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstdint>
 #include <span>
-#include <vector>
+#include <unordered_map>
 #include <utility>
-#include <cmath>
-#include "battlefield_content.hpp"
-#include "battlefield_roster.hpp"
+#include <vector>
 
 namespace fl::mobile {
-// Presentation-only entities. Asset definitions are immutable and shared;
-// neither these entities nor their lifecycle belong to the simulation registry.
+namespace skeletal = fl::presentation::animation;
+using ModelVector = skeletal::Vector;
+
+// The scene registry owns both actor roots and independently managed mesh
+// attachments. Only their source identifiers refer to the simulation world.
 struct ModelOwner { entt::entity root; };
-struct ModelSource { entt::entity combatant; bool hostile; };
-using ModelVector = std::array<float,3>;
 struct ModelPart { std::string_view id; };
 struct ModelLocalTransform { ModelVector position, scale; };
 struct ModelMesh {
@@ -29,14 +34,69 @@ struct ModelMaterial {
   std::string_view texture;
   bool detail;
 };
-struct ModelWorldTransform { ModelVector position, scale; float facing; };
-struct ModelWorldTint { ModelVector value; };
+struct ActorParts { std::vector<entt::entity> ordered; };
+
+inline double presentation_time(std::uint64_t beat) {
+  return static_cast<double>(beat) / seerin::BEATS_PER_SEC;
+}
+
+enum class PartGroup { Core, Head, Chest, Shoulders, Boots, Mainhand, Offhand, Cape };
+
+inline PartGroup part_group(std::string_view id) {
+  if (id == "helmet" || id == "cloth_helm" || id == "leather_helm" ||
+      id.starts_with("hair_") || id == "beard") return PartGroup::Head;
+  if (id == "torso" || id == "plate_chest" || id == "leather_chest" || id.starts_with("robe_") ||
+      id == "leather_belt" || id == "leather_buckle" || id == "plate_crest") return PartGroup::Chest;
+  if (id.ends_with("_shoulder")) return PartGroup::Shoulders;
+  if (id.ends_with("_boot")) return PartGroup::Boots;
+  if (id == "shield" || id == "focus") return PartGroup::Offhand;
+  if (id == "sword" || id == "sword_guard" || id == "axe" || id == "staff" ||
+      id == "bow" || id.ends_with("_gem")) return PartGroup::Mainhand;
+  if (id == "cape") return PartGroup::Cape;
+  return PartGroup::Core;
+}
+
+inline bool affected_by(PartGroup group, fl::loot::EquipmentSlot slot) {
+  using Slot = fl::loot::EquipmentSlot;
+  switch (slot) {
+    case Slot::helm: return group == PartGroup::Head;
+    case Slot::chest: return group == PartGroup::Chest || group == PartGroup::Shoulders;
+    case Slot::sleeves: return group == PartGroup::Shoulders;
+    case Slot::boots: return group == PartGroup::Boots;
+    case Slot::mainhand: return group == PartGroup::Mainhand;
+    case Slot::offhand: return group == PartGroup::Offhand;
+    case Slot::cape: return group == PartGroup::Cape;
+    default: return false;
+  }
+}
+
+inline std::optional<fl::loot::EquipmentSlot> tint_slot(std::string_view id,
+                                                       const EquipmentAppearance& appearance) {
+  using Slot = fl::loot::EquipmentSlot;
+  switch (part_group(id)) {
+    case PartGroup::Head:
+      if (!id.starts_with("hair_") && id != "beard") return Slot::helm;
+      break;
+    case PartGroup::Chest:
+      if (id == "torso" || id.ends_with("_chest") || id == "robe_skirt") return Slot::chest;
+      break;
+    case PartGroup::Shoulders: return appearance.sleeves == ArmorVisual::Plate ? Slot::sleeves : Slot::chest;
+    case PartGroup::Boots: return Slot::boots;
+    case PartGroup::Mainhand:
+      if (!id.ends_with("_gem")) return Slot::mainhand;
+      break;
+    case PartGroup::Offhand: return Slot::offhand;
+    case PartGroup::Cape: return Slot::cape;
+    case PartGroup::Core: break;
+  }
+  return std::nullopt;
+}
 
 template<class Emit>
-void select_model_parts(const BattlefieldOccupant& member,bool hostile,Emit&& emit) {
+void select_model_parts(const ModelAssignment& member,Emit&& emit) {
   const auto& appearance=member.appearance;
   const auto style=static_cast<std::uint32_t>(member.entity)%5U;
-  if(hostile) {
+  if(member.hostile) {
     const auto parts=member.monster ? battlefield_content::monster_parts(*member.monster) :
       std::span<const battlefield_content::Part>{battlefield_content::scarecrow};
     for(const auto& part:parts) emit(part, false);
@@ -54,7 +114,6 @@ void select_model_parts(const BattlefieldOccupant& member,bool hostile,Emit&& em
       }
   };
   for(auto part:battlefield_content::chibi) {
-    if(!hostile) {
       if(part.id=="helmet" && appearance.head!=ArmorVisual::Plate) continue;
       if(part.id=="torso" && (appearance.chest==ArmorVisual::Leather || appearance.chest==ArmorVisual::Plate)) continue;
       if(part.id.ends_with("_shoulder") && appearance.sleeves!=ArmorVisual::Plate && appearance.chest!=ArmorVisual::Plate) continue;
@@ -63,10 +122,9 @@ void select_model_parts(const BattlefieldOccupant& member,bool hostile,Emit&& em
       if(part.id.ends_with("_boot") && appearance.boots==ArmorVisual::Plate) {
         part.material=battlefield_content::Material::Metal; part.tint={0.72F,0.78F,0.89F};
       }
-    }
     emit(part, false);
   }
-  if(!hostile) {
+  {
     using Slot=fl::loot::EquipmentSlot;
     if(appearance.head==ArmorVisual::Bare) {
       if(style==0U || style==3U) detail("hair_short");
@@ -94,169 +152,339 @@ void select_model_parts(const BattlefieldOccupant& member,bool hostile,Emit&& em
   }
 }
 
-// Stable part identities across frames and equipment changes. The ordered
-// handles preserve prefab submission order independently of EnTT storage order.
-class BattlefieldModels {
-  struct Actor {
-    entt::entity root{entt::null};
-    std::vector<entt::entity> parts;
-  };
-  entt::registry registry_;
-  std::array<Actor,battlefield_capacity*2> actors_{};
+struct VisualActorRemoved { entt::entity actor; };
+using BattlefieldModelBus = seerin::VariantBus<std::variant<VisualActorRemoved>>;
 
-  void clear(Actor& actor) {
-    for(auto id:actor.parts) registry_.destroy(id);
-    actor.parts.clear();
-    if(actor.root!=entt::null) registry_.destroy(actor.root);
-    actor.root=entt::null;
+class BattlefieldModels {
+  BattlefieldModelBus events_;
+  skeletal::RigLibrary assets_{battlefield_rigs};
+  entt::registry registry_;
+  skeletal::AnimationSystem animation_{registry_};
+  fl::presentation::CombatAnimationTimeline legacy_;
+  std::unordered_map<entt::entity, entt::entity> roots_;
+  std::array<std::vector<entt::entity>, 2> sides_;
+  std::uint64_t beat_{}, revision_{}, evaluated_revision_{};
+
+  [[nodiscard]] entt::entity root(entt::entity actor) const {
+    const auto entry = roots_.find(actor);
+    return entry != roots_.end() ? entry->second : entt::null;
+  }
+
+  void clear_parts(entt::entity owner) {
+    auto& attachments = registry_.get<ActorParts>(owner).ordered;
+    for (auto part : attachments) registry_.destroy(part);
+    attachments.clear();
+  }
+
+  entt::entity create_part(entt::entity owner, const battlefield_content::Part& part, bool detail) {
+    const auto id = registry_.create();
+    registry_.emplace<ModelOwner>(id, owner);
+    registry_.emplace<ModelPart>(id, part.id);
+    registry_.emplace<ModelLocalTransform>(id, part.at, part.size);
+    registry_.emplace<ModelMesh>(id, part.shape, part.mesh);
+    registry_.emplace<ModelMaterial>(id, part.material, part.tint, part.repeat, part.texture, detail);
+    if (!part.attachment.empty())
+      registry_.emplace<skeletal::BoneAttachment>(
+          id, animation_.bind(owner, part.attachment, part.offset, part.socket_space));
+    return id;
+  }
+
+  void replace_equipment_parts(entt::entity owner, const ModelAssignment& model,
+                               fl::loot::EquipmentSlot slot) {
+    auto& attachments = registry_.get<ActorParts>(owner).ordered;
+    std::vector<entt::entity> next;
+    next.reserve(attachments.size());
+    select_model_parts(model, [&](const auto& part, bool detail) {
+      const auto found = std::find_if(attachments.begin(), attachments.end(), [&](auto id) {
+        return registry_.get<ModelPart>(id).id == part.id;
+      });
+      if (found != attachments.end()) {
+        // Retain an existing attachment unless its mesh or material changed.
+        const auto& material = registry_.get<ModelMaterial>(*found);
+        if (!affected_by(part_group(part.id), slot) ||
+            (material.kind == part.material && material.tint == part.tint)) {
+          next.push_back(*found);
+          return;
+        }
+      }
+      if (affected_by(part_group(part.id), slot)) next.push_back(create_part(owner, part, detail));
+    });
+    for (auto part : attachments)
+      if (affected_by(part_group(registry_.get<ModelPart>(part).id), slot) &&
+          std::find(next.begin(), next.end(), part) == next.end())
+        registry_.destroy(part);
+    attachments = std::move(next);
+  }
+
+  static ModelVector proportions(entt::entity actor, bool hostile) {
+    if (hostile) return {1, 1, 1};
+    const auto id = static_cast<std::uint32_t>(actor);
+    return {0.94F + 0.035F * static_cast<float>((id / 5U) % 5U),
+            0.94F + 0.03F * static_cast<float>(id % 5U), 1.f};
+  }
+
+  static ModelVector tint(ModelVector color, std::string_view id, const BattlefieldOccupant& member, bool hostile) {
+    if (!hostile) {
+      constexpr std::array<ModelVector, 5> skin_tones{{{1, 0.86F, 0.72F}, {0.81F, 0.58F, 0.40F},
+          {0.58F, 0.35F, 0.23F}, {0.95F, 0.75F, 0.58F}, {0.72F, 0.48F, 0.34F}}};
+      if (id == "head" || id.ends_with("_arm")) color = skin_tones[static_cast<std::uint32_t>(member.entity) % 5U];
+      if (const auto slot = tint_slot(id, member.appearance))
+        if (const auto rgb = member.appearance.color(*slot))
+          color = {rgb->red / 255.0F, rgb->green / 255.0F, rgb->blue / 255.0F};
+    }
+    const auto& visual = member.visual;
+    if (visual.frozen) {
+      constexpr ModelVector frost{0.38F, 0.78F, 1.f};
+      for (std::size_t i = 0; i < 3; ++i) color[i] = 0.38F * color[i] + 0.62F * frost[i];
+    }
+    if (visual.tint) {
+      const auto rgb = *visual.tint;
+      const ModelVector glow{rgb.red / 255.0F, rgb.green / 255.0F, rgb.blue / 255.0F};
+      const float weight = visual.hit ? 0.75F : 0.30F;
+      for (std::size_t i = 0; i < 3; ++i) color[i] = color[i] * (1 - weight) + glow[i] * weight;
+    }
+    return color;
   }
 
 public:
-  void reset() { for(auto& actor:actors_) clear(actor); }
+  void reset() {
+    registry_.clear();
+    roots_.clear();
+    for (auto& side : sides_) side.clear();
+    legacy_.reset();
+    arena_ = fl::primitives::arena_ids[0][0];
+    beat_ = 0;
+    ++revision_;
+  }
 
-  void update_equipment(entt::entity combatant,const EquipmentAppearance& appearance) {
-    for(std::size_t slot=0;slot<battlefield_capacity;++slot) {
-      const auto root=actors_[slot].root;
-      if(root==entt::null || registry_.get<ModelSource>(root).combatant!=combatant) continue;
-      BattlefieldOccupant member{};
-      member.entity=combatant;
-      member.appearance=appearance;
-      sync(slot,false,member);
+  void remove(entt::entity entity) {
+    const auto owner = root(entity);
+    if (owner == entt::null) return;
+    std::erase(sides_[registry_.get<ModelAssignment>(owner).hostile], entity);
+    legacy_.remove(entity);
+    clear_parts(owner);
+    registry_.destroy(owner);
+    roots_.erase(entity);
+    ++revision_;
+    events_.emit(VisualActorRemoved{entity});
+  }
+
+  void assign(const ModelAssignment& model, std::uint64_t beat) {
+    auto owner = root(model.entity);
+    if (owner != entt::null && registry_.get<ModelAssignment>(owner).hostile != model.hostile) {
+      remove(model.entity);
+      owner = entt::null;
+    }
+    auto& side = sides_[model.hostile];
+    if (owner == entt::null) {
+      if (side.size() >= battlefield_capacity) return;
+      owner = registry_.create();
+      roots_.emplace(model.entity, owner);
+      registry_.emplace<ActorParts>(owner);
+      registry_.emplace<ModelAssignment>(owner, model);
+      side.push_back(model.entity);
+    } else {
+      const auto& existing = registry_.get<ModelAssignment>(owner);
+      if (existing.monster == model.monster) return;
+      clear_parts(owner);
+      legacy_.remove(model.entity);
+      registry_.get<ModelAssignment>(owner) = model;
+    }
+    const auto rig = model.hostile
+        ? (model.monster ? battlefield_content::monster_rig(*model.monster) : std::string_view{})
+        : battlefield_content::chibi_rig;
+    if (rig.empty()) {
+      animation_.release(owner);
+      legacy_.add(model.entity, model.alive, beat);
+    } else {
+      animation_.assign(owner, assets_.at(rig), presentation_time(beat), model.alive);
+      animation_.freeze(owner, model.frozen, presentation_time(beat));
+    }
+    auto& attachments = registry_.get<ActorParts>(owner).ordered;
+    select_model_parts(model, [&](const auto& part, bool detail) {
+      attachments.push_back(create_part(owner, part, detail));
+    });
+    ++revision_;
+  }
+
+  void begin_encounter(std::string_view arena) {
+    arena_ = arena.empty() ? fl::primitives::arena_ids[0][0] : arena;
+    ++revision_;
+  }
+
+  void end_encounter(std::uint64_t beat) {
+    while (!sides_[true].empty()) remove(sides_[true].back());
+    for (const auto entity : sides_[false]) animation_.end_encounter(root(entity), presentation_time(beat));
+    begin_encounter(fl::primitives::arena_ids[0][0]);
+  }
+
+  void update_equipment(entt::entity entity, fl::loot::EquipmentSlot slot,
+                        const EquipmentAppearance& appearance) {
+    const auto owner = root(entity);
+    if (owner == entt::null) return;
+    auto& model = registry_.get<ModelAssignment>(owner);
+    if (model.hostile) return;
+    model.appearance.replace(slot, appearance);
+    replace_equipment_parts(owner, model, slot);
+    ++revision_;
+  }
+
+  void receive(const fl::presentation::StampedCombatVisualEvent& stamp) {
+    using namespace fl::presentation;
+    const auto entity = visual_actor(stamp.event);
+    const auto owner = root(entity);
+    if (owner == entt::null) return;
+    auto& model = registry_.get<ModelAssignment>(owner);
+    if (model.hostile && std::holds_alternative<fl::events::CombatantFled>(stamp.event)) {
+      remove(entity);
       return;
     }
-  }
-
-  void sync(std::size_t slot,bool hostile,const BattlefieldOccupant& member) {
-    auto& actor=actors_.at(slot+(hostile ? battlefield_capacity : 0));
-    if(member.entity==entt::null) { clear(actor); return; }
-    if(actor.root!=entt::null &&
-       registry_.get<ModelSource>(actor.root).combatant!=member.entity) clear(actor);
-    if(actor.root==entt::null) {
-      actor.root=registry_.create();
-      registry_.emplace<ModelSource>(actor.root,member.entity,hostile);
-    }
-    std::vector<entt::entity> next;
-    select_model_parts(member,hostile,[&](battlefield_content::Part part,bool detail) {
-      const auto found=std::find_if(actor.parts.begin(),actor.parts.end(),[&](auto id) {
-        return registry_.get<ModelPart>(id).id==part.id;
-      });
-      if(found==actor.parts.end()) {
-        const auto id=registry_.create();
-        registry_.emplace<ModelOwner>(id,actor.root);
-        registry_.emplace<ModelPart>(id,part.id);
-        next.push_back(id);
-      } else {
-        next.push_back(*found);
-      }
-      const auto id=next.back();
-      registry_.emplace_or_replace<ModelLocalTransform>(id,part.at,part.size);
-      registry_.emplace_or_replace<ModelMesh>(id,part.shape,part.mesh);
-      registry_.emplace_or_replace<ModelMaterial>(id,part.material,part.tint,part.repeat,part.texture,detail);
-    });
-    for(auto id:actor.parts)
-      if(std::find(next.begin(),next.end(),id)==next.end()) registry_.destroy(id);
-    actor.parts=std::move(next);
-  }
-
-  void resolve(std::size_t slotIndex,bool hostile,const BattlefieldOccupant& member,
-               ModelVector anchor,float phase,float idle,float recoil,bool portrait) {
-    const auto& actor=actors_.at(slotIndex+(hostile ? battlefield_capacity : 0));
-    const auto& appearance=member.appearance;
-    const auto& visual=member.visual;
-    const auto& pose=member.pose;
-        const auto identity=static_cast<std::uint32_t>(member.entity);
-        const auto style=identity%5U;
-        constexpr std::array<ModelVector,5> skin_tones{{{1.0F,0.86F,0.72F},{0.81F,0.58F,0.40F},
-          {0.58F,0.35F,0.23F},{0.95F,0.75F,0.58F},{0.72F,0.48F,0.34F}}};
-        for(auto id:actor.parts) {
-          auto part=definition(id);
-          if(!hostile) {
-            const float stature=0.94F+0.03F*static_cast<float>(style);
-            const float breadth=0.94F+0.035F*static_cast<float>((identity/5U)%5U);
-            part.at[0]*=breadth; part.size[0]*=breadth;
-            part.at[1]*=stature; part.size[1]*=stature;
-            if(part.id=="head" || part.id.ends_with("_arm")) part.tint=skin_tones[style];
+    if (std::holds_alternative<CombatantDied>(stamp.event)) model.alive = false;
+    if (std::holds_alternative<CombatantRevived>(stamp.event)) model.alive = true;
+    if (!registry_.all_of<skeletal::SkeletonRef>(owner)) {
+      legacy_.consume(stamp);
+    } else {
+      const auto now = presentation_time(stamp.beat);
+      std::visit([&](const auto& event) {
+        using Event = std::decay_t<decltype(event)>;
+        if constexpr (std::is_same_v<Event, fl::events::SkillCastStarted>) {
+          using A = fl::skills::SkillVisualArchetype;
+          switch (fl::skills::visual_archetype_for(event.skill)) {
+            case A::Impact: case A::Slash: case A::Sweep: case A::Bite:
+              animation_.request(owner, skeletal::Attack{}, now);
+              break;
+            case A::Observe: break;
+            default: animation_.request(owner, skeletal::Cast{}, now); break;
           }
-          if(hostile && !visual.frozen && member.alive) {
-            if(part.id.find("satellite_")!=std::string_view::npos) {
-              const float x=part.at[0], z=part.at[2];
-              part.at[0]=x*std::cos(phase)-z*std::sin(phase);
-              part.at[2]=x*std::sin(phase)+z*std::cos(phase);
-            }
-            if(part.id.find("tentacle_")!=std::string_view::npos ||
-               part.id.find("segment_")!=std::string_view::npos)
-              part.at[1]+=0.055F*std::sin(phase*2+part.at[0]*4+part.at[2]*3);
-            if(part.id.find("leg_")!=std::string_view::npos || part.id.find("paw_")!=std::string_view::npos)
-              part.at[2]+=0.035F*std::sin(phase*3+part.at[0]*4+part.at[2]*5);
-          }
-          const float facing=hostile && !portrait ? -1.0F : 1.0F;
-          part.at[0]=anchor[0]+part.at[0]*facing;
-          part.at[1]+=anchor[1];
-          part.at[2]=anchor[2]+part.at[2]*facing;
-          part.at[1]+=idle+pose.lift;
-          part.at[2]+=(pose.forward-recoil)*facing;
-          if(!visual.frozen && part.id.find("wing")!=std::string_view::npos)
-            part.at[1]+=0.12F*std::sin(phase*3.0F);
-          if(part.id.find("arm")!=std::string_view::npos || part.id=="sword" ||
-              part.id=="sword_guard" || part.id=="staff" || part.id=="axe" || part.id=="bow") {
-            part.at[1]+=0.20F*std::abs(pose.swing);
-            part.at[2]+=0.22F*pose.swing*facing;
-          }
-          if(!hostile) {
-            using Slot=fl::loot::EquipmentSlot;
-            std::optional<Slot> gear_slot;
-            if(part.id=="helmet" || part.id=="cloth_helm" || part.id=="leather_helm")
-              gear_slot=Slot::helm;
-            else if(part.id=="torso" || part.id=="plate_chest" || part.id=="leather_chest" || part.id=="robe_skirt")
-              gear_slot=Slot::chest;
-            else if(part.id.ends_with("_boot")) gear_slot=Slot::boots;
-            else if(part.id.ends_with("_shoulder"))
-              gear_slot=appearance.sleeves==ArmorVisual::Plate ? Slot::sleeves : Slot::chest;
-            else if(part.id=="shield" || part.id=="focus") gear_slot=Slot::offhand;
-            else if(part.id=="sword" || part.id=="sword_guard" || part.id=="axe" ||
-                    part.id=="staff" || part.id=="bow") gear_slot=Slot::mainhand;
-            else if(part.id=="cape") gear_slot=Slot::cape;
-            if(gear_slot) {
-              if(const auto rgb=appearance.color(*gear_slot))
-                part.tint={rgb->red/255.0F,rgb->green/255.0F,rgb->blue/255.0F};
-            }
-          }
-          if(visual.frozen) {
-            constexpr ModelVector frost{0.38F,0.78F,1.0F};
-            for(std::size_t i=0;i<3;++i) part.tint[i]=0.38F*part.tint[i]+0.62F*frost[i];
-          }
-          if(visual.tint) {
-            const auto tint=*visual.tint;
-            const ModelVector color{tint.red/255.0F,tint.green/255.0F,tint.blue/255.0F};
-            const float strength=visual.hit ? 0.75F : 0.30F;
-            for(std::size_t i=0;i<3;++i) part.tint[i]=part.tint[i]*(1-strength)+color[i]*strength;
-          }
-
-          registry_.emplace_or_replace<ModelWorldTransform>(id,part.at,part.size,facing);
-          registry_.emplace_or_replace<ModelWorldTint>(id,part.tint);
+        } else if constexpr (std::is_same_v<Event, CombatantDamaged>) {
+          animation_.request(owner, skeletal::Hit{}, now);
+        } else if constexpr (std::is_same_v<Event, CombatantDied>) {
+          animation_.request(owner, skeletal::Die{}, now);
+        } else if constexpr (std::is_same_v<Event, CombatantRevived>) {
+          animation_.request(owner, skeletal::Revive{}, now);
+        } else if constexpr (std::is_same_v<Event, fl::events::FreezeStarted>) {
+          animation_.freeze(owner, true, now);
+        } else if constexpr (std::is_same_v<Event, fl::events::FreezeEnded>) {
+          animation_.freeze(owner, false, now);
         }
+      }, stamp.event);
+    }
+    ++revision_;
   }
 
-  [[nodiscard]] battlefield_content::Part definition(entt::entity id) const {
-    const auto& name=registry_.get<ModelPart>(id);
-    const auto& local=registry_.get<ModelLocalTransform>(id);
-    const auto& mesh=registry_.get<ModelMesh>(id);
-    const auto& material=registry_.get<ModelMaterial>(id);
-    return {name.id,mesh.shape,local.position,local.scale,material.kind,
-      material.tint,material.repeat,mesh.vertices,material.texture};
+  void evaluate(std::uint64_t beat) {
+    if (beat_ == beat && evaluated_revision_ == revision_) return;
+    legacy_.advance_to(beat);
+    animation_.evaluate(presentation_time(beat));
+    beat_ = beat;
+    evaluated_revision_ = revision_;
   }
-  [[nodiscard]] battlefield_content::Part resolved(entt::entity id) const {
-    auto part=definition(id);
-    const auto& world=registry_.get<ModelWorldTransform>(id);
-    part.at=world.position;
-    part.size=world.scale;
-    part.tint=registry_.get<ModelWorldTint>(id).value;
-    return part;
+
+  template<class Listener> auto observe_removal(Listener&& listener) {
+    return events_.subscribe<VisualActorRemoved>(std::forward<Listener>(listener));
+  }
+
+  [[nodiscard]] std::uint64_t revision() const { return revision_; }
+  [[nodiscard]] std::uint64_t beat() const { return beat_; }
+  [[nodiscard]] std::string_view arena() const { return arena_; }
+  [[nodiscard]] std::span<const entt::entity> visible(bool hostile) const { return sides_[hostile]; }
+  [[nodiscard]] bool contains(entt::entity actor) const { return root(actor) != entt::null; }
+
+  [[nodiscard]] BattlefieldOccupant occupant(entt::entity actor, BattlefieldVisual visual = {}) const {
+    const auto owner = root(actor);
+    if (owner == entt::null) return {};
+    const auto& model = registry_.get<ModelAssignment>(owner);
+    const auto pose = legacy_.sample(actor);
+    const auto* playback = registry_.try_get<skeletal::AnimationPlayback>(owner);
+    float sweep = pose.swing;
+    if (playback && !playback->frozen && playback->role() == skeletal::Role::Attack) {
+      const auto phase = playback->base.phase(presentation_time(beat_));
+      sweep = std::max(0.f, 1.f - std::abs(phase - 0.55F) * 6.f);
+    }
+    return {actor, model.alive, model.appearance, model.monster, std::move(visual), pose, sweep};
+  }
+
+  [[nodiscard]] std::span<const entt::entity> parts(entt::entity actor) const {
+    const auto owner = root(actor);
+    if (owner == entt::null) return {};
+    return registry_.get<ActorParts>(owner).ordered;
+  }
+
+  struct Submission {
+    battlefield_content::Part part;
+    std::optional<skeletal::RigidTransform> rigid;
+    float facing;
+    bool detail;
+  };
+
+  [[nodiscard]] Submission project(entt::entity id, const BattlefieldOccupant& member, bool hostile,
+                                   ModelVector anchor, float phase, bool portrait) const {
+    const auto& name = registry_.get<ModelPart>(id);
+    const auto& local = registry_.get<ModelLocalTransform>(id);
+    const auto& mesh = registry_.get<ModelMesh>(id);
+    const auto& material = registry_.get<ModelMaterial>(id);
+    battlefield_content::Part part{name.id, mesh.shape, local.position, local.scale, material.kind,
+      tint(material.tint, name.id, member, hostile), material.repeat, mesh.vertices, material.texture};
+    const float facing = hostile && !portrait ? -1.f : 1.f;
+    if (const auto* binding = registry_.try_get<skeletal::BoneAttachment>(id)) {
+      const auto world = skeletal::actor_world(anchor, proportions(member.entity, hostile), facing);
+      const auto matrix = world * animation_.attachment_matrix(*binding, skeletal::trs(part.at, part.size));
+      part.at = {};
+      part.size = {1, 1, 1};
+      return {part, skeletal::RigidTransform{matrix}, 1.f, material.detail};
+    }
+    const auto& visual = member.visual;
+    const auto& pose = member.pose;
+    if (!visual.frozen && member.alive) {
+      if (part.id.find("satellite_") != std::string_view::npos) {
+        const float x = part.at[0], z = part.at[2];
+        part.at[0] = x * std::cos(phase) - z * std::sin(phase);
+        part.at[2] = x * std::sin(phase) + z * std::cos(phase);
+      }
+      if (part.id.find("tentacle_") != std::string_view::npos || part.id.find("segment_") != std::string_view::npos)
+        part.at[1] += 0.055F * std::sin(phase * 2 + part.at[0] * 4 + part.at[2] * 3);
+      if (part.id.find("leg_") != std::string_view::npos || part.id.find("paw_") != std::string_view::npos)
+        part.at[2] += 0.035F * std::sin(phase * 3 + part.at[0] * 4 + part.at[2] * 5);
+    }
+    const float idle = visual.frozen ? 0.f : 0.01F * (1.f + std::sin(phase));
+    const float recoil = visual.hit ? 0.24F : 0.f;
+    part.at[0] = anchor[0] + part.at[0] * facing;
+    part.at[1] += anchor[1] + idle + pose.lift;
+    part.at[2] = anchor[2] + (part.at[2] + pose.forward - recoil) * facing;
+    if (!visual.frozen && part.id.find("wing") != std::string_view::npos)
+      part.at[1] += 0.12F * std::sin(phase * 3.f);
+    if (part.id.find("arm") != std::string_view::npos) {
+      part.at[1] += 0.20F * std::abs(pose.swing);
+      part.at[2] += 0.22F * pose.swing * facing;
+    }
+    return {part, std::nullopt, facing, material.detail};
   }
 
   [[nodiscard]] const entt::registry& registry() const { return registry_; }
-  [[nodiscard]] std::span<const entt::entity> parts(std::size_t slot,bool hostile) const {
-    return actors_.at(slot+(hostile ? battlefield_capacity : 0)).parts;
+  [[nodiscard]] entt::entity presentation_root(entt::entity actor) const { return root(actor); }
+
+  [[nodiscard]] const skeletal::AnimationPlayback* playback(entt::entity actor) const {
+    return registry_.try_get<skeletal::AnimationPlayback>(root(actor));
   }
+
+  template<class Joint, class Socket>
+  void debug_rig(entt::entity actor, bool hostile, ModelVector anchor, Joint joint, Socket socket) const {
+    const auto owner = root(actor);
+    const auto* ref = registry_.try_get<skeletal::SkeletonRef>(owner);
+    if (!ref) return;
+    const auto& pose = registry_.get<skeletal::SkeletonPose>(owner);
+    const auto world = skeletal::actor_world(anchor, proportions(actor, hostile), hostile ? -1.f : 1.f);
+    const auto parents = ref->rig->skeleton.joint_parents();
+    for (std::size_t i = 0; i < pose.model_joints.size(); ++i) {
+      const auto at = skeletal::point(world * pose.model_joints[i], {});
+      const auto parent = parents[i];
+      joint(at, parent < 0 ? at : skeletal::point(world * pose.model_joints[static_cast<std::size_t>(parent)], {}));
+    }
+    for (const auto& [name, binding] : ref->rig->sockets)
+      socket(skeletal::point(world * pose.model_joints[binding.joint] * binding.local, {}), name);
+  }
+
+private:
+  std::string_view arena_{fl::primitives::arena_ids[0][0]};
 };
-} // namespace fl::mobile
+}

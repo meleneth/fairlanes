@@ -1,0 +1,188 @@
+#include <catch2/catch_test_macros.hpp>
+
+#include "fl/grand_central.hpp"
+#include "fl/primitives/encounter_builder.hpp"
+#include "mobile/battlefield_lifecycle.hpp"
+#include "mobile/battlefield_models.hpp"
+
+namespace {
+using namespace fl::mobile;
+using namespace fl::presentation;
+using fl::events::PartyEvent;
+using fl::loot::EquipmentSlot;
+
+SessionContext session_for(fl::GrandCentral& world) {
+  auto account = world.account_context(0);
+  auto& data = account.account_data();
+  auto& visual = account.reg().ctx().emplace<CombatVisualEvents>();
+  return {{account.reg(), data}, SessionIntents{world.session_bus()}, world.world_clock(),
+          nullptr, {}, {},
+          [&data](std::size_t index) -> PartyInteraction {
+            auto& bus = data.party(index).party_bus();
+            return {PartyIntents{bus}, PartyOutcomes{bus}};
+          },
+          [] { return false; }, visual.observe(), RaidOutcomes{data.raid_bus()}};
+}
+
+entt::entity part(const BattlefieldModels& models, entt::entity actor, std::string_view name) {
+  for (auto id : models.parts(actor))
+    if (models.registry().get<ModelPart>(id).id == name) return id;
+  return entt::null;
+}
+}
+
+TEST_CASE("Battlefield opening and encounter notifications own the visible pose lifetime", "[mobile][animation][events]") {
+  fl::GrandCentral world{1, 2, 1};
+  const auto session = session_for(world);
+  auto account = world.account_context(0);
+  auto party = account.party_context(0);
+  const auto hero = party.party_data().members().front().member_id();
+  const auto offscreen = account.account_data().party(1).members().front().member_id();
+
+  BattlefieldModels models;
+  BattlefieldLifecycle lifecycle;
+  lifecycle.open(session, 0);
+  lifecycle.apply(models);
+  REQUIRE(models.contains(hero));
+  REQUIRE_FALSE(models.contains(offscreen));
+  REQUIRE(models.playback(hero));
+  CHECK(models.registry().view<skeletal::SkeletonPose>().size() == 1);
+
+  auto& encounter = fl::primitives::EncounterBuilder{party}.one_on_one(fl::monster::MonsterKind::GrassWolf);
+  const auto wolf = encounter.attackers().members().front();
+  CHECK_FALSE(models.contains(wolf));
+  record_combat_visual_event(account.reg(), fl::events::SkillCastStarted{wolf, fl::skills::SkillId::Bite});
+  record_combat_visual_event(account.reg(), fl::events::SkillCastStarted{hero, fl::skills::SkillId::Thump});
+  lifecycle.apply(models);
+  REQUIRE(models.contains(wolf));
+  REQUIRE(models.playback(wolf));
+  CHECK(models.playback(wolf)->role() == skeletal::Role::Attack);
+  CHECK(models.playback(hero)->role() == skeletal::Role::Attack);
+  const auto old_wolf_root = models.presentation_root(wolf);
+  const auto old_wolf_body = part(models, wolf, "body");
+  REQUIRE(models.registry().all_of<skeletal::BoneAttachment>(old_wolf_body));
+
+  int removed = 0;
+  auto subscription = models.observe_removal([&](const auto& event) {
+    CHECK(event.actor == wolf);
+    ++removed;
+  });
+  party.party_data().summon_to_raid();
+  record_combat_visual_event(account.reg(), CombatantRevived{wolf});
+  lifecycle.apply(models);
+  CHECK(removed == 1);
+  CHECK_FALSE(models.contains(wolf));
+  CHECK_FALSE(models.registry().valid(old_wolf_root));
+  CHECK_FALSE(models.registry().valid(old_wolf_body));
+  REQUIRE(models.playback(hero));
+  CHECK(models.playback(hero)->role() == skeletal::Role::Idle);
+  CHECK(models.registry().view<skeletal::SkeletonPose>().size() == 1);
+
+  lifecycle.close();
+  models.reset();
+  CHECK(models.registry().view<skeletal::SkeletonPose>().empty());
+}
+
+TEST_CASE("Battlefield subscriptions reconnect once and receive both sides of roster transfers",
+          "[mobile][animation][events]") {
+  fl::GrandCentral world{1, 2, 1};
+  const auto session = session_for(world);
+  auto account = world.account_context(0);
+  auto& source = account.account_data().party(0);
+  const auto hero = source.members().front().member_id();
+
+  struct Receiver {
+    int assigned{}, removed{}, received{};
+    void assign(const ModelAssignment&, std::uint64_t) { ++assigned; }
+    void remove(entt::entity) { ++removed; }
+    void begin_encounter(std::string_view) {}
+    void end_encounter(std::uint64_t) {}
+    void update_equipment(entt::entity, EquipmentSlot, const EquipmentAppearance&) {}
+    void receive(const StampedCombatVisualEvent&) { ++received; }
+  } source_view, destination_view;
+
+  BattlefieldLifecycle source_scene;
+  source_scene.open(session, 0);
+  source_scene.open(session, 0);
+  {
+    BattlefieldLifecycle destination_scene;
+    destination_scene.open(session, 1);
+    destination_scene.open(session, 1);
+    REQUIRE(account.account_data().request_roster_transfer(account, hero, 1));
+    record_combat_visual_event(account.reg(), CombatantRevived{hero});
+    source_scene.apply(source_view);
+    destination_scene.apply(destination_view);
+    CHECK(source_view.assigned == 1);
+    CHECK(source_view.removed == 1);
+    CHECK(source_view.received == 1);
+    CHECK(destination_view.assigned == 2);
+    CHECK(destination_view.received == 1);
+  }
+  source_scene.close();
+  source.party_bus().emit(PartyEvent{fl::events::MemberJoined{hero}});
+  record_combat_visual_event(account.reg(), CombatantDied{hero});
+  source_scene.apply(source_view);
+  CHECK(source_view.assigned == 1);
+  CHECK(source_view.received == 1);
+  CHECK(destination_view.received == 1);
+}
+
+TEST_CASE("Equipment replacement preserves unrelated attachments and active sampling resources",
+          "[mobile][animation][equipment]") {
+  BattlefieldModels models;
+  constexpr auto actor = static_cast<entt::entity>(5);
+  EquipmentAppearance appearance;
+  appearance.mainhand = HandVisual::Blade;
+  appearance.offhand = HandVisual::Shield;
+  models.assign({actor, false, true, false, {}, appearance}, 0);
+  const auto root = models.presentation_root(actor);
+  const auto sword = part(models, actor, "sword");
+  const auto shield = part(models, actor, "shield");
+  const auto head = part(models, actor, "head");
+  REQUIRE(models.registry().all_of<skeletal::BoneAttachment>(sword));
+  REQUIRE(models.registry().all_of<skeletal::BoneAttachment>(shield));
+  models.receive({1, 0, fl::events::SkillCastStarted{actor, fl::skills::SkillId::Thump}});
+  models.evaluate(3);
+  const auto* context = models.registry().get<skeletal::SkeletonPose>(root).base.context.get();
+  const auto start = models.playback(actor)->base.start;
+
+  appearance.mainhand = HandVisual::Staff;
+  appearance.offhand = HandVisual::Empty; // this slot has no matching event
+  models.update_equipment(actor, EquipmentSlot::mainhand, appearance);
+  const auto staff = part(models, actor, "staff");
+  REQUIRE(models.registry().all_of<skeletal::BoneAttachment>(staff));
+  CHECK_FALSE(models.registry().valid(sword));
+  CHECK(part(models, actor, "shield") == shield);
+  CHECK(part(models, actor, "head") == head);
+  CHECK(models.registry().get<skeletal::SkeletonPose>(root).base.context.get() == context);
+  CHECK(models.playback(actor)->base.start == start);
+  CHECK(models.playback(actor)->role() == skeletal::Role::Attack);
+
+  models.update_equipment(actor, EquipmentSlot::offhand, appearance);
+  CHECK_FALSE(models.registry().valid(shield));
+  CHECK(part(models, actor, "staff") == staff);
+}
+
+TEST_CASE("Replacing a model invalidates previous part handles and supports reused source indices",
+          "[mobile][animation][events]") {
+  BattlefieldModels models;
+  auto source = entt::registry{};
+  const auto actor = source.create();
+  models.assign({actor, true, true, false, fl::monster::MonsterKind::GrassWolf, {}}, 0);
+  const auto body = part(models, actor, "body");
+  REQUIRE(models.playback(actor));
+  models.assign({actor, true, true, false, fl::monster::MonsterKind::FieldMouse, {}}, 1);
+  CHECK_FALSE(models.registry().valid(body));
+  CHECK_FALSE(models.playback(actor));
+  CHECK_FALSE(models.registry().all_of<skeletal::BoneAttachment>(part(models, actor, "body")));
+
+  models.remove(actor);
+  source.destroy(actor);
+  const auto recycled = source.create();
+  REQUIRE(entt::to_entity(recycled) == entt::to_entity(actor));
+  models.assign({recycled, true, true, false, fl::monster::MonsterKind::GrassWolf, {}}, 2);
+  models.receive({3, 0, CombatantDied{actor}});
+  CHECK_FALSE(models.contains(actor));
+  REQUIRE(models.playback(recycled));
+  CHECK(models.playback(recycled)->role() == skeletal::Role::Idle);
+}

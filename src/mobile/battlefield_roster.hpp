@@ -6,7 +6,7 @@
 #include "fl/context.hpp"
 #include "fl/primitives/account_data.hpp"
 #include "fl/ecs/components/stats.hpp"
-#include "combat_roster.hpp"
+#include "fl/primitives/encounter_data.hpp"
 #include "battlefield_visuals.hpp"
 #include "fl/presentation/palette.hpp"
 #include "fl/loot/equipment_slot.hpp"
@@ -37,6 +37,26 @@ struct EquipmentAppearance {
       if(fl::loot::kEquipmentSlots[i]==slot) return tiers[i];
     return fl::loot::Tier::worn;
   }
+  void replace(fl::loot::EquipmentSlot slot, const EquipmentAppearance& source) {
+    using Slot = fl::loot::EquipmentSlot;
+    switch (slot) {
+      case Slot::helm: head = source.head; break;
+      case Slot::chest: chest = source.chest; break;
+      case Slot::boots: boots = source.boots; break;
+      case Slot::sleeves: sleeves = source.sleeves; break;
+      case Slot::mainhand: mainhand = source.mainhand; break;
+      case Slot::offhand: offhand = source.offhand; break;
+      case Slot::cape: cape = source.cape; break;
+      default: break;
+    }
+    for (std::size_t index = 0; index < fl::loot::kEquipmentSlots.size(); ++index) {
+      if (fl::loot::kEquipmentSlots[index] != slot) continue;
+      colors[index] = source.colors[index];
+      tiers[index] = source.tiers[index];
+      break;
+    }
+  }
+
   bool operator==(const EquipmentAppearance&) const = default;
 };
 inline ArmorVisual armor_visual(const fl::ecs::components::Equipment* item) {
@@ -85,6 +105,14 @@ inline EquipmentAppearance equipment_appearance(const entt::registry& registry,e
   }
   return result;
 }
+struct ModelAssignment {
+  entt::entity entity{entt::null};
+  bool hostile{};
+  bool alive{};
+  bool frozen{};
+  std::optional<fl::monster::MonsterKind> monster;
+  EquipmentAppearance appearance;
+};
 struct BattlefieldOccupant {
   entt::entity entity{entt::null};
   bool alive{};
@@ -92,6 +120,7 @@ struct BattlefieldOccupant {
   std::optional<fl::monster::MonsterKind> monster{};
   BattlefieldVisual visual{};
   fl::presentation::CombatPose pose{};
+  float sweep{};
   bool operator==(const BattlefieldOccupant&) const = default;
 };
 struct BattlefieldLoot {
@@ -108,40 +137,27 @@ struct BattlefieldRoster {
   std::string_view arena_id{fl::primitives::arena_ids[0][0]};
   bool operator==(const BattlefieldRoster&) const = default;
 };
-inline BattlefieldRoster battlefield_roster(const fl::context::AccountReadCtx& account,std::size_t selected) {
+template<class Models>
+BattlefieldRoster battlefield_roster(const fl::context::AccountReadCtx& account, std::size_t selected,
+                                     const Models& models, std::uint64_t beat) {
   BattlefieldRoster result;
-  const auto& parties=account.account_data().parties();
-  if(selected>=parties.size()) return result;
-  const auto& party=parties[selected];
-  const auto now=fl::ecs::components::decal_time(account.reg());
-  if(const auto* recent=account.reg().try_get<fl::ecs::components::LootCelebrations>(party.party_id())) {
-    for(const auto& entry:recent->entries) {
-      const float progress=entry.progress(now);
-      if(progress<1.0F) result.loot.push_back({entry.name,entry.tier,entry.unique,progress});
+  result.beat = beat;
+  const auto& parties = account.account_data().parties();
+  if (selected >= parties.size()) return result;
+  const auto& party = parties[selected];
+  const auto now = fl::ecs::components::decal_time(account.reg());
+  if (const auto* recent = account.reg().try_get<fl::ecs::components::LootCelebrations>(party.party_id())) {
+    for (const auto& entry : recent->entries) {
+      const float progress = entry.progress(now);
+      if (progress < 1.0F) result.loot.push_back({entry.name, entry.tier, entry.unique, progress});
     }
   }
-  const auto* timeline=account.reg().ctx().find<fl::presentation::CombatAnimationTimeline>();
-  if(timeline) result.beat=timeline->beat();
-  const auto occupant=[&](entt::entity entity) {
-    if(!account.reg().valid(entity)) return BattlefieldOccupant{};
-    const auto* stats=account.reg().try_get<fl::ecs::components::Stats>(entity);
-    const auto* identity=account.reg().try_get<fl::ecs::components::MonsterIdentity>(entity);
-    return BattlefieldOccupant{entity,stats && stats->hp_>0,equipment_appearance(account.reg(),entity),
-      identity ? std::optional{identity->kind} : std::nullopt,battlefield_visual(account.reg(),entity,now),
-      timeline ? timeline->sample(entity) : fl::presentation::CombatPose{}};
-  };
-  std::size_t index=0;
-  for(const auto& member:party.members()) {
-    if(index==result.heroes.size()) break;
-    result.heroes[index++]=occupant(member.member_id());
-  }
-  if(party.has_encounter()) {
-    result.arena_id=party.encounter_data().arena_id();
-    index=0;
-    for(const auto entity:hostile_combatants(account.reg(), party.encounter_data())) {
-      if(index==result.enemies.size()) break;
-      result.enemies[index++]=occupant(entity);
-    }
+  result.arena_id = models.arena();
+  for (bool hostile : {false, true}) {
+    auto& side = hostile ? result.enemies : result.heroes;
+    std::size_t index = 0;
+    for (auto entity : models.visible(hostile))
+      side[index++] = models.occupant(entity, battlefield_visual(account.reg(), entity, now));
   }
   return result;
 }

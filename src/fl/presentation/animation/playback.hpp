@@ -21,6 +21,7 @@ struct Hit {};
 struct Die {};
 struct Revive {};
 struct ClipCompleted {};
+struct EncounterEnded {};
 
 namespace playback {
 struct Idle {};
@@ -37,6 +38,8 @@ struct Table {
        state<Attacking> + event<Cast> = state<Casting>,
        state<Attacking> + event<ClipCompleted> = state<Idle>,
        state<Casting> + event<ClipCompleted> = state<Idle>,
+       state<Attacking> + event<EncounterEnded> = state<Idle>,
+       state<Casting> + event<EncounterEnded> = state<Idle>,
        state<Idle> + event<Die> = state<Dead>,
        state<Attacking> + event<Die> = state<Dead>,
        state<Casting> + event<Die> = state<Dead>,
@@ -70,6 +73,7 @@ struct AnimationPlayback {
   Time transition_started{};
   float transition_duration{};
   Time speed{1};
+  bool frozen{};
 
   [[nodiscard]] Role role() const;
 };
@@ -130,6 +134,8 @@ public:
   void request(entt::entity actor, Revive, Time now);
   void play_additive(entt::entity actor, std::string_view clip, Time now);
   void speed(entt::entity actor, Time multiplier, Time now);
+  void freeze(entt::entity actor, bool frozen, Time now);
+  void end_encounter(entt::entity actor, Time now);
   void evaluate(Time now);
 
   [[nodiscard]] BoneAttachment bind(entt::entity actor, std::string_view joint_or_socket,

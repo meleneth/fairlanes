@@ -54,9 +54,14 @@ int TakeDamage::commit(fl::context::AttackCtx& ctx, fl::presentation::RgbColor d
   }
   auto& attacker_stats = ctx.reg().get<Stats>(ctx.attacker());
 
-  auto was_alive = defender_stats.is_alive();
+  const int before = defender_stats.hp_;
+  const bool was_alive = defender_stats.is_alive();
   defender_stats.hp_ = std::max(0, defender_stats.hp_ - total);
 
+  if (defender_stats.hp_ < before) {
+    fl::presentation::record_combat_visual_event(ctx.reg(),
+        fl::presentation::CombatantDamaged{ctx.defender(), before - defender_stats.hp_});
+  }
   if (total > 0) {
     fl::presentation::DecalConfig config;
     config.color = damage_number_color;

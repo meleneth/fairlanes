@@ -209,9 +209,10 @@ bool AccountData::commit_transfer(fl::context::AccountCtx ctx, entt::entity memb
                        parties_[destination_party].party_id());
   if (auto* xp = ctx.reg().try_get<fl::ecs::components::TrackXP>(member))
     xp->rebind_context(parties_[destination_party].party_ctx().entity_context(member));
-  parties_[source_party].party_bus().emit(
-      fl::events::PartyEvent{fl::events::RosterTransferCommitted{
-          member, parties_[source_party].party_id(), parties_[destination_party].party_id()}});
+  const fl::events::PartyEvent committed{fl::events::RosterTransferCommitted{
+      member, parties_[source_party].party_id(), parties_[destination_party].party_id()}};
+  parties_[source_party].party_bus().emit(committed);
+  parties_[destination_party].party_bus().emit(committed);
   return true;
 }
 

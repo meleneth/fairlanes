@@ -401,20 +401,20 @@ void EncounterData::bind_combatant_bus(entt::entity combatant,
   };
   wiring.visual_started_={combatant_bus,std::in_place_type<fl::events::SkillCastStarted>,record};
   wiring.visual_finished_={combatant_bus,std::in_place_type<fl::events::SkillCastFinished>,record};
-  wiring.visual_selected_={combatant_bus,std::in_place_type<fl::events::SkillActionSelected>,record};
   wiring.visual_hit_={combatant_bus,std::in_place_type<fl::events::SkillHitLanded>,record};
-  wiring.visual_death_={combatant_bus,std::in_place_type<fl::events::PlayerDied>,record};
 
   wiring.freeze_started_ = fl::events::ScopedCombatantListener{
       combatant_bus, std::in_place_type<fl::events::FreezeStarted>,
       [this](const fl::events::FreezeStarted& ev) {
         atb_in().emit(seerin::AtbInEvent{seerin::Frozen{ev.target}});
+        fl::presentation::record_combat_visual_event(context_.reg(), ev);
       }};
 
   wiring.freeze_ended_ = fl::events::ScopedCombatantListener{
       combatant_bus, std::in_place_type<fl::events::FreezeEnded>,
       [this](const fl::events::FreezeEnded& ev) {
         atb_in().emit(seerin::AtbInEvent{seerin::Thawed{ev.target}});
+        fl::presentation::record_combat_visual_event(context_.reg(), ev);
       }};
 
   wire_.wired_combatants_.push_back(combatant);

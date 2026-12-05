@@ -124,7 +124,7 @@ module BattlefieldAnimation
       @where = "animation #{name}"
       @family, @skeleton, @loop, @layer, @additive = family, skeleton, loop, layer, additive
       @duration, @rate, @transition = [duration, rate, transition].map { |n| BattlefieldAnimation.scalar(n, @where) }
-      unless @duration.positive? && @rate.positive? && @transition >= 0 &&
+      unless seconds(@duration).positive? && float(@rate).positive? && @transition >= 0 &&
              [loop, additive].all? { |value| [true, false].include?(value) } &&
              (additive ? layer != :base : layer == :base)
         raise ArgumentError, "#{@where}: invalid duration, playback or layer"
@@ -185,6 +185,9 @@ module BattlefieldAnimation
                     end
           end
           value = BattlefieldAnimation.quaternion(value) if channel == :rotation && additive?
+          if channel == :translation || channel == :scale
+            value = BattlefieldAnimation.transform({channel => value}, "#{@where}/#{joint}", defaults: {}).fetch(channel)
+          end
           [time, value]
         end
         value = defaults.fetch(channel)
@@ -206,11 +209,13 @@ module BattlefieldAnimation
       raise ArgumentError, "#{@where}: invalid track or mask joint #{joint}" unless @skeleton.joints.key?(joint)
     end
 
-    def seconds(ms) = [ms / 1000].pack('f').unpack1('f')
+    def float(value) = [value].pack('f').unpack1('f')
+    def seconds(ms) = float(ms / 1000)
 
     def time_in_clip(time, where)
       time = BattlefieldAnimation.scalar(time, where)
       raise ArgumentError, "#{where}: time #{time} outside clip [0, #{@duration}]" unless (0..@duration).cover?(time)
+      raise ArgumentError, "#{where}: time #{time} rounds to zero seconds" if time.positive? && seconds(time).zero?
       time
     end
   end

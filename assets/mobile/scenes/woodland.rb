@@ -1,9 +1,8 @@
 # frozen_string_literal: true
 # Prototype models in local coordinates, facing +Z. Parts are independently named.
-%w[rigs clips].each do |declarations|
-  file = File.expand_path("../animation/#{declarations}.rb", __dir__)
-  instance_eval(File.read(file), file)
-end
+rigs = File.expand_path("../animation/rigs.rb", __dir__)
+instance_eval(File.read(rigs), rigs)
+animation_catalog(File.expand_path("../animation/clips.rb", __dir__))
 
 model :chibi do
   skeleton :humanoid

@@ -46,7 +46,8 @@ RaidData::RaidData(fl::context::AccountCtx ctx, fl::events::RaidBus& events, std
 void RaidData::announce_started() {
   if (announced_) return;
   announced_ = true;
-  events_.emit(fl::events::RaidEvent{fl::events::RaidStarted{id_, ctx_.self(), parties_.size()}});
+  events_.emit(fl::events::RaidEvent{fl::events::RaidStarted{
+      id_, ctx_.self(), parties_.size(), encounter_.attackers().members(), encounter_.arena_id()}});
 }
 
 RaidData::~RaidData() {

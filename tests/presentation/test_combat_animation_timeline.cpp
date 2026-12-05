@@ -10,6 +10,8 @@ TEST_CASE("Combat pose is independent of sampling and advancement cadence", "[pr
   CombatAnimationTimeline incremental;
   CombatAnimationTimeline batched;
   constexpr auto actor = static_cast<entt::entity>(1);
+  incremental.add(actor, true, 0);
+  batched.add(actor, true, 0);
   const StampedCombatVisualEvent cast{10, 0, fl::events::SkillCastStarted{actor, SkillId::Thump}};
   const StampedCombatVisualEvent execution{15, 1, SkillExecutionReached{actor, entt::null, SkillId::Thump}};
   incremental.consume(cast);
@@ -35,6 +37,7 @@ TEST_CASE("Combat pose is independent of sampling and advancement cadence", "[pr
 TEST_CASE("Combat animation cancellation does not fabricate an execution", "[presentation][animation]") {
   CombatAnimationTimeline timeline;
   constexpr auto actor = static_cast<entt::entity>(1);
+  timeline.add(actor, true, 0);
   timeline.consume({10, 0, fl::events::SkillCastStarted{actor, SkillId::Thump}});
   timeline.advance_to(13);
   REQUIRE(timeline.sample(actor).swing < 0.0F);
@@ -45,6 +48,7 @@ TEST_CASE("Combat animation cancellation does not fabricate an execution", "[pre
 TEST_CASE("Combat animation lifecycle resolves same-beat events in emission order", "[presentation][animation]") {
   CombatAnimationTimeline timeline;
   constexpr auto actor = static_cast<entt::entity>(1);
+  timeline.add(actor, true, 0);
   timeline.consume({10, 0, CombatantDied{actor}});
   timeline.advance_to(16);
   REQUIRE(timeline.sample(actor).collapse == 1.0F);

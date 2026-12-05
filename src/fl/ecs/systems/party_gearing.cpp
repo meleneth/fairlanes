@@ -6,6 +6,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include <fmt/format.h>
@@ -306,7 +307,7 @@ std::optional<std::size_t> find_best_inventory_item(entt::registry& reg,
 }
 
 void equip_party(fl::context::PartyCtx& ctx, std::vector<entt::entity>& inventory,
-                 entt::entity switched_member) {
+                 entt::entity switched_member, std::vector<fl::events::EquipmentEquipped>& changes) {
   auto& reg = ctx.reg();
 
   for (const auto& member : ctx.party_data().members()) {
@@ -316,6 +317,13 @@ void equip_party(fl::context::PartyCtx& ctx, std::vector<entt::entity>& inventor
     }
 
     auto& closet = party_member->closet();
+    const auto replace_slot = [&](EquipmentSlot slot, entt::entity next) {
+      auto& worn = slot_ref(closet, slot);
+      const auto previous = std::exchange(worn, next);
+      if (previous != entt::null) inventory.push_back(previous);
+      changes.push_back({member.member_id(), slot, next, previous,
+                         fl::events::EquipmentChangeSource::Automatic});
+    };
     const auto* xp = reg.try_get<fl::ecs::components::TrackXP>(member.member_id());
     const int character_level = xp == nullptr ? 1 : xp->level_;
     auto preferred_kind = std::optional<ArmorKind>{};
@@ -355,10 +363,7 @@ void equip_party(fl::context::PartyCtx& ctx, std::vector<entt::entity>& inventor
         const auto next_item = inventory[*best_index];
         const auto& next_equipment = reg.get<Equipment>(next_item);
         inventory.erase(inventory.begin() + static_cast<std::ptrdiff_t>(*best_index));
-        if (worn != entt::null) {
-          inventory.push_back(worn);
-        }
-        worn = next_item;
+        replace_slot(slot, next_item);
 
         append_equipped_log(ctx, member.name(), next_equipment, slot);
       }
@@ -374,8 +379,7 @@ void equip_party(fl::context::PartyCtx& ctx, std::vector<entt::entity>& inventor
       const auto next_item = inventory[*best_index];
       const auto& next_equipment = reg.get<Equipment>(next_item);
       inventory.erase(inventory.begin() + static_cast<std::ptrdiff_t>(*best_index));
-      if (worn != entt::null) inventory.push_back(worn);
-      worn = next_item;
+      replace_slot(slot, next_item);
       append_equipped_log(ctx, member.name(), next_equipment, slot);
     }
 
@@ -391,10 +395,7 @@ void equip_party(fl::context::PartyCtx& ctx, std::vector<entt::entity>& inventor
       const auto next_item = inventory[*best_index];
       const auto& next_equipment = reg.get<Equipment>(next_item);
       inventory.erase(inventory.begin() + static_cast<std::ptrdiff_t>(*best_index));
-      if (worn != entt::null) {
-        inventory.push_back(worn);
-      }
-      worn = next_item;
+      replace_slot(slot, next_item);
 
       append_equipped_log(ctx, member.name(), next_equipment, slot);
     }
@@ -504,11 +505,13 @@ void apply_gearing(fl::context::PartyCtx& ctx, entt::entity switched_member) {
   auto inventory =
       std::vector<entt::entity>{ctx.party_data().items().begin(), ctx.party_data().items().end()};
 
-  equip_party(ctx, inventory, switched_member);
+  std::vector<fl::events::EquipmentEquipped> changes;
+  equip_party(ctx, inventory, switched_member, changes);
   remove_equipped_items_from_inventory(ctx, inventory);
   upgrade_inventory(ctx, inventory);
 
   ctx.party_data().replace_items(std::move(inventory));
+  for (const auto& change : changes) ctx.bus().emit(fl::events::PartyEvent{change});
 }
 
 } // namespace

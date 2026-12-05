@@ -72,11 +72,6 @@ class CombatAnimationTimeline {
   };
   std::map<entt::entity,std::unique_ptr<Actor>> actors_;
   Beat now_{};
-  Actor& actor(entt::entity id) {
-    auto& a=actors_[id];
-    if(!a) a=std::make_unique<Actor>();
-    return *a;
-  }
 public:
   CombatAnimationTimeline() = default;
   CombatAnimationTimeline(const CombatAnimationTimeline&) = delete;
@@ -88,37 +83,38 @@ public:
     now_=std::max(now_,beat);
     for(auto& entry:actors_) entry.second->advance(now_);
   }
+  void add(entt::entity id, bool alive, Beat beat) {
+    auto actor = std::make_unique<Actor>();
+    if (!alive) actor->send(pose::Die{}, beat >= 6 ? beat - 6 : 0);
+    actors_.insert_or_assign(id, std::move(actor));
+    advance_to(beat);
+  }
+  void remove(entt::entity id) { actors_.erase(id); }
+  void reset() { actors_.clear(); now_ = 0; }
+
   void consume(const fl::presentation::StampedCombatVisualEvent& stamp) {
+    const auto found = actors_.find(visual_actor(stamp.event));
+    if (found == actors_.end()) return;
     advance_to(stamp.beat);
+    auto& a = *found->second;
     std::visit([&](const auto& event) {
       using E=std::decay_t<decltype(event)>;
       if constexpr(std::is_same_v<E,fl::events::SkillCastStarted>) {
-        auto& a=actor(event.caster);
         a.archetype=fl::skills::visual_archetype_for(event.skill);
         a.send(pose::Cast{},now_);
       } else if constexpr(std::is_same_v<E,SkillExecutionReached>) {
-        auto& a=actor(event.source);
         a.send(pose::Release{},now_);
       } else if constexpr(std::is_same_v<E,fl::events::SkillHitLanded>) {
-        auto& a=actor(event.source);
         a.send(pose::Release{},now_);
       } else if constexpr(std::is_same_v<E,fl::events::SkillCastFinished>) {
-        actor(event.caster).send(pose::Cancel{},now_);
+        a.send(pose::Cancel{},now_);
       } else if constexpr(std::is_same_v<E,CombatantDied>) {
-        actor(event.entity).send(pose::Die{},now_);
+        a.send(pose::Die{},now_);
       } else if constexpr(std::is_same_v<E,CombatantRevived>) {
-        actor(event.entity).send(pose::Revive{},now_);
+        a.send(pose::Revive{},now_);
       }
     },stamp.event);
   }
-  void drain(entt::registry& reg,Beat beat) {
-    if(auto* journal=reg.ctx().find<fl::presentation::CombatVisualEvents>())
-      for(const auto& stamp:journal->drain()) consume(stamp);
-    advance_to(beat);
-    std::erase_if(actors_,[&](const auto& entry){return !reg.valid(entry.first);});
-
-  }
-  [[nodiscard]] Beat beat() const noexcept { return now_; }
   CombatPose sample(entt::entity id) const {
     const auto it=actors_.find(id);
     if(it==actors_.end()) return {};

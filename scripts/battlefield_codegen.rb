@@ -20,6 +20,10 @@ class BattlefieldCompiler
   def model(name, &block)
     @model_name = name
     define(@models, name, &block)
+    if @model_rigs.key?(name)
+      unbound = @models.fetch(name).find { |_, part| part[8].nil? }
+      raise ArgumentError, "model #{name}/#{unbound.first}: missing attachment" if unbound
+    end
     @model_name = nil
   end
 
@@ -40,6 +44,12 @@ class BattlefieldCompiler
       joints[joint] = [parent, BattlefieldAnimation.transform(values, where, defaults: rest)]
     end
     register_rig(rig, name, joints, family.sockets)
+  end
+
+  # Mesh generation needs the rig and bindings, while separately authored
+  # clips only affect ozz assets. Inline clip declarations are also supported.
+  def animation_catalog(path)
+    instance_eval(File.read(path), path) if @rig_only
   end
 
   def animation(name, skeleton:, role: nil, **settings, &block)
@@ -152,8 +162,11 @@ class BattlefieldCompiler
     model = @models.fetch(of)
     raise ArgumentError, "unknown override or omitted part" unless ((overrides.keys + omit) - model.keys).empty?
     if (rig = @model_rigs[of]) && @model_name
-      raise ArgumentError, "model #{@model_name}: incompatible instance skeleton" if @model_rigs[@model_name] && @model_rigs[@model_name] != rig
-      @model_rigs[@model_name] = rig
+      current = @model_rigs[@model_name]
+      if current && @rigs.fetch(current).first != @rigs.fetch(rig).first
+        raise ArgumentError, "model #{@model_name}: incompatible instance skeleton for #{of}"
+      end
+      @model_rigs[@model_name] ||= rig
     end
     model.each do |id, (shape, pos, size, material, tint, repeat, mesh, texture, joint, local, space)|
       next if omit.include?(id)

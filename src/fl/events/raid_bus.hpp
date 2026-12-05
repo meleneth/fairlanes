@@ -2,6 +2,7 @@
 
 #include "fl/events/party_bus.hpp"
 #include <cstdint>
+#include <span>
 
 namespace fl::events {
 enum class RaidResult { Victory, Defeat, MutualDestruction };
@@ -11,6 +12,8 @@ struct RaidStarted {
   std::uint64_t id;
   entt::entity account;
   std::size_t parties;
+  std::span<const entt::entity> enemies{}; // valid during dispatch
+  std::string_view arena{};
 };
 struct RaidResolved {
   std::uint64_t id;

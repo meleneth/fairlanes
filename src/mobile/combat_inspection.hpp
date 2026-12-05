@@ -12,6 +12,7 @@ namespace fl::mobile {
 
 class CombatInspection {
 public:
+  explicit CombatInspection(const BattlefieldModels& models) : portrait_{models} {}
   [[nodiscard]] entt::entity entity() const noexcept { return entity_; }
   [[nodiscard]] bool player() const noexcept { return player_; }
   [[nodiscard]] bool visible() const noexcept { return entity_ != entt::null; }
@@ -87,9 +88,7 @@ public:
     label(renderer, layout.title.x, layout.title.y, stats->name_.substr(0, columns));
     label(renderer, layout.title.x, layout.title.y + theme::log_row_height,
           "Level " + std::to_string(xp ? xp->level_ : 1));
-    if (!portrait_.draw_portrait(renderer, layout.portrait,
-          BattlefieldOccupant{entity_, true, equipment_appearance(reg, entity_),
-                              monster ? std::optional{monster->kind} : std::nullopt}, !player_))
+    if (!portrait_.draw_portrait(renderer, layout.portrait, entity_, !player_))
       fill(renderer, layout.portrait, player_ ? theme::friendly : theme::hostile);
     if (player_) {
       button(renderer, layout.details, "Details");

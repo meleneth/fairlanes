@@ -5,8 +5,10 @@
 
 #include <functional>
 #include <optional>
+#include <span>
 #include <cstdint>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <variant>
 
@@ -119,7 +121,11 @@ struct CycleUnlocked {
   fl::primitives::Cycle cycle;
 };
 // A normal encounter is fully populated and ready for combat ticks.
-struct PartyCombatStarted {};
+struct PartyCombatStarted {
+  // Borrowed from the populated encounter for synchronous listeners only.
+  std::span<const entt::entity> enemies{};
+  std::string_view arena{};
+};
 struct PartyLeftCombat {};
 struct PartyReturnToTownRequested {};
 struct PartyReturnedToTown {};
@@ -192,11 +198,13 @@ struct CombatAffinityResolved {
 struct CombatAffinityChanged {
   entt::entity member{entt::null};
 };
+enum class EquipmentChangeSource { Manual, Automatic };
 struct EquipmentEquipped {
   entt::entity member{entt::null};
   fl::loot::EquipmentSlot slot{fl::loot::EquipmentSlot::chest};
   entt::entity item{entt::null};
   entt::entity previous{entt::null};
+  EquipmentChangeSource source{EquipmentChangeSource::Manual};
 };
 struct PartyActivityChanged {
   std::string activity;

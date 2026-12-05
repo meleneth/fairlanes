@@ -990,26 +990,12 @@ if(ANDROID OR FAIRLANES_BUILD_SDL)
   target_sources(fairlanes_mobile PRIVATE
     "${scene_shader_dir}/battlefield_atlas.hpp"
     "${scene_shader_dir}/battlefield_atlas_png.hpp")
-  file(GLOB battlefield_meshes CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/assets/mobile/meshes/*.obj")
-  add_custom_command(
-    OUTPUT "${scene_shader_dir}/battlefield_content.hpp"
-    COMMAND ${FAIRLANES_RUBY_COMMAND} "${CMAKE_CURRENT_SOURCE_DIR}/scripts/battlefield_codegen.rb"
-            "${CMAKE_CURRENT_SOURCE_DIR}/assets/mobile/scenes/woodland.rb"
-            "${scene_shader_dir}/battlefield_content.hpp"
-    DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/scripts/battlefield_codegen.rb"
-            "${CMAKE_CURRENT_SOURCE_DIR}/scripts/battlefield_mesh_compiler.rb"
-            "${CMAKE_CURRENT_SOURCE_DIR}/scripts/battlefield_animation_dsl.rb"
-            ${animation_declarations}
-            ${battlefield_meshes}
-            "${CMAKE_CURRENT_SOURCE_DIR}/assets/mobile/scenes/woodland.rb"
-    VERBATIM)
-  target_sources(fairlanes_mobile PRIVATE "${scene_shader_dir}/battlefield_content.hpp")
   target_include_directories(fairlanes_mobile PRIVATE "${scene_shader_dir}")
-  add_dependencies(fairlanes_mobile fairlanes_content_check)
+  add_dependencies(fairlanes_mobile fairlanes_content_check fairlanes_battlefield_model_content)
   if(TARGET fairlanes_mobile_layout_check)
     add_dependencies(fairlanes_mobile fairlanes_mobile_layout_check)
   endif()
-  target_link_libraries(fairlanes_mobile PRIVATE SDL3::SDL3 SDL3_ttf::SDL3_ttf Fairlanes::Engine fmt::fmt Boost::sml::system)
+  target_link_libraries(fairlanes_mobile PRIVATE SDL3::SDL3 SDL3_ttf::SDL3_ttf Fairlanes::Engine fl_animation fmt::fmt Boost::sml::system)
   target_compile_features(fairlanes_mobile PRIVATE cxx_std_20)
   fairlanes_set_warnings(fairlanes_mobile)
 endif()
@@ -1102,7 +1088,7 @@ if(FL_BUILD_TESTS)
   list(APPEND TEST_SOURCES "${FAIRLANES_CONTENT_GENERATED_TEST}")
 
   add_executable(fairlanes_tests ${TEST_SOURCES} src/fairlanes_mobile.cpp)
-  add_dependencies(fairlanes_tests fairlanes_content_check)
+  add_dependencies(fairlanes_tests fairlanes_content_check fairlanes_battlefield_model_content)
   if(TARGET fairlanes_mobile_layout_check)
     add_dependencies(fairlanes_tests fairlanes_mobile_layout_check)
   endif()
@@ -1120,6 +1106,7 @@ if(FL_BUILD_TESTS)
     PRIVATE
       $<$<BOOL:${FAIRLANES_BUILD_TUI}>:fl_widgets>
       fl_regression
+      fl_animation
       Catch2::Catch2WithMain
       ExprTk::exprtk
       eventpp::eventpp

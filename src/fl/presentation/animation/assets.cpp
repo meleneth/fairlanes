@@ -15,7 +15,7 @@
 namespace fl::presentation::animation {
 namespace {
 using ozz::math::simd_float4::Load;
-using ozz::math::simd_float4::StorePtrU;
+using ozz::math::StorePtrU;
 
 Role read_role(const ozz::string& role) {
   if (role == "-") return Role::Custom;

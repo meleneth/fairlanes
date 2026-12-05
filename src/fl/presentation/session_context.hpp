@@ -5,6 +5,8 @@
 #include "fl/context.hpp"
 #include "fl/events/event_capability.hpp"
 #include "fl/events/session_bus.hpp"
+#include "fl/events/raid_bus.hpp"
+#include "fl/presentation/combat_visual_events.hpp"
 #include "fl/events/story_bus.hpp"
 #include "fl/primitives/world_clock.hpp"
 
@@ -21,9 +23,9 @@ using PartyOutcomes = fl::events::EventObserver<fl::events::PartyBus,
     fl::events::SkillEquipResolved, fl::events::SkillDropResolved, fl::events::EquipmentEquipResolved,
     fl::events::CombatAffinityResolved, fl::events::TowerSelectionResolved,
     fl::events::ForgottenSkillFarmResolved, fl::events::MemberJoined,
-    fl::events::RosterTransferCommitted, fl::events::HeroRecruited,
+    fl::events::RosterTransferCommitted,
     fl::events::PartyCombatStarted, fl::events::PartyLeftCombat,
-    fl::events::EquipmentEquipped, fl::events::PartyReturnedToTown>;
+    fl::events::EquipmentEquipped>;
 struct PartyInteraction {
   PartyIntents intents;
   PartyOutcomes outcomes;
@@ -42,6 +44,8 @@ using RateIntents = fl::events::EventPublisher<fl::events::SessionBus,
 using RateOutcomes = fl::events::EventObserver<fl::events::SessionBus,
     fl::events::SimulationRateApplied>;
 
+using RaidOutcomes = fl::events::EventObserver<fl::events::RaidBus, fl::events::RaidStarted>;
+
 using SessionIntents = fl::events::EventPublisher<fl::events::SessionBus,
     fl::events::WallTimeElapsed, fl::events::SimulationSuspended,
     fl::events::SimulationResumed, fl::events::SimulationRateRequested,
@@ -57,6 +61,8 @@ struct SessionContext {
   StoryOutcomes story_outcomes;
   PartyInteractions party_events;
   std::function<bool()> autoplay;
+  CombatVisualOutcomes combat_visuals;
+  RaidOutcomes raid_outcomes;
 };
 
 struct ChaosRequested {};

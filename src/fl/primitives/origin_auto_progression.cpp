@@ -55,7 +55,10 @@ OriginAutoProgression::OriginAutoProgression(fl::context::AccountCtx account,
   party_subs_.emplace_back(bus, std::in_place_type<fl::events::MemberJoined>,
                            [this](const auto&) { request_evaluation(); });
   party_subs_.emplace_back(bus, std::in_place_type<fl::events::EquipmentEquipped>,
-                           [this](const auto&) { request_evaluation(); });
+                           [this](const auto& event) {
+                             if (event.source == fl::events::EquipmentChangeSource::Manual)
+                               request_evaluation();
+                           });
 
   auto& progression_bus = account_.account_data().parties().front().party_bus();
   recruitment_subs_.emplace_back(progression_bus,

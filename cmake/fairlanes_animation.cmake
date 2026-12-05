@@ -21,8 +21,7 @@ if(CMAKE_CROSSCOMPILING)
     SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/tools/animation_compiler"
     BINARY_DIR "${CMAKE_CURRENT_BINARY_DIR}/animation-host"
     CMAKE_GENERATOR Ninja
-    CMAKE_ARGS "-DFAIRLANES_OZZ_SOURCE=${fairlanes_ozz_SOURCE_DIR}" -DCMAKE_BUILD_TYPE=Release
-    CONFIGURE_COMMAND "${CMAKE_COMMAND}" -E env --unset=CC --unset=CXX
+    CONFIGURE_COMMAND "${CMAKE_COMMAND}" -E env --unset=CC --unset=CXX --unset=CMAKE_TOOLCHAIN_FILE
       "${CMAKE_COMMAND}" -G Ninja -S <SOURCE_DIR> -B <BINARY_DIR>
       "-DFAIRLANES_OZZ_SOURCE=${fairlanes_ozz_SOURCE_DIR}" -DCMAKE_BUILD_TYPE=Release
     BUILD_ALWAYS TRUE
@@ -40,14 +39,27 @@ endif()
 
 set(animation_generated_dir "${CMAKE_CURRENT_BINARY_DIR}/animation")
 set(animation_scene "${CMAKE_CURRENT_SOURCE_DIR}/assets/mobile/scenes/woodland.rb")
-file(GLOB animation_declarations CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/assets/mobile/animation/*.rb")
+file(GLOB battlefield_meshes CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/assets/mobile/meshes/*.obj")
+set(model_dsl_sources
+  "${animation_scene}" assets/mobile/animation/rigs.rb
+  scripts/battlefield_codegen.rb scripts/battlefield_animation_dsl.rb scripts/battlefield_mesh_compiler.rb
+)
+add_custom_command(
+  OUTPUT "${animation_generated_dir}/battlefield_content.hpp"
+  COMMAND "${CMAKE_COMMAND}" -E make_directory "${animation_generated_dir}"
+  COMMAND ${FAIRLANES_RUBY_COMMAND} "${CMAKE_CURRENT_SOURCE_DIR}/scripts/battlefield_codegen.rb"
+    "${animation_scene}" "${animation_generated_dir}/battlefield_content.hpp"
+  DEPENDS ${model_dsl_sources} ${battlefield_meshes}
+  VERBATIM
+)
+add_custom_target(fairlanes_battlefield_model_content DEPENDS "${animation_generated_dir}/battlefield_content.hpp")
+
 add_custom_command(
   OUTPUT "${animation_generated_dir}/rigs.txt"
   COMMAND "${CMAKE_COMMAND}" -E make_directory "${animation_generated_dir}"
   COMMAND ${FAIRLANES_RUBY_COMMAND} "${CMAKE_CURRENT_SOURCE_DIR}/scripts/battlefield_codegen.rb"
     --rigs "${animation_scene}" "${animation_generated_dir}/rigs.txt"
-  DEPENDS "${animation_scene}" ${animation_declarations}
-    scripts/battlefield_codegen.rb scripts/battlefield_animation_dsl.rb scripts/battlefield_mesh_compiler.rb
+  DEPENDS ${model_dsl_sources} assets/mobile/animation/clips.rb
   VERBATIM
 )
 add_custom_command(
@@ -68,6 +80,6 @@ add_library(fl_animation STATIC
   "${animation_generated_dir}/battlefield_rigs.hpp"
 )
 target_include_directories(fl_animation PUBLIC src "${animation_generated_dir}")
-target_link_libraries(fl_animation PUBLIC ozz_animation EnTT::EnTT Boost::sml::system)
+target_link_libraries(fl_animation PUBLIC ozz_animation EnTT::EnTT::system Boost::sml::system)
 target_compile_features(fl_animation PUBLIC cxx_std_20)
 fairlanes_set_warnings(fl_animation)

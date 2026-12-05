@@ -70,9 +70,11 @@ TEST_CASE("EncounterBuilder::thump_it_out returns the created EncounterData",
   auto party_ctx = account_ctx.party_context(0);
 
   int starts = 0;
-  auto started = party_ctx.bus().subscribe<fl::events::PartyCombatStarted>([&](const auto&) {
+  auto started = party_ctx.bus().subscribe<fl::events::PartyCombatStarted>([&](const auto& event) {
     ++starts;
     const auto& ready = party_ctx.party_data().encounter_data();
+    REQUIRE(std::ranges::equal(event.enemies, ready.attackers().members()));
+    REQUIRE(event.arena == ready.arena_id());
     REQUIRE(party_ctx.party_data().in_combat());
     REQUIRE(ready.attackers().members().size() ==
             fl::primitives::EncounterBuilder::kChaosEnemyPartySize);

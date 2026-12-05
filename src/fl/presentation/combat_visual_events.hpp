@@ -1,49 +1,70 @@
 #pragma once
-#include <entt/entity/registry.hpp>
+
 #include <cstdint>
-#include <utility>
+#include <type_traits>
 #include <variant>
-#include <vector>
+
+#include <entt/entity/registry.hpp>
+
+#include "fl/events/event_capability.hpp"
 #include "fl/events/party_bus.hpp"
 
 namespace fl::presentation {
-// Execution reached its authoritative resolution callback, not merely cast end.
+// Execution reached its authoritative resolution callback.
 struct SkillExecutionReached {
   entt::entity source{entt::null};
   entt::entity target{entt::null};
   fl::skills::SkillKey skill{fl::skills::SkillId::Observe};
 };
-struct CombatantDied {
+struct CombatantDied { entt::entity entity{entt::null}; };
+struct CombatantRevived { entt::entity entity{entt::null}; };
+struct CombatantDamaged {
   entt::entity entity{entt::null};
+  int lost_hp{};
 };
-struct CombatantRevived {
-  entt::entity entity{entt::null};
-};
-using CombatVisualEvent=std::variant<fl::events::SkillCastStarted,
-    fl::events::SkillCastFinished,fl::events::SkillActionSelected,
-    fl::events::SkillHitLanded,fl::events::PlayerDied,SkillExecutionReached,
-    CombatantDied,CombatantRevived>;
+
+using CombatVisualEvent = std::variant<fl::events::SkillCastStarted, fl::events::SkillCastFinished,
+    fl::events::SkillHitLanded, SkillExecutionReached, CombatantDamaged,
+    CombatantDied, CombatantRevived, fl::events::CombatantFled,
+    fl::events::FreezeStarted, fl::events::FreezeEnded>;
 struct StampedCombatVisualEvent {
   std::uint64_t beat{};
   std::uint64_t sequence{};
   CombatVisualEvent event;
 };
-// Optional registry-owned sink. Producers never depend on a renderer, and
-// consumers drain after each simulation beat, not after each rendered frame.
+
+inline entt::entity visual_actor(const CombatVisualEvent& event) {
+  return std::visit([](const auto& value) {
+    using Event = std::decay_t<decltype(value)>;
+    if constexpr (std::is_same_v<Event, fl::events::SkillCastStarted> ||
+                  std::is_same_v<Event, fl::events::SkillCastFinished>) return value.caster;
+    else if constexpr (std::is_same_v<Event, SkillExecutionReached> ||
+                       std::is_same_v<Event, fl::events::SkillHitLanded> ||
+                       std::is_same_v<Event, fl::events::CombatantFled>) return value.source;
+    else if constexpr (std::is_same_v<Event, fl::events::FreezeStarted> ||
+                       std::is_same_v<Event, fl::events::FreezeEnded>) return value.target;
+    else return value.entity;
+  }, event);
+}
+
+using CombatVisualBus = seerin::VariantBus<std::variant<StampedCombatVisualEvent>>;
+using CombatVisualOutcomes = fl::events::EventObserver<CombatVisualBus, StampedCombatVisualEvent>;
+
+// Optional, session-scoped producer. Listeners copy the facts for presentation
+// after simulation dispatch has finished.
 class CombatVisualEvents {
   std::uint64_t beat_{}, sequence_{};
-  std::vector<StampedCombatVisualEvent> pending_;
+  CombatVisualBus events_;
 public:
-  void begin_beat(std::uint64_t beat) noexcept { beat_=beat; }
+  void begin_beat(std::uint64_t beat) noexcept { beat_ = beat; }
+  [[nodiscard]] CombatVisualOutcomes observe() { return CombatVisualOutcomes{events_}; }
   template<class Event> void record(const Event& event) {
-    pending_.push_back({beat_,sequence_++,CombatVisualEvent{event}});
-  }
-  [[nodiscard]] std::vector<StampedCombatVisualEvent> drain() {
-    return std::exchange(pending_,{});
+    events_.emit(StampedCombatVisualEvent{beat_, sequence_++, event});
   }
 };
+
 template<class Event>
-void record_combat_visual_event(entt::registry& reg,const Event& event) {
-  if(auto* journal=reg.ctx().find<CombatVisualEvents>()) journal->record(event);
+void record_combat_visual_event(entt::registry& reg, const Event& event) {
+  if (auto* stream = reg.ctx().find<CombatVisualEvents>()) stream->record(event);
 }
-} // namespace fl::presentation
+}

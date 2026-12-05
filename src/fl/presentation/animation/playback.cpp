@@ -193,6 +193,7 @@ void AnimationSystem::request(entt::entity actor, Die event, Time now) {
   if (!state) return;
   advance(actor, now);
   if (!state->machine.process_event(event)) return;
+  state->frozen = false;
   std::fill(state->additive.begin(), state->additive.end(), ClipCursor{});
   begin_base(actor, state->role(), state->evaluated_at);
 }
@@ -234,6 +235,23 @@ void AnimationSystem::speed(entt::entity actor, Time multiplier, Time now) {
   state.speed = multiplier;
 }
 
+void AnimationSystem::freeze(entt::entity actor, bool frozen, Time now) {
+  auto* state = registry_.try_get<AnimationPlayback>(actor);
+  if (!state || state->role() == Role::Death || state->frozen == frozen) return;
+  advance(actor, now);
+  if (frozen) sample(actor, state->evaluated_at);
+  state->frozen = frozen;
+}
+
+void AnimationSystem::end_encounter(entt::entity actor, Time now) {
+  auto* state = registry_.try_get<AnimationPlayback>(actor);
+  if (!state) return;
+  advance(actor, now);
+  state->frozen = false;
+  std::fill(state->additive.begin(), state->additive.end(), ClipCursor{});
+  if (state->machine.process_event(EncounterEnded{})) begin_base(actor, state->role(), state->evaluated_at);
+}
+
 void AnimationSystem::sample(entt::entity actor, Time now) {
   const auto& rig = *registry_.get<SkeletonRef>(actor).rig;
   const auto& state = registry_.get<AnimationPlayback>(actor);
@@ -268,7 +286,8 @@ void AnimationSystem::sample(entt::entity actor, Time now) {
 void AnimationSystem::evaluate(Time now) {
   for (auto actor : registry_.view<AnimationPlayback>()) {
     advance(actor, now);
-    sample(actor, registry_.get<AnimationPlayback>(actor).evaluated_at);
+    const auto& state = registry_.get<AnimationPlayback>(actor);
+    if (!state.frozen) sample(actor, state.evaluated_at);
   }
 }
 

@@ -1,4 +1,5 @@
 #pragma once
+#include <cstdio>
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_gpu.h>
 #include <array>
@@ -84,7 +85,11 @@ class BattlefieldScene {
   std::vector<ActorAnchor> actor_anchors_;
   struct HitRegion { entt::entity entity; Rect bounds; float depth; bool hostile; };
   std::vector<HitRegion> hit_regions_;
-  BattlefieldModels models_;
+  const BattlefieldModels& models_;
+  std::uint64_t model_revision_{};
+  bool animation_debug_{};
+  std::array<std::vector<Vertex>, material_count> groups_;
+  std::vector<Vertex> geometry_buffer_;
   std::optional<BattlefieldRoster> roster_;
   std::optional<std::size_t> gallery_index_;
   bool portrait_mode_{};
@@ -92,8 +97,9 @@ class BattlefieldScene {
   Point battlefield_low_{-7,0,-7}, battlefield_high_{7,4,7};
   static constexpr auto color_format = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM;
   static constexpr auto depth_format = SDL_GPU_TEXTUREFORMAT_D16_UNORM;
-  std::vector<Vertex> geometry(const BattlefieldRoster& roster,std::optional<std::size_t> gallery_index,float angle,bool portrait) {
-    std::array<std::vector<Vertex>,material_count> groups;
+  std::span<const Vertex> geometry(const BattlefieldRoster& roster,std::optional<std::size_t> gallery_index,float angle,bool portrait) {
+    auto& groups = groups_;
+    for (auto& group : groups) group.clear();
     floating_numbers_.clear();
     level_labels_.clear();
     actor_anchors_.clear();
@@ -332,7 +338,7 @@ class BattlefieldScene {
       for(const auto& position:formation) {
         const Point anchor = portrait ? Point{} : position;
         if(slot>=side.size()) break;
-        const auto member=side[slot++];
+        const auto& member=side[slot++];
         if(member.entity==entt::null) continue;
         const Point effect_anchor{anchor[0],anchor[1],anchor[2]};
         std::size_t number_index=0;
@@ -361,8 +367,6 @@ class BattlefieldScene {
         const auto appearance=member.appearance;
         const auto& visual=member.visual;
         const float phase=angle*2.1F+static_cast<float>(slot)*2.39996F+(hostile ? 1.17F : 0.0F);
-        const float idle=visual.frozen ? 0.0F : 0.010F*(1.0F+std::sin(phase));
-        const float recoil=visual.hit ? 0.24F : 0.0F;
         if(visual.level_up) {
           const float progress=*visual.level_up;
           const float descent=1.0F-std::min(1.0F,progress*4.0F);
@@ -494,11 +498,11 @@ class BattlefieldScene {
                 anchor[2]+0.75F*std::sin(a),0.09F,0.15F,0.09F,rgb,Material::Metal);
             }
           }
-          if(!hostile && !visual.frozen && pose.swing>0.15F &&
+          if(!hostile && !visual.frozen && member.sweep>0.15F &&
              (appearance.mainhand==HandVisual::Blade || appearance.mainhand==HandVisual::Axe)) {
             constexpr Point bright{0.83F,0.94F,1};
             constexpr Point edge{0.31F,0.60F,0.94F};
-            const float sweep=std::min(1.0F,pose.swing);
+            const float sweep=std::min(1.0F,member.sweep);
             for(int i=0;i<12;++i) {
               const float a=0.25F+2.0F*static_cast<float>(i)/12.0F;
               const float x=anchor[0]+0.9F*std::cos(a);
@@ -509,32 +513,37 @@ class BattlefieldScene {
             }
           }
         }
-        models_.resolve(slot-1,hostile,member,anchor,phase,idle,recoil,portrait);
-        const auto emit_character_part=[&](const battlefield_content::Part& part,float facing,
-                                           const battlefield_atlas::Region* detail_region) {
-          const auto* region=part.texture.empty() ? detail_region : battlefield_atlas::find(part.texture);
-          auto& group=groups[region ? atlas_batch : static_cast<std::size_t>(part.material)];
-          const auto first=group.size();
-          emit_textured_part(part,facing,region);
-          if(pose.collapse>0) {
-            const float a=pose.collapse*1.5707963F;
-            const float c=std::cos(a), t=std::sin(a);
-            for(std::size_t i=first;i<group.size();++i) {
-              auto& v=group[i];
-              const float y=v.y-effect_anchor[1],z=v.z-effect_anchor[2];
-              v.y=effect_anchor[1]+y*c-z*t*facing;
-              v.z=effect_anchor[2]+y*t*facing+z*c;
-              const float ny=v.ny,nz=v.nz;
-              v.ny=ny*c-nz*t*facing; v.nz=ny*t*facing+nz*c;
+        for (const auto id : models_.parts(member.entity)) {
+          const auto submission = models_.project(id, member, hostile, anchor, phase, portrait);
+          const auto& part = submission.part;
+          const auto facing = submission.facing;
+          const auto* region = part.texture.empty()
+              ? (submission.detail ? hero_detail_texture(part.id) : nullptr)
+              : battlefield_atlas::find(part.texture);
+          auto& group = groups[region ? atlas_batch : static_cast<std::size_t>(part.material)];
+          const auto first = group.size();
+          emit_textured_part(part, facing, region);
+          if (submission.rigid) {
+            for (auto i = first; i < group.size(); ++i) {
+              auto& v = group[i];
+              const auto p = skeletal::point(submission.rigid->position, {v.x, v.y, v.z});
+              const auto n = submission.rigid->normal({v.nx, v.ny, v.nz});
+              v.x = p[0]; v.y = p[1]; v.z = p[2];
+              v.nx = n[0]; v.ny = n[1]; v.nz = n[2];
+            }
+          } else if (pose.collapse > 0) {
+            const float a = pose.collapse * 1.5707963F;
+            const float c = std::cos(a), t = std::sin(a);
+            for (auto i = first; i < group.size(); ++i) {
+              auto& v = group[i];
+              const float y = v.y - effect_anchor[1], z = v.z - effect_anchor[2];
+              v.y = effect_anchor[1] + y * c - z * t * facing;
+              v.z = effect_anchor[2] + y * t * facing + z * c;
+              const float ny = v.ny, nz = v.nz;
+              v.ny = ny * c - nz * t * facing;
+              v.nz = ny * t * facing + nz * c;
             }
           }
-        };
-        for(const auto id:models_.parts(slot-1,hostile)) {
-          const auto part=models_.resolved(id);
-          const auto& material=models_.registry().get<ModelMaterial>(id);
-          const auto facing=models_.registry().get<ModelWorldTransform>(id).facing;
-          emit_character_part(part,facing,material.detail && part.texture.empty() ?
-            hero_detail_texture(part.id) : nullptr);
         }
       }
     };
@@ -583,7 +592,8 @@ class BattlefieldScene {
       }
     }
     }
-    std::vector<Vertex> result;
+    auto& result = geometry_buffer_;
+    result.clear();
     for(std::size_t i=0;i<groups.size();++i) {
       batches_[i]={static_cast<Uint32>(result.size()),static_cast<Uint32>(groups[i].size())};
       result.insert(result.end(),groups[i].begin(),groups[i].end());
@@ -702,8 +712,46 @@ class BattlefieldScene {
     depth_=SDL_CreateGPUTexture(device_,&info);
     return depth_ || fail("Depth texture");
   }
+  void draw_animation_debug(SDL_Renderer* renderer, Rect bounds, const BattlefieldCamera& camera) const {
+    const auto screen = [&](Point value) {
+      const auto projected = camera.project(value);
+      return SDL_FPoint{bounds.x + (1.f + projected[0]) * bounds.w / 2.f,
+                        bounds.y + (1.f - projected[1]) * bounds.h / 2.f};
+    };
+    for (const auto& actor : actor_anchors_) {
+      const auto* state = models_.playback(actor.entity);
+      if (!state) continue;
+      models_.debug_rig(actor.entity, actor.hostile, actor.position,
+        [&](Point joint, Point parent) {
+          const auto from = screen(parent), to = screen(joint);
+          SDL_SetRenderDrawColor(renderer, 71, 240, 174, 255);
+          SDL_RenderLine(renderer, from.x, from.y, to.x, to.y);
+          fill(renderer, {to.x - 1, to.y - 1, 3, 3}, {71, 240, 174});
+        },
+        [&](Point socket, std::string_view) {
+          const auto at = screen(socket);
+          fill(renderer, {at.x - 2, at.y - 2, 4, 4}, {255, 185, 76});
+        });
+
+      const auto at = screen({actor.position[0], actor.position[1] + 2.2F, actor.position[2]});
+      float y = at.y;
+      const auto caption = [&](const skeletal::ClipCursor& cursor) {
+        if (!cursor.clip) return;
+        const auto id = cursor.clip->id();
+        const auto& layer = cursor.clip->layer;
+        char text[128];
+        std::snprintf(text, sizeof(text), "%s / %.*s %.2f", layer.c_str(), static_cast<int>(id.size()),
+                      id.data(), static_cast<double>(cursor.phase(presentation_time(models_.beat()))));
+        label(renderer, at.x, y, text, {217, 255, 232});
+        y += theme::log_row_height;
+      };
+      caption(state->base);
+      for (const auto& layer : state->additive) caption(layer);
+    }
+  }
+
 public:
-  BattlefieldScene()=default;
+  explicit BattlefieldScene(const BattlefieldModels& models) : models_{models} {}
   BattlefieldScene(const BattlefieldScene&)=delete;
   BattlefieldScene& operator=(const BattlefieldScene&)=delete;
   ~BattlefieldScene() {
@@ -722,23 +770,13 @@ public:
         closest = &region;
     return closest ? std::optional{std::pair{closest->entity, closest->hostile}} : std::nullopt;
   }
-  void reset_models() { models_.reset(); roster_.reset(); }
-  void update_equipment(entt::entity combatant,const EquipmentAppearance& appearance) {
-    models_.update_equipment(combatant,appearance);
-    roster_.reset();
-  }
-  void update_models(const BattlefieldRoster& roster) {
-    for(std::size_t i=0;i<battlefield_capacity;++i) {
-      models_.sync(i,false,roster.heroes[i]);
-      models_.sync(i,true,roster.enemies[i]);
-    }
-    roster_.reset();
-  }
-  bool draw_portrait(SDL_Renderer* renderer, Rect bounds, const BattlefieldOccupant& actor,
-                     bool hostile) {
+  void toggle_animation_debug() { animation_debug_ = !animation_debug_; }
+
+  bool draw_portrait(SDL_Renderer* renderer, Rect bounds, entt::entity actor, bool hostile) {
+    if (!models_.contains(actor)) return false;
     BattlefieldRoster roster;
-    (hostile ? roster.enemies : roster.heroes).front() = actor;
-    update_models(roster);
+    roster.beat = models_.beat();
+    (hostile ? roster.enemies : roster.heroes).front() = models_.occupant(actor);
     return draw(renderer, bounds, roster, std::nullopt, 3.14159265F, true);
   }
   bool draw(SDL_Renderer* renderer,Rect bounds,const BattlefieldRoster& roster,
@@ -749,12 +787,14 @@ public:
     if (bounds.w<1 || bounds.h<1) return false;
     if(!gallery_index && !portrait) angle=static_cast<float>(roster.beat%7200ULL)/static_cast<float>(seerin::BEATS_PER_SEC);
     if (!roster_ || *roster_!=roster || gallery_index_!=gallery_index ||
-        portrait_mode_ != portrait || (!gallery_index && angle!=gallery_angle_)) {
+        portrait_mode_ != portrait || (!gallery_index && angle!=gallery_angle_) ||
+        (!gallery_index && model_revision_ != models_.revision())) {
       if (!upload_geometry(roster,gallery_index,angle,portrait)) return false;
       roster_=roster;
       gallery_index_=gallery_index;
       gallery_angle_=angle;
       portrait_mode_=portrait;
+      model_revision_ = models_.revision();
     }
     float sx=1,sy=1;
     SDL_GetRenderScale(renderer,&sx,&sy);
@@ -801,6 +841,8 @@ public:
     if (!SDL_SubmitGPUCommandBuffer(commands)) return fail("Frame submit");
     const SDL_FRect dest{bounds.x,bounds.y,bounds.w,bounds.h};
     if(!SDL_RenderTexture(renderer,image_,nullptr,&dest)) return fail("Composite");
+    if (animation_debug_ && !gallery_index && !portrait)
+      draw_animation_debug(renderer, bounds, camera);
     if(!gallery_index && !portrait) {
       float y=bounds.y+8.0F;
       for(auto it=roster.loot.rbegin();it!=roster.loot.rend();++it) {

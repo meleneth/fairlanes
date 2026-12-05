@@ -1,3 +1,4 @@
+#include "fl/ecs/components/fled_encounter.hpp"
 #include "fl/skills/skill_sequence.hpp"
 #include "fl/ecs/components/observing.hpp"
 #include <entt/entity/handle.hpp>
@@ -1064,8 +1065,11 @@ void SkillSequencer::schedule_flee(entt::entity attacker, SkillKey skill) {
         }
 
         encounter->clear_active_turn_for(attacker);
-        party_ctx.encounter().combatant_bus(attacker).emit(
-            fl::events::CombatantEvent{fl::events::CombatantFled{attacker}});
+        if (encounter->is_bad_guy(attacker))
+          party_ctx.reg().emplace_or_replace<fl::ecs::components::FledEncounter>(attacker);
+        const fl::events::CombatantFled fled{attacker};
+        party_ctx.encounter().combatant_bus(attacker).emit(fl::events::CombatantEvent{fled});
+        fl::presentation::record_combat_visual_event(party_ctx.reg(), fled);
       });
 
   auto finish_turn = finish_turn_;

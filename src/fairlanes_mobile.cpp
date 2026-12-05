@@ -13,6 +13,9 @@ int fairlanes_mobile_entry() {
     auto account = world.account_context(0);
     auto& account_data = account.account_data();
     auto* story = world.objectives();
+    auto* visuals = account.reg().ctx().find<CombatVisualEvents>();
+    if (!visuals) visuals = &account.reg().ctx().emplace<CombatVisualEvents>();
+    visuals->begin_beat(world.world_clock().elapsed_beats());
     return {{account.reg(), account.account_data()}, SessionIntents{world.session_bus()},
             world.world_clock(), story,
             story ? StoryIntents{story->bus()} : StoryIntents{},
@@ -22,7 +25,8 @@ int fairlanes_mobile_entry() {
               auto& events = account_data.party(index).party_bus();
               return {PartyIntents{events}, PartyOutcomes{events}};
             },
-            [&world] { return world.simulation_autoplay(); }};
+            [&world] { return world.simulation_autoplay(); },
+            visuals->observe(), RaidOutcomes{account_data.raid_bus()}};
   };
   auto enter = bus.subscribe<ChaosRequested>([&](const auto&) {
     if (chaos) return;

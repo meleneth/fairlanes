@@ -107,7 +107,8 @@ EncounterData& EncounterBuilder::thump_it_out() {
     encounter_data.add_party_combatant_bus(member);
     encounter_data.atb_in().emit(seerin::AtbInEvent{seerin::AddCombatant{member}});
   });
-  ctx_.bus().emit(fl::events::PartyEvent{fl::events::PartyCombatStarted{}});
+  ctx_.bus().emit(fl::events::PartyEvent{fl::events::PartyCombatStarted{
+      encounter_data.attackers().members(), encounter_data.arena_id()}});
   return encounter_data;
 }
 
@@ -119,7 +120,8 @@ EncounterData& EncounterBuilder::one_on_one(fl::monster::MonsterKind enemy) {
     encounter.add_party_combatant_bus(member);
     encounter.atb_in().emit(seerin::AtbInEvent{seerin::AddCombatant{member}});
   });
-  ctx_.bus().emit(fl::events::PartyEvent{fl::events::PartyCombatStarted{}});
+  ctx_.bus().emit(fl::events::PartyEvent{fl::events::PartyCombatStarted{
+      encounter.attackers().members(), encounter.arena_id()}});
   return encounter;
 }
 
