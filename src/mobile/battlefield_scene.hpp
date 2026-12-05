@@ -12,6 +12,7 @@
 #include "battlefield_atlas_png.hpp"
 #include "battlefield_camera.hpp"
 #include "battlefield_roster.hpp"
+#include "battlefield_models.hpp"
 #include "battlefield_decal_geometry.hpp"
 #include "fl/presentation/decal_metadata.hpp"
 #include <optional>
@@ -83,6 +84,7 @@ class BattlefieldScene {
   std::vector<ActorAnchor> actor_anchors_;
   struct HitRegion { entt::entity entity; Rect bounds; float depth; bool hostile; };
   std::vector<HitRegion> hit_regions_;
+  BattlefieldModels models_;
   std::optional<BattlefieldRoster> roster_;
   std::optional<std::size_t> gallery_index_;
   bool portrait_mode_{};
@@ -591,64 +593,18 @@ class BattlefieldScene {
             }
           }
         };
-        if(hostile) {
-          const auto parts=member.monster ? battlefield_content::monster_parts(*member.monster) :
-            std::span<const battlefield_content::Part>{battlefield_content::scarecrow};
-          for(const auto& part:parts) emit_character_part(part);
-          continue;
-        }
-        const auto variant=[&](std::string_view id) {
-          for(const auto& part:battlefield_content::gear_variants)
-            if(part.id==id) { emit_character_part(part); return; }
-        };
-        const auto detail=[&](std::string_view id) {
-          for(const auto& part:battlefield_content::hero_details)
-            if(part.id==id) {
-              emit_character_part(part,part.texture.empty() ? hero_detail_texture(id) : nullptr);
-              return;
-            }
-        };
-        for(auto part:battlefield_content::chibi) {
-          if(!hostile) {
-            if(part.id=="helmet" && appearance.head!=ArmorVisual::Plate) continue;
-            if(part.id=="torso" && (appearance.chest==ArmorVisual::Leather || appearance.chest==ArmorVisual::Plate)) continue;
-            if(part.id.ends_with("_shoulder") && appearance.sleeves!=ArmorVisual::Plate && appearance.chest!=ArmorVisual::Plate) continue;
-            if(part.id=="shield" && appearance.offhand!=HandVisual::Shield) continue;
-            if((part.id=="sword" || part.id=="sword_guard") && appearance.mainhand!=HandVisual::Blade) continue;
-            if(part.id.ends_with("_boot") && appearance.boots==ArmorVisual::Plate) {
-              part.material=Material::Metal; part.tint={0.72F,0.78F,0.89F};
-            }
-          }
-          emit_character_part(part);
-        }
-        if(!hostile) {
-          using Slot=fl::loot::EquipmentSlot;
-          if(appearance.head==ArmorVisual::Bare) {
-            if(style==0U || style==3U) detail("hair_short");
-            if(style==1U) detail("hair_long");
-            if(style==2U) detail("hair_crest");
-            if(style==3U || style==4U) detail("beard");
-          }
-          if(appearance.chest==ArmorVisual::Cloth) { detail("robe_skirt"); detail("robe_sash"); }
-          if(appearance.chest==ArmorVisual::Leather) { detail("leather_belt"); detail("leather_buckle"); }
-          if(appearance.chest==ArmorVisual::Plate && appearance.tier(Slot::chest)>=fl::loot::Tier::fine)
-            detail("plate_crest");
-          if(appearance.mainhand==HandVisual::Staff && appearance.tier(Slot::mainhand)>=fl::loot::Tier::sturdy)
-            detail("staff_gem");
-          if(appearance.mainhand==HandVisual::Blade && appearance.tier(Slot::mainhand)>=fl::loot::Tier::fine)
-            detail("blade_gem");
-          if(appearance.head==ArmorVisual::Cloth) variant("cloth_helm");
-          if(appearance.head==ArmorVisual::Leather) variant("leather_helm");
-          if(appearance.chest==ArmorVisual::Plate) variant("plate_chest");
-          if(appearance.chest==ArmorVisual::Leather) variant("leather_chest");
-          if(appearance.mainhand==HandVisual::Axe) { variant("staff"); variant("axe"); }
-          if(appearance.mainhand==HandVisual::Staff) variant("staff");
-          if(appearance.mainhand==HandVisual::Bow) variant("bow");
-          if(appearance.offhand!=HandVisual::Empty && appearance.offhand!=HandVisual::Shield) variant("focus");
-          if(appearance.cape) variant("cape");
+        for(const auto id:models_.parts(slot-1,hostile)) {
+          const auto& component=models_.registry().get<ModelPart>(id);
+          const auto& part=component.definition;
+          emit_character_part(part,component.detail && part.texture.empty() ?
+            hero_detail_texture(part.id) : nullptr);
         }
       }
     };
+    for(std::size_t i=0;i<battlefield_capacity;++i) {
+      models_.sync(i,false,roster.heroes[i]);
+      models_.sync(i,true,roster.enemies[i]);
+    }
     place(roster.heroes,false);
     place(roster.enemies,true);
     // A party-level pedestal occupies the open central lane, independent of
