@@ -1,12 +1,15 @@
 # frozen_string_literal: true
 # Host-only scene compiler. No SDL or Ruby runtime dependency in generated data.
 require_relative "battlefield_mesh_compiler"
+require_relative "battlefield_animation_dsl"
 
 class BattlefieldCompiler
   MATERIALS = %i[ground cloth metal].freeze
   SHAPES = %i[box oval plane].freeze
-  def initialize(mesh_root = nil)
+  def initialize(mesh_root = nil, rig_only: false)
     @mesh_reader = BattlefieldMeshCompiler.new(mesh_root) if mesh_root
+    @rig_only = rig_only
+    @skeletons, @rigs, @clips, @model_rigs = {}, {}, {}, {}
     @meshes = {}
     @models = {}
     @scenes = {}
@@ -15,7 +18,74 @@ class BattlefieldCompiler
   end
 
   def model(name, &block)
+    @model_name = name
     define(@models, name, &block)
+    @model_name = nil
+  end
+
+  def skeleton(name, proportions: {}, &block)
+    BattlefieldAnimation.id(name, 'skeleton')
+    if block
+      raise ArgumentError, "skeleton #{name}: duplicate or nested declaration" if @parts || @skeletons.key?(name)
+      @skeletons[name] = BattlefieldAnimation::Skeleton.new(name, &block)
+      return
+    end
+    family = @skeletons.fetch(name) { raise ArgumentError, "model #{@model_name}: unknown skeleton #{name}" }
+    raise ArgumentError, "skeleton #{name}: expected one assignment inside a model" unless @model_name && !@model_rigs.key?(@model_name)
+    rig = proportions.empty? ? name : @model_name
+    joints = family.joints.transform_values { |parent, rest| [parent, rest] }
+    proportions.each do |joint, values|
+      where = "model #{@model_name}/#{joint}"
+      parent, rest = joints.fetch(joint) { raise ArgumentError, "#{where}: unknown proportions joint" }
+      joints[joint] = [parent, BattlefieldAnimation.transform(values, where, defaults: rest)]
+    end
+    register_rig(rig, name, joints, family.sockets)
+  end
+
+  def animation(name, skeleton:, role: nil, **settings, &block)
+    where = "animation #{name}"
+    BattlefieldAnimation.id(name, where)
+    family = @skeletons.fetch(skeleton) { raise ArgumentError, "#{where}: unknown skeleton #{skeleton}" }
+    raise ArgumentError, "#{where}: duplicate clip" if @clips.key?(name)
+    if role && !%i[idle attack cast death hit].include?(role)
+      raise ArgumentError, "#{where}: unknown playback role #{role}"
+    end
+    clip = BattlefieldAnimation::Clip.new(name, skeleton, family, **settings, &block)
+    if role && ((role == :hit) != clip.additive? || (role == :idle) != clip.loop)
+      raise ArgumentError, "#{where}: role #{role} has incompatible looping or layer"
+    end
+    if role && @clips.values.any? { |other, key| other.family == skeleton && key == role && other.layer == clip.layer }
+      raise ArgumentError, "#{where}: duplicate #{role} role in #{clip.layer}"
+    end
+    @clips[name] = [clip, role]
+  end
+
+  # Versioned, deterministic input for the native ozz compiler. Tracks follow
+  # skeleton declaration order here and are remapped to ozz joint indices there.
+  def generate_rigs
+    lines = ["fairlanes_rigs 1 #{@rigs.size}"]
+    @rigs.sort.each do |id, (family, joints, sockets)|
+      clips = @clips.sort.select { |_, (clip, _)| clip.family == family }
+      lines << [id, joints.size, sockets.size, clips.size]
+      joints.each { |name, (parent, local)| lines << [name, parent || '-', *rig_transform(local)] }
+      sockets.each { |name, (joint, local)| lines << [name, joint, *rig_transform(local)] }
+      clips.each do |name, (clip, role)|
+        lines << [name, role || '-', clip.layer, clip.duration / 1000, clip.loop ? 1 : 0,
+                  clip.additive? ? 1 : 0, clip.rate, clip.transition / 1000, clip.mask.size, clip.markers.size]
+        clip.mask.each { |joint, weight| lines << [joint, weight] }
+        clip.markers.sort_by { |marker, time| [time, marker] }.each { |marker, time| lines << [marker, time / 1000] }
+        joints.each do |joint, (_, rest)|
+          clip.channels(joint, rest).each do |keys|
+            lines << [keys.size, *keys.flat_map { |time, key| [time / 1000, *key] }]
+          end
+        end
+      end
+    end
+    lines.map { |line| Array(line).join(' ') }.join("\n") + "\n"
+  end
+
+  def rig_transform(local)
+    [*local[:translation], *BattlefieldAnimation.quaternion(local[:rotation]), *local[:scale]]
   end
 
   def monster_model(kind, of:)
@@ -48,7 +118,7 @@ class BattlefieldCompiler
     end
   end
 
-  def part(name, shape:, at:, size:, material:, tint: [1,1,1], repeat: 1, mesh: nil, texture: nil)
+  def part(name, shape:, at:, size:, material:, tint: [1,1,1], repeat: 1, mesh: nil, texture: nil, attach_to: nil, offset: {}, space: :model)
     raise ArgumentError, "part outside definition" unless @parts
     raise ArgumentError, "duplicate part #{name}" if @parts.key?(name)
     raise ArgumentError, "invalid shape/material" unless SHAPES.include?(shape) && MATERIALS.include?(material)
@@ -56,12 +126,24 @@ class BattlefieldCompiler
     raise ArgumentError, "invalid dimensions" unless size.all?(&:positive?) && repeat.is_a?(Numeric) && repeat.finite? && repeat.positive?
     if mesh
       raise ArgumentError, "mesh root required" unless @mesh_reader
-      @meshes[mesh] ||= @mesh_reader.read(mesh)
+      @meshes[mesh] ||= @mesh_reader.read(mesh) unless @rig_only
     end
     if texture && !texture.to_s.match?(/\A[a-z0-9_]+(?:\/[a-z0-9_]+)*\z/)
       raise ArgumentError, "invalid texture key #{texture}"
     end
-    @parts[name] = [shape, at, size, material, tint, repeat, mesh, texture]
+    rig = @model_rigs[@model_name]
+    where = "model #{@model_name}/#{name}"
+    if rig
+      _, joints, sockets = @rigs.fetch(rig)
+      unless joints.key?(attach_to) || sockets.key?(attach_to)
+        raise ArgumentError, "#{where}: invalid attachment #{attach_to.inspect}"
+      end
+    elsif attach_to || !offset.empty? || space != :model
+      raise ArgumentError, "#{where}: attachment requires a skeleton"
+    end
+    raise ArgumentError, "#{where}: invalid attachment space #{space}" unless %i[model socket].include?(space)
+    local = BattlefieldAnimation.transform(offset, "#{where}/offset") if rig
+    @parts[name] = [shape, at, size, material, tint, repeat, mesh, texture, attach_to, local, space]
   end
 
   def instance(name, of:, at: [0,0,0], facing: 1, overrides: {}, omit: [], palette: nil, texture_prefix: nil)
@@ -69,7 +151,11 @@ class BattlefieldCompiler
     raise ArgumentError, "invalid transform" unless [-1,1].include?(facing) && at.size == 3 && at.all? { |n| n.is_a?(Numeric) && n.finite? }
     model = @models.fetch(of)
     raise ArgumentError, "unknown override or omitted part" unless ((overrides.keys + omit) - model.keys).empty?
-    model.each do |id, (shape, pos, size, material, tint, repeat, mesh, texture)|
+    if (rig = @model_rigs[of]) && @model_name
+      raise ArgumentError, "model #{@model_name}: incompatible instance skeleton" if @model_rigs[@model_name] && @model_rigs[@model_name] != rig
+      @model_rigs[@model_name] = rig
+    end
+    model.each do |id, (shape, pos, size, material, tint, repeat, mesh, texture, joint, local, space)|
       next if omit.include?(id)
       if texture_prefix
         raise ArgumentError, "texture prefix requires an explicit component map for #{id}" unless texture&.include?('/')
@@ -77,7 +163,9 @@ class BattlefieldCompiler
       end
       part(:"#{name}_#{id}", shape: shape,
            at: [at[0]+pos[0]*facing, at[1]+pos[1], at[2]+pos[2]*facing],
-           size: size, material: material, tint: overrides.fetch(id) { palette && !id.to_s.match?(/eye|nose|fang|tusk/) ? tint.zip(palette).map { |a,b| 0.25*a+0.75*b } : tint }, repeat: repeat, mesh: mesh, texture: texture)
+           size: size, material: material, tint: overrides.fetch(id) { palette && !id.to_s.match?(/eye|nose|fang|tusk/) ? tint.zip(palette).map { |a,b| 0.25*a+0.75*b } : tint }, repeat: repeat, mesh: mesh, texture: texture,
+           attach_to: @model_rigs[@model_name] ? joint : nil,
+           offset: @model_rigs[@model_name] ? local : {}, space: @model_rigs[@model_name] ? space : :model)
     end
   end
 
@@ -140,7 +228,7 @@ class BattlefieldCompiler
     lines = ['// Generated by battlefield_codegen.rb; do not edit.', '#pragma once',
              '#include <array>', '#include <string_view>', '#include <span>', '#include "fl/monsters/monster_kind.hpp"', 'namespace fl::mobile::battlefield_content {',
              'enum class Shape { Box, Oval, Plane };', 'enum class Material { Ground, Cloth, Metal };',
-             'struct MeshVertex { std::array<float,3> position; std::array<float,2> uv; std::array<float,3> normal; };', 'struct Part { std::string_view id; Shape shape; std::array<float,3> at, size; Material material; std::array<float,3> tint; float repeat; std::span<const MeshVertex> mesh; std::string_view texture{}; };']
+             'struct MeshVertex { std::array<float,3> position; std::array<float,2> uv; std::array<float,3> normal; };', 'struct Part { std::string_view id; Shape shape; std::array<float,3> at, size; Material material; std::array<float,3> tint; float repeat; std::span<const MeshVertex> mesh; std::string_view texture{}; std::string_view attachment{}; std::array<float,10> offset{0,0,0,0,0,0,1,1,1,1}; bool socket_space{}; };']
     @meshes.each do |name, vertices|
       lines << "inline constexpr std::array<MeshVertex, #{vertices.size}> mesh_#{name}{{"
       vertices.each do |position, uv, normal|
@@ -150,8 +238,9 @@ class BattlefieldCompiler
     end
     @models.merge(@scenes).each do |name, parts|
       lines << "inline constexpr std::array<Part, #{parts.size}> #{name}{{"
-      parts.each do |id, (shape, at, size, material, tint, repeat, mesh, texture)|
-        lines << "  {\"#{id}\", Shape::#{shape.capitalize}, #{vec(at)}, #{vec(size)}, Material::#{material.capitalize}, #{vec(tint)}, #{number(repeat)}, #{mesh ? "mesh_#{mesh}" : "{}"}, \"#{texture}\"},"
+      parts.each do |id, (shape, at, size, material, tint, repeat, mesh, texture, attachment, offset, space)|
+        binding = offset ? %Q{, "#{attachment}", #{vec(rig_transform(offset))}, #{space == :socket}} : ""
+        lines << "  {\"#{id}\", Shape::#{shape.capitalize}, #{vec(at)}, #{vec(size)}, Material::#{material.capitalize}, #{vec(tint)}, #{number(repeat)}, #{mesh ? "mesh_#{mesh}" : "{}"}, \"#{texture}\"#{binding}},"
       end
       lines << '}};'
     end
@@ -163,6 +252,9 @@ class BattlefieldCompiler
       lines << "  {\"#{name}\", #{name}, Formation{{#{heroes.map { |p| vec(p) }.join(', ')}}}, Formation{{#{enemies.map { |p| vec(p) }.join(', ')}}}},"
     end
     lines << '}};'
+    @model_rigs.each do |name, rig|
+      lines << %Q{inline constexpr std::string_view #{name}_rig = "#{rig}";}
+    end
     if @models.key?(:scarecrow)
       lines << 'struct GalleryEntry { fl::monster::MonsterKind kind; std::string_view name; };'
       lines << "inline constexpr std::array<GalleryEntry, #{@monster_models.size}> gallery{{"
@@ -172,6 +264,16 @@ class BattlefieldCompiler
       end
       lines << '}};'
       lines << 'static_assert([] { for (auto kind : fl::monster::all_monster_kinds) { bool found=false; for (const auto& entry : gallery) if (entry.kind==kind) found=true; if (!found) return false; } return true; }(), "Missing battlefield monster model");'
+      lines << 'inline constexpr std::string_view monster_rig(fl::monster::MonsterKind kind) {'
+      lines << '  switch(kind) {'
+      @monster_models.each do |kind, model|
+        next unless @model_rigs.key?(model)
+        cpp_id = kind.to_s.split('_').map(&:capitalize).join
+        lines << "  case fl::monster::MonsterKind::#{cpp_id}: return #{model}_rig;"
+      end
+      lines << '  default: return {};'
+      lines << '  }'
+      lines << '}'
       lines << 'inline constexpr std::span<const Part> monster_parts(fl::monster::MonsterKind kind) {'
       lines << '  switch(kind) {'
       @monster_models.each do |kind, model|
@@ -186,6 +288,15 @@ class BattlefieldCompiler
   end
 
   private
+
+  def register_rig(rig, family, joints, sockets)
+    definition = [family, joints, sockets]
+    if @rigs.key?(rig) && @rigs[rig] != definition
+      raise ArgumentError, "model #{@model_name}: incompatible rig identifier #{rig}"
+    end
+    @rigs[rig] = definition
+    @model_rigs[@model_name] = rig
+  end
 
   def define(table, name, &block)
     raise ArgumentError, "invalid/duplicate definition" unless name.to_s.match?(/\A[a-z][a-z0-9_]*\z/) && !table.key?(name) && !@parts
@@ -206,10 +317,11 @@ class BattlefieldCompiler
 end
 
 if $PROGRAM_NAME == __FILE__
+  rig_only = !!ARGV.delete('--rigs')
   input, output = ARGV
   abort 'usage: battlefield_codegen.rb INPUT OUTPUT' unless input && output
-  compiler = BattlefieldCompiler.new(File.expand_path("../meshes", File.dirname(input)))
+  compiler = BattlefieldCompiler.new(File.expand_path("../meshes", File.dirname(input)), rig_only: rig_only)
   compiler.instance_eval(File.read(input), input)
-  generated = compiler.generate
+  generated = rig_only ? compiler.generate_rigs : compiler.generate
   File.write(output, generated) unless File.exist?(output) && File.read(output) == generated
 end
