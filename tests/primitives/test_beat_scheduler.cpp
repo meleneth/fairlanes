@@ -156,3 +156,29 @@ TEST_CASE("A presentation frame cannot run past a capped simulation backlog", "[
   CHECK(occurrence_times[next] == Approx(before));
   CHECK(scheduler.presentation_seconds() > before);
 }
+
+TEST_CASE("Skeletal time consumes unscaled intervals across speed and frame changes",
+          "[clock][presentation][animation]") {
+  using Catch::Approx;
+  fl::primitives::WorldClock clock;
+  fl::primitives::BeatScheduler* active{};
+  std::vector<double> occurrences;
+  fl::primitives::BeatScheduler scheduler{clock, [&] {
+    clock.advance_beat();
+    occurrences.push_back(active->animation_seconds());
+  }};
+  active = &scheduler;
+  const auto interval = 1.0 / clock.kBeatsPerSecond;
+  scheduler.elapsed(interval * 0.5);
+  scheduler.set_rate(4);
+  CHECK(scheduler.animation_seconds() == Approx(interval * 0.5));
+  scheduler.elapsed(interval * 0.1);
+  scheduler.elapsed(interval * 0.525);
+  REQUIRE(occurrences.size() == 2);
+  CHECK(occurrences[0] == Approx(interval * 0.75));
+  CHECK(occurrences[1] == Approx(interval));
+  CHECK(scheduler.animation_seconds() == Approx(interval * 1.125));
+  scheduler.view_paused(true);
+  scheduler.elapsed(interval * 10);
+  CHECK(scheduler.animation_seconds() == Approx(interval * 1.125));
+}

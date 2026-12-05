@@ -15,19 +15,21 @@ public:
       : clock_(clock), beat_(std::move(beat)) {}
   void elapsed(double seconds) {
     if (suspended_ || view_paused_ || !autoplay_ || !std::isfinite(seconds) || seconds < 0.0) return;
-    pending_beats_ += static_cast<long double>(seconds) * clock_.effective_beats_per_wall_second();
+    const auto frequency = clock_.effective_beats_per_wall_second();
+    pending_beats_ += static_cast<long double>(seconds) * frequency;
     // Wall-time inputs are doubles, so equivalent partitions may differ by
     // rounding at a beat boundary. Retain the fractional carry between inputs.
     constexpr long double boundary_tolerance = 1e-12L;
     for (int i = 0; i < kMaxBeatsPerInput && pending_beats_ >= 1 - boundary_tolerance; ++i) {
       pending_beats_ -= 1;
+      animation_offset_ += 1.0L / frequency - 1.0L / WorldClock::kBeatsPerSecond;
       const BeatDispatch dispatch{dispatching_};
       beat_();
     }
   }
   fl::events::SimulationRateApplied set_rate(int multiplier) {
-    clock_.set_beat_rate_multiplier(multiplier);
     reset();
+    clock_.set_beat_rate_multiplier(multiplier);
     return {clock_.beat_rate_multiplier(), clock_.effective_beats_per_wall_second()};
   }
   void view_paused(bool paused) noexcept { view_paused_ = paused; }
@@ -37,12 +39,20 @@ public:
   // portion that could already have been displayed before the reset.
   void reset() noexcept {
     presentation_offset_ += visible_fraction();
+    animation_offset_ += visible_fraction() / clock_.effective_beats_per_wall_second();
     pending_beats_ = 0;
   }
   [[nodiscard]] double presentation_seconds() const noexcept {
     return static_cast<double>((static_cast<long double>(clock_.elapsed_beats()) +
                                 presentation_offset_ + visible_fraction()) /
                                WorldClock::kBeatsPerSecond);
+  }
+  // SDL clips run in elapsed, unscaled seconds. A scheduled beat contributes
+  // its wall interval; explicit replay beats use the canonical interval.
+  // Like presentation_seconds(), this stops at the next undispatched event.
+  [[nodiscard]] double animation_seconds() const noexcept {
+    return static_cast<double>(clock_.elapsed_beats() / static_cast<long double>(WorldClock::kBeatsPerSecond) +
+                               animation_offset_ + visible_fraction() / clock_.effective_beats_per_wall_second());
   }
   void suspend() noexcept { suspended_ = true; reset(); }
   void resume() noexcept { suspended_ = false; reset(); }
@@ -65,6 +75,7 @@ private:
   std::function<void()> beat_;
   long double pending_beats_{};
   long double presentation_offset_{};
+  long double animation_offset_{};
   bool dispatching_{};
   bool suspended_{};
   bool view_paused_{};

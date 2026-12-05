@@ -14,7 +14,7 @@ int fairlanes_mobile_entry() {
     auto& account_data = account.account_data();
     auto* story = world.objectives();
     const auto presentation_now = [&world] {
-      return PresentationStamp{world.world_clock().elapsed_beats(), world.presentation_seconds()};
+      return PresentationStamp{world.world_clock().elapsed_beats(), world.animation_seconds()};
     };
     auto* visuals = account.reg().ctx().find<CombatVisualEvents>();
     if (!visuals) visuals = &account.reg().ctx().emplace<CombatVisualEvents>(presentation_now);
