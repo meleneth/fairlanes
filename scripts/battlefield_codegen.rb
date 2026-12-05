@@ -2,7 +2,8 @@
 # Host-only scene compiler. No SDL or Ruby runtime dependency in generated data.
 require_relative "manyfold_sdk"
 require "manyfold/mesh"
-require_relative "battlefield_animation_dsl"
+require "manyfold/animation"
+require "manyfold/rig_writer"
 require_relative "battlefield_animation_coverage"
 
 class BattlefieldCompiler
@@ -31,10 +32,10 @@ class BattlefieldCompiler
   end
 
   def skeleton(name, proportions: {}, &block)
-    BattlefieldAnimation.id(name, 'skeleton')
+    Manyfold::Animation.id(name, 'skeleton')
     if block
       raise ArgumentError, "skeleton #{name}: duplicate or nested declaration" if @parts || @skeletons.key?(name)
-      @skeletons[name] = BattlefieldAnimation::Skeleton.new(name, &block)
+      @skeletons[name] = Manyfold::Animation::Skeleton.new(name, &block)
       return
     end
     family = @skeletons.fetch(name) { raise ArgumentError, "model #{@model_name}: unknown skeleton #{name}" }
@@ -44,7 +45,7 @@ class BattlefieldCompiler
     proportions.each do |joint, values|
       where = "model #{@model_name}/#{joint}"
       parent, rest = joints.fetch(joint) { raise ArgumentError, "#{where}: unknown proportions joint" }
-      joints[joint] = [parent, BattlefieldAnimation.transform(values, where, defaults: rest)]
+      joints[joint] = [parent, Manyfold::Animation.transform(values, where, defaults: rest)]
     end
     register_rig(rig, name, joints, family.sockets)
   end
@@ -73,7 +74,7 @@ class BattlefieldCompiler
           raise ArgumentError, "model #{model}/#{id}: expected one articulated joint, found #{owners.size}"
         end
         part[8] = owners.first.first
-        part[9] = BattlefieldAnimation::IDENTITY
+        part[9] = Manyfold::Animation::IDENTITY
       end
     end
   ensure
@@ -96,7 +97,7 @@ class BattlefieldCompiler
   def rotate(x, y = 0, z = 0) = { rotation: [x, y, z] }
   def move(x, y, z) = { translation: [x, y, z] }
   def stretch(x, y, z) = { scale: [x, y, z] }
-  def neutral = BattlefieldAnimation::IDENTITY
+  def neutral = Manyfold::Animation::IDENTITY
 
   # Pose sheets specify the movement signature. Each joint keeps its
   # authored windup, contact, and overshoot even when it moves on every phase.
@@ -168,13 +169,13 @@ class BattlefieldCompiler
 
   def animation(name, skeleton:, role: nil, **settings, &block)
     where = "animation #{name}"
-    BattlefieldAnimation.id(name, where)
+    Manyfold::Animation.id(name, where)
     family = @skeletons.fetch(skeleton) { raise ArgumentError, "#{where}: unknown skeleton #{skeleton}" }
     raise ArgumentError, "#{where}: duplicate clip" if @clips.key?(name)
     if role && !%i[idle attack cast death hit].include?(role)
       raise ArgumentError, "#{where}: unknown playback role #{role}"
     end
-    clip = BattlefieldAnimation::Clip.new(name, skeleton, family, **settings, &block)
+    clip = Manyfold::Animation::Clip.new(name, skeleton, family, **settings, &block)
     if role && ((role == :hit) != clip.additive? || (role == :idle) != clip.loop)
       raise ArgumentError, "#{where}: role #{role} has incompatible looping or layer"
     end
@@ -187,29 +188,7 @@ class BattlefieldCompiler
   # Versioned, deterministic input for the native ozz compiler. Tracks follow
   # skeleton declaration order here and are remapped to ozz joint indices there.
   def generate_rigs
-    lines = ["fairlanes_rigs 1 #{@rigs.size}"]
-    @rigs.sort.each do |id, (family, joints, sockets)|
-      clips = @clips.sort.select { |_, (clip, _)| clip.family == family }
-      lines << [id, joints.size, sockets.size, clips.size]
-      joints.each { |name, (parent, local)| lines << [name, parent || '-', *rig_transform(local)] }
-      sockets.each { |name, (joint, local)| lines << [name, joint, *rig_transform(local)] }
-      clips.each do |name, (clip, role)|
-        lines << [name, role || '-', clip.layer, clip.duration / 1000, clip.loop ? 1 : 0,
-                  clip.additive? ? 1 : 0, clip.rate, clip.transition / 1000, clip.mask.size, clip.markers.size]
-        clip.mask.each { |joint, weight| lines << [joint, weight] }
-        clip.markers.sort_by { |marker, time| [time, marker] }.each { |marker, time| lines << [marker, time / 1000] }
-        joints.each do |joint, (_, rest)|
-          clip.channels(joint, rest).each do |keys|
-            lines << [keys.size, *keys.flat_map { |time, key| [time / 1000, *key] }]
-          end
-        end
-      end
-    end
-    lines.map { |line| Array(line).join(' ') }.join("\n") + "\n"
-  end
-
-  def rig_transform(local)
-    [*local[:translation], *BattlefieldAnimation.quaternion(local[:rotation]), *local[:scale]]
+    Manyfold::RigWriter.generate_rigs(@rigs, @clips, signature: 'fairlanes_rigs')
   end
 
   def monster_model(kind, of:)
@@ -266,7 +245,7 @@ class BattlefieldCompiler
       raise ArgumentError, "#{where}: attachment requires a skeleton"
     end
     raise ArgumentError, "#{where}: invalid attachment space #{space}" unless %i[model socket].include?(space)
-    local = BattlefieldAnimation.transform(offset, "#{where}/offset") if rig
+    local = Manyfold::Animation.transform(offset, "#{where}/offset") if rig
     @parts[name] = [shape, at, size, material, tint, repeat, mesh, texture, attach_to, local, space]
   end
 
@@ -366,7 +345,7 @@ class BattlefieldCompiler
     @models.merge(@scenes).each do |name, parts|
       lines << "inline constexpr std::array<Part, #{parts.size}> #{name}{{"
       parts.each do |id, (shape, at, size, material, tint, repeat, mesh, texture, attachment, offset, space)|
-        binding = offset ? %Q{, "#{attachment}", #{vec(rig_transform(offset))}, #{space == :socket}} : ""
+        binding = offset ? %Q{, "#{attachment}", #{vec(Manyfold::RigWriter.rig_transform(offset))}, #{space == :socket}} : ""
         lines << "  {\"#{id}\", Shape::#{shape.capitalize}, #{vec(at)}, #{vec(size)}, Material::#{material.capitalize}, #{vec(tint)}, #{number(repeat)}, #{mesh ? "mesh_#{mesh}" : "{}"}, \"#{texture}\"#{binding}},"
       end
       lines << '}};'

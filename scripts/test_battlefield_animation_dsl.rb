@@ -45,8 +45,8 @@ class BattlefieldAnimationTest < Minitest::Test
     assert_match(/weapon right_hand 0.0 0.0 1.0/, expected.generate_rigs)
     assert_match(/test_model_rig = "test_model"/, expected.generate)
     assert_match(/"weapon", \{0.00000000f, 0.00000000f, 0.50000000f/, expected.generate)
-    assert_equal BattlefieldAnimation.quaternion([20, -30, -40]),
-                 BattlefieldAnimation.quaternion([20, 30, 40]).zip([1, -1, -1, 1]).map { |v, sign| v * sign }
+    assert_equal Manyfold::Animation.quaternion([20, -30, -40]),
+                 Manyfold::Animation.quaternion([20, 30, 40]).zip([1, -1, -1, 1]).map { |v, sign| v * sign }
   end
 
   def test_invalid_skeletons
@@ -182,14 +182,14 @@ class BattlefieldAnimationTest < Minitest::Test
   end
 
   def test_sparse_additive_and_base_channels
-    rig = BattlefieldAnimation::Skeleton.new(:test) { bone :root, translation: [1, 2, 3], scale: [2, 3, 4] }
+    rig = Manyfold::Animation::Skeleton.new(:test) { bone :root, translation: [1, 2, 3], scale: [2, 3, 4] }
     rest = rig.joints[:root].last
-    base = BattlefieldAnimation::Clip.new(:base, :test, rig, duration: 400) do
+    base = Manyfold::Animation::Clip.new(:base, :test, rig, duration: 400) do
       track(:root) { keyframe 200, translation: [0, 2, 0] }
     end
     assert_equal [[[0, [1, 2, 3]], [200, [1, 4, 3]]], [[0, [0, 0, 0, 1]]], [[0, [2, 3, 4]]]],
                  base.channels(:root, rest)
-    hit = BattlefieldAnimation::Clip.new(:hit, :test, rig, duration: 400, additive: true, layer: :impact) do
+    hit = Manyfold::Animation::Clip.new(:hit, :test, rig, duration: 400, additive: true, layer: :impact) do
       track(:root) { keyframe 100, scale: [1.2, 1, 1] }
     end
     assert_equal [[[0, [0, 0, 0]]], [[0, [0, 0, 0, 1]]], [[0, [1, 1, 1]], [100, [1.2, 1, 1]]]],

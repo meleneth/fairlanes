@@ -47,9 +47,11 @@ list(REMOVE_ITEM creature_animation_catalogs
   "${CMAKE_CURRENT_SOURCE_DIR}/assets/mobile/animation/actions.rb")
 set(model_dsl_sources
   "${animation_scene}" ${creature_animation_catalogs}
-  scripts/battlefield_codegen.rb scripts/battlefield_animation_dsl.rb
+  scripts/battlefield_codegen.rb
   scripts/battlefield_animation_coverage.rb scripts/manyfold_sdk.rb
   "${manyfold_SOURCE_DIR}/ruby/lib/manyfold/mesh.rb"
+  "${manyfold_SOURCE_DIR}/ruby/lib/manyfold/animation.rb"
+  "${manyfold_SOURCE_DIR}/ruby/lib/manyfold/rig_writer.rb"
 )
 add_custom_command(
   OUTPUT "${animation_generated_dir}/battlefield_content.hpp"
