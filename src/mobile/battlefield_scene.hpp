@@ -509,73 +509,9 @@ class BattlefieldScene {
             }
           }
         }
-        const auto identity=static_cast<std::uint32_t>(member.entity);
-        const auto style=identity%5U;
-        constexpr std::array<Point,5> skin_tones{{{1.0F,0.86F,0.72F},{0.81F,0.58F,0.40F},
-          {0.58F,0.35F,0.23F},{0.95F,0.75F,0.58F},{0.72F,0.48F,0.34F}}};
-        const auto emit_character_part=[&](battlefield_content::Part part,
-                                           const battlefield_atlas::Region* detail_region=nullptr) {
-          if(!hostile) {
-            const float stature=0.94F+0.03F*static_cast<float>(style);
-            const float breadth=0.94F+0.035F*static_cast<float>((identity/5U)%5U);
-            part.at[0]*=breadth; part.size[0]*=breadth;
-            part.at[1]*=stature; part.size[1]*=stature;
-            if(part.id=="head" || part.id.ends_with("_arm")) part.tint=skin_tones[style];
-          }
-          if(hostile && !visual.frozen && member.alive) {
-            if(part.id.find("satellite_")!=std::string_view::npos) {
-              const float x=part.at[0], z=part.at[2];
-              part.at[0]=x*std::cos(phase)-z*std::sin(phase);
-              part.at[2]=x*std::sin(phase)+z*std::cos(phase);
-            }
-            if(part.id.find("tentacle_")!=std::string_view::npos ||
-               part.id.find("segment_")!=std::string_view::npos)
-              part.at[1]+=0.055F*std::sin(phase*2+part.at[0]*4+part.at[2]*3);
-            if(part.id.find("leg_")!=std::string_view::npos || part.id.find("paw_")!=std::string_view::npos)
-              part.at[2]+=0.035F*std::sin(phase*3+part.at[0]*4+part.at[2]*5);
-          }
-          const float facing=hostile && !portrait ? -1.0F : 1.0F;
-          part.at[0]=anchor[0]+part.at[0]*facing;
-          part.at[1]+=anchor[1];
-          part.at[2]=anchor[2]+part.at[2]*facing;
-          part.at[1]+=idle+pose.lift;
-          part.at[2]+=(pose.forward-recoil)*facing;
-          if(!visual.frozen && part.id.find("wing")!=std::string_view::npos)
-            part.at[1]+=0.12F*std::sin(phase*3.0F);
-          if(part.id.find("arm")!=std::string_view::npos || part.id=="sword" ||
-              part.id=="sword_guard" || part.id=="staff" || part.id=="axe" || part.id=="bow") {
-            part.at[1]+=0.20F*std::abs(pose.swing);
-            part.at[2]+=0.22F*pose.swing*facing;
-          }
-          if(!hostile) {
-            using Slot=fl::loot::EquipmentSlot;
-            std::optional<Slot> gear_slot;
-            if(part.id=="helmet" || part.id=="cloth_helm" || part.id=="leather_helm")
-              gear_slot=Slot::helm;
-            else if(part.id=="torso" || part.id=="plate_chest" || part.id=="leather_chest" || part.id=="robe_skirt")
-              gear_slot=Slot::chest;
-            else if(part.id.ends_with("_boot")) gear_slot=Slot::boots;
-            else if(part.id.ends_with("_shoulder"))
-              gear_slot=appearance.sleeves==ArmorVisual::Plate ? Slot::sleeves : Slot::chest;
-            else if(part.id=="shield" || part.id=="focus") gear_slot=Slot::offhand;
-            else if(part.id=="sword" || part.id=="sword_guard" || part.id=="axe" ||
-                    part.id=="staff" || part.id=="bow") gear_slot=Slot::mainhand;
-            else if(part.id=="cape") gear_slot=Slot::cape;
-            if(gear_slot) {
-              if(const auto rgb=appearance.color(*gear_slot))
-                part.tint={rgb->red/255.0F,rgb->green/255.0F,rgb->blue/255.0F};
-            }
-          }
-          if(visual.frozen) {
-            constexpr Point frost{0.38F,0.78F,1.0F};
-            for(std::size_t i=0;i<3;++i) part.tint[i]=0.38F*part.tint[i]+0.62F*frost[i];
-          }
-          if(visual.tint) {
-            const auto tint=*visual.tint;
-            const Point color{tint.red/255.0F,tint.green/255.0F,tint.blue/255.0F};
-            const float strength=visual.hit ? 0.75F : 0.30F;
-            for(std::size_t i=0;i<3;++i) part.tint[i]=part.tint[i]*(1-strength)+color[i]*strength;
-          }
+        models_.resolve(slot-1,hostile,member,anchor,phase,idle,recoil,portrait);
+        const auto emit_character_part=[&](const battlefield_content::Part& part,float facing,
+                                           const battlefield_atlas::Region* detail_region) {
           const auto* region=part.texture.empty() ? detail_region : battlefield_atlas::find(part.texture);
           auto& group=groups[region ? atlas_batch : static_cast<std::size_t>(part.material)];
           const auto first=group.size();
@@ -594,9 +530,10 @@ class BattlefieldScene {
           }
         };
         for(const auto id:models_.parts(slot-1,hostile)) {
-          const auto& component=models_.registry().get<ModelPart>(id);
-          const auto& part=component.definition;
-          emit_character_part(part,component.detail && part.texture.empty() ?
+          const auto part=models_.resolved(id);
+          const auto& material=models_.registry().get<ModelMaterial>(id);
+          const auto facing=models_.registry().get<ModelWorldTransform>(id).facing;
+          emit_character_part(part,facing,material.detail && part.texture.empty() ?
             hero_detail_texture(part.id) : nullptr);
         }
       }
