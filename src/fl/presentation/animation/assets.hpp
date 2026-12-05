@@ -57,6 +57,7 @@ struct Rig {
 class RigLibrary {
   std::map<std::string, Rig, std::less<>> rigs_;
 public:
+  RigLibrary();
   explicit RigLibrary(std::span<const unsigned char> bytes);
   RigLibrary(const RigLibrary&) = delete;
   RigLibrary& operator=(const RigLibrary&) = delete;

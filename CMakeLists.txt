@@ -393,7 +393,8 @@ if(ANDROID OR FAIRLANES_BUILD_SDL OR FL_BUILD_TESTS)
   CPMAddPackage(
     NAME manyfold
     GITHUB_REPOSITORY meleneth/manyfold
-    GIT_TAG 0cfdaf54c48929621d7a2748566212a6fc0a2aab
+    GIT_TAG 73d0649417a4bfe9af058a6e1091524ce637429b
+    EXCLUDE_FROM_ALL YES
   )
   set(FAIRLANES_ASSET_RUBY_COMMAND
     "${CMAKE_COMMAND}" -E env "FAIRLANES_MANYFOLD_SOURCE_DIR=${manyfold_SOURCE_DIR}" "${RUBY_EXECUTABLE}")
@@ -1121,6 +1122,8 @@ if(FL_BUILD_TESTS)
 
   add_executable(fairlanes_animation_tests tests/presentation/animation/test_skeleton_playback.cpp)
   target_link_libraries(fairlanes_animation_tests PRIVATE fl_animation Catch2::Catch2WithMain)
+  manyfold_embed(TARGET fairlanes_animation_tests INPUT "${battlefield_rig_archive}" NAME battlefield_rigs
+    PRODUCER fairlanes_battlefield_rigs)
   catch_discover_tests(fairlanes_animation_tests)
   add_test(NAME fairlanes_animation_dsl
     COMMAND ${FAIRLANES_ASSET_RUBY_COMMAND} "${CMAKE_SOURCE_DIR}/scripts/test_battlefield_animation_dsl.rb")

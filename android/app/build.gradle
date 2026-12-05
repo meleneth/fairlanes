@@ -1,6 +1,7 @@
 plugins {
     id 'com.android.application'
 }
+def manyfoldSource = providers.environmentVariable('FAIRLANES_MANYFOLD_SOURCE_DIR')
 def targetAbi = providers.environmentVariable('FAIRLANES_ANDROID_ABI').getOrElse('arm64-v8a')
 if (!(targetAbi in ['arm64-v8a', 'x86_64'])) {
     throw new GradleException("Unsupported Fairlanes Android ABI: ${targetAbi}")
@@ -26,6 +27,9 @@ android {
                           '-DFAIRLANES_ENABLE_ENGINE_PCH=OFF',
                           '-DANDROID_STL=c++_shared',
                           "-DFAIRLANES_SDL_SOURCE_DIR=${rootProject.file('vendor/SDL').absolutePath}"
+                if (manyfoldSource.isPresent()) {
+                    arguments "-DCPM_manyfold_SOURCE=${rootProject.file(manyfoldSource.get()).absolutePath}"
+                }
                 targets 'fairlanes_mobile'
             }
         }

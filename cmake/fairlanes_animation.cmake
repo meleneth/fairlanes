@@ -1,42 +1,4 @@
-CPMAddPackage(
-  NAME fairlanes_ozz
-  VERSION 0.16.0
-  URL "https://codeload.github.com/guillaumeblanc/ozz-animation/tar.gz/refs/tags/0.16.0"
-  URL_HASH "SHA256=a7a34322344e9d839eaf637bbc463404c6aed3f52583dea95c856fea580c2693"
-  DOWNLOAD_ONLY YES
-)
-include("${CMAKE_CURRENT_LIST_DIR}/ozz_animation.cmake")
-fairlanes_add_ozz("${fairlanes_ozz_SOURCE_DIR}")
-
-if(CMAKE_CROSSCOMPILING)
-  include(ExternalProject)
-  # Deliberately configure a native project without the target toolchain or
-  # compiler. Re-enter its incremental build so host source edits are tracked.
-  set(host_suffix "")
-  if(CMAKE_HOST_WIN32)
-    set(host_suffix ".exe")
-  endif()
-  set(animation_compiler "${CMAKE_CURRENT_BINARY_DIR}/animation-host/fairlanes_animation_compiler${host_suffix}")
-  ExternalProject_Add(fairlanes_animation_host
-    SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/tools/animation_compiler"
-    BINARY_DIR "${CMAKE_CURRENT_BINARY_DIR}/animation-host"
-    CMAKE_GENERATOR Ninja
-    CONFIGURE_COMMAND "${CMAKE_COMMAND}" -E env --unset=CC --unset=CXX --unset=CMAKE_TOOLCHAIN_FILE
-      "${CMAKE_COMMAND}" -G Ninja -S <SOURCE_DIR> -B <BINARY_DIR>
-      "-DFAIRLANES_OZZ_SOURCE=${fairlanes_ozz_SOURCE_DIR}" -DCMAKE_BUILD_TYPE=Release
-    BUILD_COMMAND "${CMAKE_COMMAND}" --build <BINARY_DIR>
-    BUILD_ALWAYS TRUE
-    BUILD_BYPRODUCTS "${animation_compiler}"
-    INSTALL_COMMAND ""
-  )
-  set(animation_compiler_dependencies fairlanes_animation_host "${animation_compiler}")
-else()
-  add_executable(fairlanes_animation_compiler EXCLUDE_FROM_ALL tools/animation_compiler/main.cpp)
-  target_include_directories(fairlanes_animation_compiler PRIVATE src)
-  target_link_libraries(fairlanes_animation_compiler PRIVATE ozz_animation_offline)
-  set(animation_compiler fairlanes_animation_compiler)
-  set(animation_compiler_dependencies fairlanes_animation_compiler)
-endif()
+manyfold_require_animation_runtime()
 
 set(animation_generated_dir "${CMAKE_CURRENT_BINARY_DIR}/animation")
 set(animation_scene "${CMAKE_CURRENT_SOURCE_DIR}/assets/mobile/scenes/woodland.rb")
@@ -83,24 +45,17 @@ add_custom_command(
   DEPENDS ${model_dsl_sources} assets/mobile/animation/clips.rb assets/mobile/animation/actions.rb
   VERBATIM
 )
-add_custom_command(
-  OUTPUT "${animation_generated_dir}/battlefield_rigs.hpp"
-  BYPRODUCTS "${animation_generated_dir}/battlefield_rigs.ozz"
-  COMMAND ${animation_compiler} "${animation_generated_dir}/rigs.txt" "${animation_generated_dir}/battlefield_rigs.ozz"
-  COMMAND "${CMAKE_COMMAND}" "-DINPUT=${animation_generated_dir}/battlefield_rigs.ozz"
-    "-DOUTPUT=${animation_generated_dir}/battlefield_rigs.hpp" -DNAME=battlefield_rigs
-    -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_shader.cmake"
-  DEPENDS ${animation_compiler_dependencies} "${animation_generated_dir}/rigs.txt" cmake/embed_shader.cmake
-  VERBATIM
-)
-
+manyfold_add_animation_archive(TARGET fairlanes_battlefield_rigs
+  DEFINITIONS "${animation_generated_dir}/rigs.txt")
+get_target_property(battlefield_rig_archive fairlanes_battlefield_rigs MANYFOLD_ANIMATION_ARCHIVE)
 
 add_library(fl_animation STATIC
   src/fl/presentation/animation/assets.cpp
   src/fl/presentation/animation/playback.cpp
-  "${animation_generated_dir}/battlefield_rigs.hpp"
 )
+manyfold_embed(TARGET fl_animation INPUT "${battlefield_rig_archive}" NAME battlefield_rigs
+  PRODUCER fairlanes_battlefield_rigs)
 target_include_directories(fl_animation PUBLIC src "${animation_generated_dir}")
-target_link_libraries(fl_animation PUBLIC ozz_animation EnTT::EnTT::system Boost::sml::system)
+target_link_libraries(fl_animation PUBLIC manyfold::animation EnTT::EnTT::system Boost::sml::system)
 target_compile_features(fl_animation PUBLIC cxx_std_20)
 fairlanes_set_warnings(fl_animation)

@@ -1,6 +1,7 @@
 #include "fl/presentation/animation/assets.hpp"
 
-#include "fl/presentation/animation/archive_format.hpp"
+#include "battlefield_rigs.hpp"
+#include "manyfold/animation/archive_format.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -145,6 +146,8 @@ const Clip* Rig::base(Role role) const {
   return base_roles[base_index(role)];
 }
 
+RigLibrary::RigLibrary() : RigLibrary(battlefield_rigs) {}
+
 RigLibrary::RigLibrary(std::span<const unsigned char> bytes) {
   if (bytes.size() < 13) throw std::runtime_error("missing Fairlanes rig archive header");
   ozz::io::MemoryStream stream;
@@ -155,7 +158,7 @@ RigLibrary::RigLibrary(std::span<const unsigned char> bytes) {
   input >> magic;
   input >> version;
   input >> rigs;
-  if (magic != archive::magic || version != archive::version || rigs > 1'000'000)
+  if (magic != manyfold::animation::archive::magic || version != manyfold::animation::archive::version || rigs > 1'000'000)
     throw std::runtime_error("incompatible Fairlanes rig archive version");
   for (std::uint32_t i = 0; i < rigs; ++i) {
     ozz::string name;

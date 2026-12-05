@@ -20,7 +20,7 @@ using Catch::Approx;
 constexpr Transform identity{0, 0, 0, 0, 0, 0, 1, 1, 1, 1};
 
 struct Scene {
-  RigLibrary assets{battlefield_rigs};
+  RigLibrary assets;
   entt::registry registry;
   std::vector<MarkerReached> markers;
   std::vector<ClipCompleted> completions;

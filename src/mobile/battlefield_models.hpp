@@ -2,7 +2,6 @@
 
 #include "battlefield_actions.hpp"
 #include "battlefield_content.hpp"
-#include "battlefield_rigs.hpp"
 #include "battlefield_roster.hpp"
 #include "inspection_details.hpp"
 #include "fl/presentation/animation/playback.hpp"
@@ -158,7 +157,7 @@ using BattlefieldModelBus = seerin::VariantBus<std::variant<VisualActorRemoved>>
 
 class BattlefieldModels {
   BattlefieldModelBus events_;
-  skeletal::RigLibrary assets_{battlefield_rigs};
+  skeletal::RigLibrary assets_;
   entt::registry registry_;
   skeletal::AnimationSystem animation_{registry_};
   // Only sources that still exist can route events to a presentation root.
