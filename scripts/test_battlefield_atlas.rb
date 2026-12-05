@@ -12,6 +12,18 @@ class BattlefieldAtlasTest < Minitest::Test
     assert_equal [2, 1, pixels], Manyfold::Atlas.decode(Manyfold::Atlas.encode(2, 1, pixels))
   end
 
+  def test_cooked_texture_stores_dimensions_and_unmodified_rgba_rows
+    Dir.mktmpdir do |root|
+      png = File.join(root, 'input.png')
+      rgba8 = File.join(root, 'output.rgba8')
+      pixels = [255, 0, 0, 255, 0, 20, 255, 128, 40, 30, 10, 0, 0, 255, 0, 255].pack('C*')
+      File.binwrite(png, Manyfold::Atlas.encode(1, 4, pixels))
+
+      assert system(RbConfig.ruby, File.join(__dir__, 'cook_texture_rgba8.rb'), png, rgba8)
+      assert_equal "\x01\x00\x00\x00\x04\x00\x00\x00".b + pixels, File.binread(rgba8)
+    end
+  end
+
   def test_deterministic_layout_and_padding
     Dir.mktmpdir do |root|
       FileUtils.mkdir_p(File.join(root, 'monsters'))

@@ -13,7 +13,8 @@ declaration.
 | Skeletons, clips, transforms, and deterministic rig definitions | `Manyfold::Animation` and `Manyfold::RigWriter` |
 | PNG decoding and encoding for authoring, atlas packing, padding, dilation, and UV regions | `Manyfold::Atlas` and `manyfold_add_atlas` |
 | Native Ozz compiler, archive format and byte decoding | `manyfold_add_animation_archive`, `manyfold_require_animation_runtime`, and `manyfold::decode_rig_archive` |
-| Optional packaging for the atlas, rig archive, material PNGs, and SPIR-V | `manyfold_embed` |
+| Build-time conversion of the cooked atlas and material PNGs to RGBA8 | `scripts/cook_texture_rgba8.rb` using `Manyfold::Atlas.decode` |
+| Embedding RGBA8 textures, the rig archive, and SPIR-V as ELF objects | `manyfold_embed` |
 | Model composition, combat action coverage, role and layer indexes, inverse binds, attachments, and playback | Fairlanes |
 
 CPM pins the SDK. The `CPM_manyfold_SOURCE` CMake cache option selects a local
@@ -32,8 +33,10 @@ the inputs to its composition generator and compiles its own shaders with host
 
 The global atlas still uses the existing texture identifiers and padding.
 The `effects/` exclusion from transparent-pixel color dilation is a Fairlanes
-setting. SDL uploads the embedded PNGs through its existing image path. The
-rig archive stays at version 1. The gameplay and presentation code consumes
+setting. The mobile client embeds each texture as two little-endian 32-bit
+dimensions followed by tightly packed RGBA8 pixels. SDL copies the pixels
+directly into a GPU transfer buffer. The rig archive stays at version 1.
+The gameplay and presentation code consumes
 named rigs, clips, sockets, and texture regions through its existing interfaces.
 The presentation library owns the embedded archive and uses Manyfold to decode
 it before indexing Fairlanes playback roles.
@@ -49,8 +52,7 @@ embedded path.
 
 ## Local verification
 
-The new Manyfold pin is a local commit until it is published. From Fairlanes,
-use the sibling checkout for local verification.
+From Fairlanes, use the sibling checkout when testing local Manyfold changes.
 
 ```sh
 cmake -S . -B build-linux-debug -DCPM_manyfold_SOURCE="$(realpath ../manyfold)" -DFAIRLANES_BUILD_SDL=ON

@@ -7,19 +7,19 @@
 #include <cstddef>
 #include <cstring>
 #include <cmath>
-#include "png_material.hpp"
+#include "rgba8_texture.hpp"
 #include "battlefield_content.hpp"
 #include "atlas.hpp"
-#include "battlefield_atlas_png.hpp"
+#include "battlefield_atlas_rgba8.hpp"
 #include "battlefield_camera.hpp"
 #include "battlefield_roster.hpp"
 #include "battlefield_models.hpp"
 #include "battlefield_decal_geometry.hpp"
 #include "fl/presentation/decal_metadata.hpp"
 #include <optional>
-#include "ground_png.hpp"
-#include "cloth_png.hpp"
-#include "metal_png.hpp"
+#include "ground_rgba8.hpp"
+#include "cloth_rgba8.hpp"
+#include "metal_rgba8.hpp"
 #include <string>
 #include <vector>
 #include "battlefield_vert.hpp"
@@ -635,11 +635,11 @@ class BattlefieldScene {
     pipeline_=SDL_CreateGPUGraphicsPipeline(device_,&info);
     SDL_ReleaseGPUShader(device_,vs); SDL_ReleaseGPUShader(device_,fs);
     if (!pipeline_) return fail("Pipeline");
-    materials_[0]=upload_png(device_,ground_png,sizeof(ground_png));
-    materials_[1]=upload_png(device_,cloth_png,sizeof(cloth_png));
-    materials_[2]=upload_png(device_,metal_png,sizeof(metal_png));
-    materials_[atlas_batch]=upload_png(device_,battlefield_atlas_png,sizeof(battlefield_atlas_png));
-    for(auto* material:materials_) if (!material) return fail("PNG material");
+    materials_[0]=upload_rgba8(device_,ground_rgba8,sizeof(ground_rgba8));
+    materials_[1]=upload_rgba8(device_,cloth_rgba8,sizeof(cloth_rgba8));
+    materials_[2]=upload_rgba8(device_,metal_rgba8,sizeof(metal_rgba8));
+    materials_[atlas_batch]=upload_rgba8(device_,battlefield_atlas_rgba8,sizeof(battlefield_atlas_rgba8));
+    for(auto* material:materials_) if (!material) return fail("Battlefield texture");
     SDL_GPUSamplerCreateInfo sampler{};
     sampler.min_filter=SDL_GPU_FILTER_LINEAR; sampler.mag_filter=SDL_GPU_FILTER_LINEAR;
     sampler.mipmap_mode=SDL_GPU_SAMPLERMIPMAPMODE_NEAREST;

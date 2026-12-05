@@ -393,7 +393,7 @@ if(ANDROID OR FAIRLANES_BUILD_SDL OR FL_BUILD_TESTS)
   CPMAddPackage(
     NAME manyfold
     GITHUB_REPOSITORY meleneth/manyfold
-    GIT_TAG bdd2e546f8a34951611f2d1584c27076bfc08878
+    GIT_TAG c1ead808f74c7180ff69e959b85bfe284a98d231
     EXCLUDE_FROM_ALL YES
   )
   set(FAIRLANES_ASSET_RUBY_COMMAND
@@ -971,19 +971,31 @@ if(ANDROID OR FAIRLANES_BUILD_SDL)
       VERBATIM)
     manyfold_embed(TARGET fairlanes_mobile INPUT "${spirv}" NAME battlefield_${stage})
   endforeach()
-  foreach(material ground cloth metal)
-    manyfold_embed(TARGET fairlanes_mobile NAME ${material}_png
-      INPUT "${CMAKE_CURRENT_SOURCE_DIR}/assets/mobile/materials/${material}.png")
-  endforeach()
   manyfold_add_atlas(TARGET fairlanes_battlefield_atlas SOURCE_DIR assets/mobile/textures
     NAMESPACE fl::mobile::battlefield_atlas NO_DILATE_PREFIX effects/)
   get_target_property(atlas_png fairlanes_battlefield_atlas MANYFOLD_ATLAS_PNG)
   get_target_property(atlas_header fairlanes_battlefield_atlas MANYFOLD_ATLAS_HEADER)
   get_filename_component(atlas_dir "${atlas_header}" DIRECTORY)
   target_include_directories(fairlanes_mobile PRIVATE "${atlas_dir}")
-  manyfold_embed(TARGET fairlanes_mobile INPUT "${atlas_png}" NAME battlefield_atlas_png
-    PRODUCER fairlanes_battlefield_atlas)
-  add_dependencies(fairlanes_mobile fairlanes_content_check fairlanes_battlefield_model_content)
+  set(texture_dir "${CMAKE_CURRENT_BINARY_DIR}/mobile_textures")
+  set(texture_cooker "${CMAKE_CURRENT_SOURCE_DIR}/scripts/cook_texture_rgba8.rb")
+  foreach(texture ground cloth metal battlefield_atlas)
+    if(texture STREQUAL "battlefield_atlas")
+      set(png "${atlas_png}")
+    else()
+      set(png "${CMAKE_CURRENT_SOURCE_DIR}/assets/mobile/materials/${texture}.png")
+    endif()
+    set(rgba8 "${texture_dir}/${texture}.rgba8")
+    add_custom_command(
+      OUTPUT "${rgba8}"
+      COMMAND "${CMAKE_COMMAND}" -E make_directory "${texture_dir}"
+      COMMAND ${FAIRLANES_ASSET_RUBY_COMMAND} "${texture_cooker}" "${png}" "${rgba8}"
+      DEPENDS "${png}" "${texture_cooker}" scripts/manyfold_sdk.rb
+        "${manyfold_SOURCE_DIR}/ruby/lib/manyfold/atlas.rb"
+      VERBATIM)
+    manyfold_embed(TARGET fairlanes_mobile INPUT "${rgba8}" NAME "${texture}_rgba8")
+  endforeach()
+  add_dependencies(fairlanes_mobile fairlanes_battlefield_atlas fairlanes_content_check fairlanes_battlefield_model_content)
   if(TARGET fairlanes_mobile_layout_check)
     add_dependencies(fairlanes_mobile fairlanes_mobile_layout_check)
   endif()
