@@ -6,6 +6,8 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <cmath>
+#include <iterator>
+#include <stdexcept>
 #include <string_view>
 #include <vector>
 
@@ -19,7 +21,8 @@ struct Scene {
   RigLibrary assets{battlefield_rigs};
   entt::registry registry;
   std::vector<MarkerReached> markers;
-  AnimationSystem animation{registry, [this](const MarkerReached& marker) { markers.push_back(marker); }};
+  AnimationSystem animation{registry,
+                            [this](const MarkerReached& marker) { markers.push_back(marker); }};
 
   entt::entity actor(std::string_view model = "humanoid", bool alive = true) {
     const auto entity = registry.create();
@@ -46,7 +49,7 @@ void near(Vector actual, Vector expected, float tolerance = 0.003F) {
 float distance(Vector a, Vector b) {
   return std::hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 }
-}
+} // namespace
 
 TEST_CASE("embedded ozz assets retain joint hierarchy and authored bind placement", "[animation]") {
   Scene scene;
@@ -69,7 +72,8 @@ TEST_CASE("embedded ozz assets retain joint hierarchy and authored bind placemen
   REQUIRE_THROWS_AS(RigLibrary(std::span<const unsigned char>{}), std::runtime_error);
 }
 
-TEST_CASE("rigid weapons rotate around the authored socket and share no mutable pose", "[animation]") {
+TEST_CASE("rigid weapons rotate around the authored socket and share no mutable pose",
+          "[animation]") {
   Scene scene;
   const auto attacker = scene.actor();
   const auto idle = scene.actor();
@@ -139,7 +143,8 @@ TEST_CASE("transitions are continuous and skipped frames resolve clip completion
   CHECK(coarse.markers.size() == 1);
 }
 
-TEST_CASE("masked hit reactions coexist with attacks and death preempts every layer", "[animation]") {
+TEST_CASE("masked hit reactions coexist with attacks and death preempts every layer",
+          "[animation]") {
   Scene scene;
   const auto actor = scene.actor();
   const auto reference = scene.actor();
@@ -177,7 +182,8 @@ TEST_CASE("model reassignment and entity recycling invalidate bound joints", "[a
   CHECK(scene.playback(actor).role() == Role::Attack);
   scene.animation.assign(actor, scene.assets.at("wolf"), 0.1);
   CHECK(scene.playback(actor).role() == Role::Idle);
-  REQUIRE_THROWS_AS(scene.animation.attachment_matrix(binding, Matrix::identity()), std::logic_error);
+  REQUIRE_THROWS_AS(scene.animation.attachment_matrix(binding, Matrix::identity()),
+                    std::logic_error);
   const auto wolf = scene.animation.bind(actor, "head", identity, false);
   scene.registry.destroy(actor);
   CHECK(scene.registry.view<AnimationPlayback>().empty());
@@ -186,4 +192,56 @@ TEST_CASE("model reassignment and entity recycling invalidate bound joints", "[a
   CHECK(actor != replacement);
   CHECK(scene.playback(replacement).role() == Role::Death);
   REQUIRE_THROWS_AS(scene.animation.attachment_matrix(wolf, Matrix::identity()), std::logic_error);
+}
+
+TEST_CASE("frozen status holds the sampled pose while the action clock keeps running",
+          "[animation]") {
+  Scene scene;
+  const auto actor = scene.actor();
+  scene.animation.request(actor, Attack{"humanoid_swing"}, 0);
+  scene.animation.freeze(actor, true, 0.24);
+  const auto held = scene.mesh(actor, "weapon");
+  scene.animation.evaluate(1);
+  near(scene.mesh(actor, "weapon"), held);
+  CHECK(scene.playback(actor).role() == Role::Idle);
+  scene.animation.freeze(actor, false, 1);
+  scene.animation.evaluate(1.05);
+  CHECK(distance(scene.mesh(actor, "weapon"), held) > 0.15F);
+  REQUIRE_THROWS_AS(scene.animation.request(actor, Attack{"quadruped_lunge"}, 1.05),
+                    std::invalid_argument);
+  REQUIRE_THROWS_AS(scene.animation.request(actor, Cast{"humanoid_hit"}, 1.05),
+                    std::invalid_argument);
+}
+
+TEST_CASE("a named overlay can be stopped and same-rig reassignment rejects stale bindings",
+          "[animation]") {
+  Scene scene;
+  const auto actor = scene.actor();
+  const auto bind = scene.animation.bind(actor, "helmet", identity, false);
+  scene.animation.play_additive(actor, "humanoid_hit", 0);
+  scene.animation.evaluate(0.08);
+  REQUIRE(scene.playback(actor).additive.front().clip);
+  const auto with_layer = scene.mesh(actor, "head");
+  scene.animation.stop_additive(actor, "impact", 0.08);
+  scene.animation.evaluate(0.08);
+  CHECK_FALSE(scene.playback(actor).additive.front().clip);
+  CHECK(distance(scene.mesh(actor, "head"), with_layer) > 0.03F);
+
+  scene.animation.release(actor);
+  scene.animation.assign(actor, scene.assets.at("humanoid"), 0.09);
+  REQUIRE_THROWS_AS(scene.animation.attachment_matrix(bind, Matrix::identity()), std::logic_error);
+}
+
+TEST_CASE("renderer transforms handle facing, scale and normals in one world transform",
+          "[animation]") {
+  const auto world = actor_world({5, 2, 4}, {2, 1, 3}, -1);
+  const RigidTransform rigid{world};
+  near(point(rigid.position, {1, 1, 1}), {3, 3, 1});
+  near(rigid.normal({1, 1, 0}), {-0.447214F, 0.894427F, 0});
+}
+
+TEST_CASE("an incompatible embedded rig version produces a diagnostic", "[animation]") {
+  auto bytes = std::vector<unsigned char>(std::begin(battlefield_rigs), std::end(battlefield_rigs));
+  bytes[5] ^= 1;
+  REQUIRE_THROWS_WITH(RigLibrary(bytes), "incompatible Fairlanes rig archive version");
 }

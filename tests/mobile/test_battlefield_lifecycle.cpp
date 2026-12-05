@@ -1,7 +1,9 @@
 #include <catch2/catch_test_macros.hpp>
+#include <nlohmann/json.hpp>
 
 #include "fl/grand_central.hpp"
 #include "fl/primitives/encounter_builder.hpp"
+#include "fl/regression/session.hpp"
 #include "mobile/battlefield_lifecycle.hpp"
 #include "mobile/battlefield_models.hpp"
 
@@ -15,13 +17,19 @@ SessionContext session_for(fl::GrandCentral& world) {
   auto account = world.account_context(0);
   auto& data = account.account_data();
   auto& visual = account.reg().ctx().emplace<CombatVisualEvents>();
-  return {{account.reg(), data}, SessionIntents{world.session_bus()}, world.world_clock(),
-          nullptr, {}, {},
+  return {{account.reg(), data},
+          SessionIntents{world.session_bus()},
+          world.world_clock(),
+          nullptr,
+          {},
+          {},
           [&data](std::size_t index) -> PartyInteraction {
             auto& bus = data.party(index).party_bus();
             return {PartyIntents{bus}, PartyOutcomes{bus}};
           },
-          [] { return false; }, visual.observe(), RaidOutcomes{data.raid_bus()}};
+          [] { return false; },
+          visual.observe(),
+          RaidOutcomes{data.raid_bus()}};
 }
 
 entt::entity part(const BattlefieldModels& models, entt::entity actor, std::string_view name) {
@@ -29,9 +37,10 @@ entt::entity part(const BattlefieldModels& models, entt::entity actor, std::stri
     if (models.registry().get<ModelPart>(id).id == name) return id;
   return entt::null;
 }
-}
+} // namespace
 
-TEST_CASE("Battlefield opening and encounter notifications own the visible pose lifetime", "[mobile][animation][events]") {
+TEST_CASE("Battlefield opening and encounter notifications own the visible pose lifetime",
+          "[mobile][animation][events]") {
   fl::GrandCentral world{1, 2, 1};
   const auto session = session_for(world);
   auto account = world.account_context(0);
@@ -48,11 +57,14 @@ TEST_CASE("Battlefield opening and encounter notifications own the visible pose 
   REQUIRE(models.playback(hero));
   CHECK(models.registry().view<skeletal::SkeletonPose>().size() == 1);
 
-  auto& encounter = fl::primitives::EncounterBuilder{party}.one_on_one(fl::monster::MonsterKind::GrassWolf);
+  auto& encounter =
+      fl::primitives::EncounterBuilder{party}.one_on_one(fl::monster::MonsterKind::GrassWolf);
   const auto wolf = encounter.attackers().members().front();
   CHECK_FALSE(models.contains(wolf));
-  record_combat_visual_event(account.reg(), fl::events::SkillCastStarted{wolf, fl::skills::SkillId::Bite});
-  record_combat_visual_event(account.reg(), fl::events::SkillCastStarted{hero, fl::skills::SkillId::Thump});
+  record_combat_visual_event(account.reg(),
+                             fl::events::SkillCastStarted{wolf, fl::skills::SkillId::Bite});
+  record_combat_visual_event(account.reg(),
+                             fl::events::SkillCastStarted{hero, fl::skills::SkillId::Thump});
   lifecycle.apply(models);
   REQUIRE(models.contains(wolf));
   REQUIRE(models.playback(wolf));
@@ -93,12 +105,18 @@ TEST_CASE("Battlefield subscriptions reconnect once and receive both sides of ro
 
   struct Receiver {
     int assigned{}, removed{}, received{};
-    void assign(const ModelAssignment&, std::uint64_t) { ++assigned; }
-    void remove(entt::entity) { ++removed; }
+    void assign(const ModelAssignment&, std::uint64_t) {
+      ++assigned;
+    }
+    void remove(entt::entity) {
+      ++removed;
+    }
     void begin_encounter(std::string_view) {}
     void end_encounter(std::uint64_t) {}
     void update_equipment(entt::entity, EquipmentSlot, const EquipmentAppearance&) {}
-    void receive(const StampedCombatVisualEvent&) { ++received; }
+    void receive(const StampedCombatVisualEvent&) {
+      ++received;
+    }
   } source_view, destination_view;
 
   BattlefieldLifecycle source_scene;
@@ -185,4 +203,41 @@ TEST_CASE("Replacing a model invalidates previous part handles and supports reus
   CHECK_FALSE(models.contains(actor));
   REQUIRE(models.playback(recycled));
   CHECK(models.playback(recycled)->role() == skeletal::Role::Idle);
+}
+
+TEST_CASE("Seeded combat recording is identical with and without skeletal presentation",
+          "[mobile][animation][regression]") {
+  const auto duel = [](bool animated) {
+    fl::regression::Options options{"woodland_mouse_duel", 42, 1200};
+    fl::GrandCentral world{1,     1,     fl::regression::party_size_for(options.fixture),
+                           false, false, options.seed,
+                           false, false, options.tower_balance};
+    fl::regression::Session fight{options,
+                                  {world.account_context(0), world.world_clock(),
+                                   [&world] { world.advance_beat(); },
+                                   [&world] { world.innervate_event_system(false); }}};
+    std::optional<BattlefieldModels> models;
+    BattlefieldLifecycle scene;
+    if (animated) {
+      models.emplace();
+      scene.open(session_for(world), 0);
+      scene.apply(*models);
+      REQUIRE(!models->visible(false).empty());
+      REQUIRE(models->playback(models->visible(false).front()));
+    }
+    while (!fight.finished()) {
+      fight.advance_beat();
+      if (models && (fight.beats() % 11 == 0 || fight.finished())) {
+        scene.apply(*models);
+        models->evaluate(world.world_clock().elapsed_beats());
+      }
+    }
+    REQUIRE(fight.outcome() == "hero_victory");
+    return fight.recording();
+  };
+  const auto baseline = duel(false);
+  const auto animated = duel(true);
+  REQUIRE(animated.at("events") == baseline.at("events"));
+  REQUIRE(animated.at("result") == baseline.at("result"));
+  REQUIRE(animated.at("regression_telemetry") == baseline.at("regression_telemetry"));
 }

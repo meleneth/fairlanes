@@ -9,7 +9,9 @@
 
 namespace fl::presentation::animation {
 namespace {
-auto locals(const LocalPose& pose) { return ozz::make_span(pose); }
+auto locals(const LocalPose& pose) {
+  return ozz::make_span(pose);
+}
 
 void sample_clip(const ClipCursor& cursor, Time now, LayerSample& sample) {
   ozz::animation::SamplingJob job;
@@ -38,17 +40,18 @@ void evaluate_base(const Rig& rig, const AnimationPlayback& state, SkeletonPose&
   }
   sample_clip(state.base, now, pose.base);
   const float mix = state.transition_duration > 0
-      ? static_cast<float>(std::clamp((now - state.transition_started) / state.transition_duration, 0., 1.))
-      : 1.f;
-  const ozz::animation::BlendingJob::Layer layers[] = {
-    {1.f - mix, locals(pose.outgoing), {}},
-    {mix, locals(pose.base.locals), {}}
-  };
+                        ? static_cast<float>(std::clamp(
+                              (now - state.transition_started) / state.transition_duration, 0., 1.))
+                        : 1.f;
+  const ozz::animation::BlendingJob::Layer layers[] = {{1.f - mix, locals(pose.outgoing), {}},
+                                                       {mix, locals(pose.base.locals), {}}};
   blend(rig, ozz::make_span(layers), {}, pose.blended_base);
 }
-}
+} // namespace
 
-Time ClipCursor::elapsed(Time now) const { return elapsed_at_start + std::max(0., now - start) * rate; }
+Time ClipCursor::elapsed(Time now) const {
+  return elapsed_at_start + std::max(0., now - start) * rate;
+}
 
 Time ClipCursor::deadline() const {
   if (!clip || clip->loop) return std::numeric_limits<Time>::infinity();
@@ -99,13 +102,13 @@ SkeletonPose::SkeletonPose(const Rig& rig) {
 void AnimationSystem::assign(entt::entity actor, const Rig& rig, Time now, bool alive) {
   if (const auto* ref = registry_.try_get<SkeletonRef>(actor); ref && ref->rig == &rig) return;
   release(actor);
-  registry_.emplace<SkeletonRef>(actor, &rig);
+  registry_.emplace<SkeletonRef>(actor, &rig, ++next_association_);
   registry_.emplace<SkeletonPose>(actor, rig);
   auto& state = registry_.emplace<AnimationPlayback>(actor);
   state.evaluated_at = now;
   state.additive.resize(rig.additive_layers.size());
   if (!alive) state.machine.process_event(Die{});
-  begin_base(actor, state.role(), now, true);
+  begin_base(actor, rig.base(state.role()), now, true);
   if (!alive && state.base.clip) {
     state.base.elapsed_at_start = state.base.clip->motion.duration();
     state.base.reported = state.base.elapsed_at_start;
@@ -117,11 +120,10 @@ void AnimationSystem::release(entt::entity actor) {
   registry_.remove<AnimationPlayback, SkeletonPose, SkeletonRef>(actor);
 }
 
-void AnimationSystem::begin_base(entt::entity actor, Role role, Time now, bool immediate) {
+void AnimationSystem::begin_base(entt::entity actor, const Clip* next, Time now, bool immediate) {
   const auto& rig = *registry_.get<SkeletonRef>(actor).rig;
   auto& state = registry_.get<AnimationPlayback>(actor);
   auto& pose = registry_.get<SkeletonPose>(actor);
-  const auto* next = rig.base(role);
   evaluate_base(rig, state, pose, now);
   std::copy(pose.blended_base.begin(), pose.blended_base.end(), pose.outgoing.begin());
   state.transition_started = now;
@@ -134,14 +136,15 @@ void AnimationSystem::report_markers(entt::entity actor, ClipCursor& cursor, Tim
   if (!marker_sink_ || !cursor.clip || cursor.clip->markers.empty()) return;
   const auto& clip = *cursor.clip;
   const auto duration = static_cast<Time>(clip.motion.duration());
-  const auto until = clip.loop ? cursor.elapsed(now) : std::min(cursor.elapsed(now), duration);
+  const auto until = !clip.loop && now >= cursor.deadline() ? duration : cursor.elapsed(now);
   const auto since = cursor.reported;
   for (auto cycle = clip.loop ? std::floor(std::max(0., since) / duration) * duration : 0.;
        cycle <= until; cycle += duration) {
     for (const auto& marker : clip.markers) {
       const auto time = cycle + marker.time;
       if (since < time && time <= until)
-        marker_sink_({actor, clip.id(), marker.name, cursor.start + (time - cursor.elapsed_at_start) / cursor.rate});
+        marker_sink_({actor, clip.id(), marker.name,
+                      cursor.start + (time - cursor.elapsed_at_start) / cursor.rate});
     }
     if (!clip.loop) break;
   }
@@ -155,7 +158,7 @@ void AnimationSystem::advance(entt::entity actor, Time now) {
   if (now >= due && (state.role() == Role::Attack || state.role() == Role::Cast)) {
     report_markers(actor, state.base, due);
     state.machine.process_event(ClipCompleted{});
-    begin_base(actor, state.role(), due);
+    begin_base(actor, registry_.get<SkeletonRef>(actor).rig->base(state.role()), due);
   }
   report_markers(actor, state.base, now);
   for (auto& layer : state.additive) {
@@ -165,18 +168,30 @@ void AnimationSystem::advance(entt::entity actor, Time now) {
   state.evaluated_at = now;
 }
 
+const Clip* AnimationSystem::action_clip(entt::entity actor, Role role,
+                                         std::string_view choice) const {
+  const auto& rig = *registry_.get<SkeletonRef>(actor).rig;
+  if (choice.empty()) return rig.base(role);
+  const auto* clip = rig.find(choice);
+  if (!clip || clip->additive || clip->loop || (clip->role != Role::Custom && clip->role != role))
+    throw std::invalid_argument("incompatible action clip " + std::string(choice));
+  return clip;
+}
+
 void AnimationSystem::request(entt::entity actor, Attack event, Time now) {
   auto* state = registry_.try_get<AnimationPlayback>(actor);
-  if (!state || !registry_.get<SkeletonRef>(actor).rig->base(Role::Attack)) return;
+  if (!state) return;
+  const auto* clip = action_clip(actor, Role::Attack, event.clip);
   advance(actor, now);
-  if (state->machine.process_event(event)) begin_base(actor, state->role(), state->evaluated_at);
+  if (clip && state->machine.process_event(event)) begin_base(actor, clip, state->evaluated_at);
 }
 
 void AnimationSystem::request(entt::entity actor, Cast event, Time now) {
   auto* state = registry_.try_get<AnimationPlayback>(actor);
-  if (!state || !registry_.get<SkeletonRef>(actor).rig->base(Role::Cast)) return;
+  if (!state) return;
+  const auto* clip = action_clip(actor, Role::Cast, event.clip);
   advance(actor, now);
-  if (state->machine.process_event(event)) begin_base(actor, state->role(), state->evaluated_at);
+  if (clip && state->machine.process_event(event)) begin_base(actor, clip, state->evaluated_at);
 }
 
 void AnimationSystem::request(entt::entity actor, Hit, Time now) {
@@ -195,14 +210,17 @@ void AnimationSystem::request(entt::entity actor, Die event, Time now) {
   if (!state->machine.process_event(event)) return;
   state->frozen = false;
   std::fill(state->additive.begin(), state->additive.end(), ClipCursor{});
-  begin_base(actor, state->role(), state->evaluated_at);
+  begin_base(actor, registry_.get<SkeletonRef>(actor).rig->base(state->role()),
+             state->evaluated_at);
 }
 
 void AnimationSystem::request(entt::entity actor, Revive event, Time now) {
   auto* state = registry_.try_get<AnimationPlayback>(actor);
   if (!state) return;
   advance(actor, now);
-  if (state->machine.process_event(event)) begin_base(actor, state->role(), state->evaluated_at);
+  if (!state->machine.process_event(event)) return;
+  begin_base(actor, registry_.get<SkeletonRef>(actor).rig->base(state->role()),
+             state->evaluated_at);
 }
 
 void AnimationSystem::start_additive(entt::entity actor, const Clip& clip, Time now) {
@@ -220,9 +238,21 @@ void AnimationSystem::play_additive(entt::entity actor, std::string_view id, Tim
   auto* state = registry_.try_get<AnimationPlayback>(actor);
   if (!state) return;
   const auto* clip = registry_.get<SkeletonRef>(actor).rig->find(id);
-  if (!clip || !clip->additive) throw std::invalid_argument("unknown additive clip " + std::string(id));
+  if (!clip || !clip->additive)
+    throw std::invalid_argument("unknown additive clip " + std::string(id));
   advance(actor, now);
   if (state->role() != Role::Death) start_additive(actor, *clip, state->evaluated_at);
+}
+
+void AnimationSystem::stop_additive(entt::entity actor, std::string_view layer, Time now) {
+  auto* state = registry_.try_get<AnimationPlayback>(actor);
+  if (!state) return;
+  const auto& layers = registry_.get<SkeletonRef>(actor).rig->additive_layers;
+  const auto found = std::find(layers.begin(), layers.end(), layer);
+  if (found == layers.end())
+    throw std::invalid_argument("unknown additive layer " + std::string(layer));
+  advance(actor, now);
+  state->additive[static_cast<std::size_t>(found - layers.begin())] = {};
 }
 
 void AnimationSystem::speed(entt::entity actor, Time multiplier, Time now) {
@@ -249,7 +279,9 @@ void AnimationSystem::end_encounter(entt::entity actor, Time now) {
   advance(actor, now);
   state->frozen = false;
   std::fill(state->additive.begin(), state->additive.end(), ClipCursor{});
-  if (state->machine.process_event(EncounterEnded{})) begin_base(actor, state->role(), state->evaluated_at);
+  if (state->machine.process_event(EncounterEnded{}))
+    begin_base(actor, registry_.get<SkeletonRef>(actor).rig->base(state->role()),
+               state->evaluated_at);
 }
 
 void AnimationSystem::sample(entt::entity actor, Time now) {
@@ -267,15 +299,16 @@ void AnimationSystem::sample(entt::entity actor, Time now) {
     if (layer.clip->transition > 0) {
       const auto fade = static_cast<Time>(layer.clip->transition);
       const auto elapsed = layer.elapsed(now);
-      const auto edge = layer.clip->loop ? elapsed
-          : std::min(elapsed, layer.clip->motion.duration() - elapsed);
+      const auto edge =
+          layer.clip->loop ? elapsed : std::min(elapsed, layer.clip->motion.duration() - elapsed);
       weight = static_cast<float>(std::clamp(edge / fade, 0., 1.));
     }
     pose.additive_inputs[count++] = {weight, locals(layer_pose.locals),
                                      ozz::make_span(std::as_const(layer.clip->weights))};
   }
-  const ozz::animation::BlendingJob::Layer base[]{ {1.f, locals(pose.blended_base), {}} };
-  if (count != 0) blend(rig, ozz::make_span(base), {pose.additive_inputs.data(), count}, pose.blended);
+  const ozz::animation::BlendingJob::Layer base[]{{1.f, locals(pose.blended_base), {}}};
+  if (count != 0)
+    blend(rig, ozz::make_span(base), {pose.additive_inputs.data(), count}, pose.blended);
   ozz::animation::LocalToModelJob job;
   job.skeleton = &rig.skeleton;
   job.input = count != 0 ? locals(pose.blended) : locals(pose.blended_base);
@@ -293,25 +326,31 @@ void AnimationSystem::evaluate(Time now) {
 
 BoneAttachment AnimationSystem::bind(entt::entity actor, std::string_view target,
                                      const Transform& offset, bool socket_space) const {
-  const auto& rig = *registry_.get<SkeletonRef>(actor).rig;
+  const auto& ref = registry_.get<SkeletonRef>(actor);
+  const auto& rig = *ref.rig;
   Socket socket{0, Matrix::identity()};
   if (const auto found = rig.sockets.find(target); found != rig.sockets.end()) {
     socket = found->second;
   } else {
     const auto names = rig.skeleton.joint_names();
-    const auto joint = std::find_if(names.begin(), names.end(), [target](const char* name) { return target == name; });
-    if (joint == names.end()) throw std::runtime_error("missing joint or socket " + std::string(target));
+    const auto joint = std::find_if(names.begin(), names.end(),
+                                    [target](const char* name) { return target == name; });
+    if (joint == names.end())
+      throw std::runtime_error("missing joint or socket " + std::string(target));
     socket.joint = static_cast<std::size_t>(joint - names.begin());
   }
   auto local = socket.local * trs(offset);
-  if (!socket_space) local = local * ozz::math::Invert(socket.local) * rig.inverse_bind[socket.joint];
-  return {actor, &rig, socket.joint, local};
+  if (!socket_space)
+    local = local * ozz::math::Invert(socket.local) * rig.inverse_bind[socket.joint];
+  return {actor, ref.association, socket.joint, local};
 }
 
-Matrix AnimationSystem::attachment_matrix(const BoneAttachment& binding, const Matrix& mesh_local) const {
+Matrix AnimationSystem::attachment_matrix(const BoneAttachment& binding,
+                                          const Matrix& mesh_local) const {
   const auto* owner = registry_.try_get<SkeletonRef>(binding.owner);
-  if (!owner || owner->rig != binding.rig) throw std::logic_error("stale skeletal attachment");
+  if (!owner || owner->association != binding.association)
+    throw std::logic_error("stale skeletal attachment");
   const auto& pose = registry_.get<SkeletonPose>(binding.owner);
   return pose.model_joints[binding.joint] * binding.joint_from_mesh * mesh_local;
 }
-}
+} // namespace fl::presentation::animation

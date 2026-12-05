@@ -55,13 +55,18 @@ scripts/build
 scripts/build --test
 ```
 
+CMake 3.24 or newer is required. The Android Docker toolchain supplies its own
+SDK CMake version. See the [skeletal animation guide](docs/skeletal-animation.md)
+for SDL rig authoring and the native ozz asset compiler.
+
 For a fresh desktop or FTXUI-free build, see the
 [engine build and embedding guide](docs/tour/engine.md).
 
 Fresh source builds generate game content with the repository's self-contained
 Ruby DSL. They require local Ruby or Docker/Podman; no Ruby gems or sibling
 repositories are needed. A prepared generated tree can instead be supplied
-with `FAIRLANES_CONTENT_PREGENERATED_DIR`. The external FTXer and CMaker sibling
+with `FAIRLANES_CONTENT_PREGENERATED_DIR`. The SDL client and animation tests
+still run the model DSL on the build host. The external FTXer and CMaker sibling
 repositories are needed only by maintainers regenerating the checked-in UI
 composition files. See
 [Development Environment Setup](docs/tour/development.md#generator-prerequisites-and-ownership).

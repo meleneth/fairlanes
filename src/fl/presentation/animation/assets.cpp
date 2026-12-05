@@ -121,6 +121,9 @@ void read_rig(ozz::io::IArchive& input, Rig& rig) {
   }
   rig.clips.reserve(clips);
   for (std::uint32_t i = 0; i < clips; ++i) read_clip(input, rig);
+  std::sort(rig.additive_layers.begin(), rig.additive_layers.end());
+  std::sort(rig.hit_layers.begin(), rig.hit_layers.end(),
+            [](const Clip* a, const Clip* b) { return a->layer < b->layer; });
 }
 
 Vector vector3(ozz::math::SimdFloat4 vector) {

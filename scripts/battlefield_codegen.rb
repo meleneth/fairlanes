@@ -332,7 +332,7 @@ end
 if $PROGRAM_NAME == __FILE__
   rig_only = !!ARGV.delete('--rigs')
   input, output = ARGV
-  abort 'usage: battlefield_codegen.rb INPUT OUTPUT' unless input && output
+  abort 'usage: battlefield_codegen.rb [--rigs] INPUT OUTPUT' unless input && output
   compiler = BattlefieldCompiler.new(File.expand_path("../meshes", File.dirname(input)), rig_only: rig_only)
   compiler.instance_eval(File.read(input), input)
   generated = rig_only ? compiler.generate_rigs : compiler.generate

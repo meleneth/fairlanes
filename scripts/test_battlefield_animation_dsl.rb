@@ -77,6 +77,47 @@ class BattlefieldAnimationTest < Minitest::Test
     end
   end
 
+  def test_only_topology_compatible_models_can_reuse_bindings
+    reject(/test_model\/blade: missing attachment/, FAMILY + MODEL.sub(
+      "  skeleton :figure, proportions: { root: { translation: [0, 2, 0] } }\n", "").sub(
+      "material: :metal, attach_to: :weapon,\n       offset: { translation: [0, 0, 0.5] }",
+      "material: :metal\n  skeleton :figure"))
+    reject(/other: incompatible instance skeleton for test_model/, FAMILY + MODEL + <<~DSL)
+      skeleton(:animal) { bone :root }
+      model :other do
+        skeleton :animal
+        instance :copy, of: :test_model
+      end
+    DSL
+    compatible = compiler(FAMILY + MODEL + <<~DSL)
+      model :other do
+        skeleton :figure, proportions: { root: { translation: [0, 3, 0] } }
+        instance :copy, of: :test_model
+      end
+      animation :gesture, skeleton: :figure, duration: 400 do
+        track(:right_hand) { keyframe 100, rotation: [0, 50, 0] }
+      end
+    DSL
+    assert_match(/other_rig = "other"/, compatible.generate)
+    assert_equal 2, compatible.generate_rigs.scan(/^gesture - base /).size
+  end
+
+  def test_production_exports_shared_wolf_and_humanoid_assets
+    source = File.expand_path('../assets/mobile/scenes/woodland.rb', __dir__)
+    meshes = File.expand_path('../meshes', File.dirname(source))
+    load_definitions = lambda do
+      compiled = BattlefieldCompiler.new(meshes, rig_only: true)
+      compiled.instance_eval(File.read(source), source)
+      compiled.generate_rigs
+    end
+    definitions = load_definitions.call
+    assert_equal definitions, load_definitions.call
+    assert_match(/^fairlanes_rigs 1 2$/, definitions)
+    assert_equal 1, definitions.scan(/^wolf [0-9]+ /).size
+    assert_match(/^quadruped_lunge attack base /, definitions)
+    assert_match(/^humanoid_hit hit impact /, definitions)
+  end
+
   def test_sparse_additive_and_base_channels
     rig = BattlefieldAnimation::Skeleton.new(:test) { bone :root, translation: [1, 2, 3], scale: [2, 3, 4] }
     rest = rig.joints[:root].last

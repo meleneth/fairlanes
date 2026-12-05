@@ -52,6 +52,7 @@ module BattlefieldAnimation
 
     def bone(name, parent: nil, **values)
       if @mirroring
+        BattlefieldAnimation.id(name, "skeleton #{@name}/mirror")
         @mirroring << [name, parent, values]
         return
       end
@@ -94,7 +95,7 @@ module BattlefieldAnimation
 
     def validate
       @joints.each do |name, (parent, _)|
-        if parent && !@joints.key?(parent)
+        if !parent.nil? && !@joints.key?(parent)
           raise ArgumentError, "skeleton #{@name}/#{name}: missing parent #{parent}"
         end
         seen = {}

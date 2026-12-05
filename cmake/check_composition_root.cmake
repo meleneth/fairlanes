@@ -42,6 +42,22 @@ foreach(source IN LISTS sources)
     message(FATAL_ERROR "Direct gameplay command forbidden in terminal frontend: ${relative}")
   endif()
 
+  if((relative MATCHES "^src/(fl/(ecs|events|fsm|primitives|skills|regression)/|sr/)" OR
+      relative MATCHES "^src/fl/grand_central[.]") AND
+     contents MATCHES [=[#[ 	]*include[ 	]*[<"](ozz/|fl/presentation/animation/)]=])
+    message(FATAL_ERROR "Skeletal animation dependency forbidden in simulation: ${relative}")
+  endif()
+
+  if(relative MATCHES "^src/fl/presentation/animation/" AND
+     contents MATCHES [=[#[ 	]*include[ 	]*[<"]fl/(context[.]|ecs/|events/|fsm/|primitives/|skills/)]=])
+    message(FATAL_ERROR "Gameplay dependency forbidden in skeletal playback: ${relative}")
+  endif()
+
+  if(relative MATCHES "^src/mobile/battlefield_(models|lifecycle)[.]hpp" AND
+     contents MATCHES [=[battlefield_roster[ 	]*\(]=])
+    message(FATAL_ERROR "Projection-driven animation lifecycle forbidden in ${relative}")
+  endif()
+
   # Frontends may publish requests, but must never invoke a domain commit directly.
   if(relative MATCHES "^src/mobile/" AND contents MATCHES "::commit[ \t\r\n]*\\(")
     message(FATAL_ERROR "Direct domain commit forbidden in mobile frontend: ${relative}")

@@ -3,6 +3,7 @@
 #include "fl/presentation/animation/assets.hpp"
 
 #include <array>
+#include <cstdint>
 #include <functional>
 #include <memory>
 #include <utility>
@@ -15,8 +16,12 @@
 namespace fl::presentation::animation {
 using Time = double; // presentation seconds, derived from the session beat clock
 
-struct Attack {};
-struct Cast {};
+struct Attack {
+  std::string_view clip{};
+};
+struct Cast {
+  std::string_view clip{};
+};
 struct Hit {};
 struct Die {};
 struct Revive {};
@@ -33,23 +38,22 @@ struct Table {
   auto operator()() const {
     using namespace boost::sml;
     return make_transition_table(
-      *state<Idle> + event<Attack> = state<Attacking>,
-       state<Idle> + event<Cast> = state<Casting>,
-       state<Attacking> + event<Cast> = state<Casting>,
-       state<Attacking> + event<ClipCompleted> = state<Idle>,
-       state<Casting> + event<ClipCompleted> = state<Idle>,
-       state<Attacking> + event<EncounterEnded> = state<Idle>,
-       state<Casting> + event<EncounterEnded> = state<Idle>,
-       state<Idle> + event<Die> = state<Dead>,
-       state<Attacking> + event<Die> = state<Dead>,
-       state<Casting> + event<Die> = state<Dead>,
-       state<Dead> + event<Revive> = state<Idle>
-    );
+        *state<Idle> + event<Attack> = state<Attacking>, state<Idle> + event<Cast> = state<Casting>,
+        state<Attacking> + event<Cast> = state<Casting>,
+        state<Attacking> + event<ClipCompleted> = state<Idle>,
+        state<Casting> + event<ClipCompleted> = state<Idle>,
+        state<Attacking> + event<EncounterEnded> = state<Idle>,
+        state<Casting> + event<EncounterEnded> = state<Idle>,
+        state<Idle> + event<Die> = state<Dead>, state<Attacking> + event<Die> = state<Dead>,
+        state<Casting> + event<Die> = state<Dead>, state<Dead> + event<Revive> = state<Idle>);
   }
 };
-}
+} // namespace playback
 
-struct SkeletonRef { const Rig* rig; };
+struct SkeletonRef {
+  const Rig* rig;
+  std::uint64_t association;
+};
 
 struct ClipCursor {
   const Clip* clip{};
@@ -95,10 +99,10 @@ struct SkeletonPose {
 };
 
 // Bind once when a mesh or rig is assigned. The full EnTT handle includes the
-// version of the owner; the rig identity prevents reuse after model changes.
+// version of the owner; the association identifies this binding lifetime.
 struct BoneAttachment {
   entt::entity owner;
-  const Rig* rig;
+  std::uint64_t association;
   std::size_t joint;
   Matrix joint_from_mesh;
 };
@@ -113,9 +117,13 @@ struct MarkerReached {
 class AnimationSystem {
   entt::registry& registry_;
   std::function<void(const MarkerReached&)> marker_sink_;
+  std::uint64_t next_association_{};
+
+  [[nodiscard]] const Clip* action_clip(entt::entity actor, Role role,
+                                        std::string_view choice) const;
 
   void report_markers(entt::entity actor, ClipCursor& cursor, Time now) const;
-  void begin_base(entt::entity actor, Role role, Time now, bool immediate = false);
+  void begin_base(entt::entity actor, const Clip* next, Time now, bool immediate = false);
   void advance(entt::entity actor, Time now);
   void sample(entt::entity actor, Time now);
   void start_additive(entt::entity actor, const Clip& clip, Time now);
@@ -133,6 +141,7 @@ public:
   void request(entt::entity actor, Die, Time now);
   void request(entt::entity actor, Revive, Time now);
   void play_additive(entt::entity actor, std::string_view clip, Time now);
+  void stop_additive(entt::entity actor, std::string_view layer, Time now);
   void speed(entt::entity actor, Time multiplier, Time now);
   void freeze(entt::entity actor, bool frozen, Time now);
   void end_encounter(entt::entity actor, Time now);
@@ -140,6 +149,7 @@ public:
 
   [[nodiscard]] BoneAttachment bind(entt::entity actor, std::string_view joint_or_socket,
                                     const Transform& offset, bool socket_space) const;
-  [[nodiscard]] Matrix attachment_matrix(const BoneAttachment& binding, const Matrix& mesh_local) const;
+  [[nodiscard]] Matrix attachment_matrix(const BoneAttachment& binding,
+                                         const Matrix& mesh_local) const;
 };
-}
+} // namespace fl::presentation::animation
