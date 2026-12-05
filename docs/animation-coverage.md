@@ -1,0 +1,86 @@
+# Skeletal animation coverage
+
+The baseline had two families and ten clips. Chibi and its two modular part sets used humanoid. Grass Wolf, Moss Wolf and Trench Wolf used quadruped. Other creature models used the legacy transform timeline.
+
+The matrix follows declared biome plans. Woodland floor overrides also use Antler Stag, and Plains shares the Field Mouse. The Visitor raid and unassigned content are included.
+
+| Biome plan | Creature | Model | Declared skills | Initial rig | Sweep rig |
+| --- | --- | --- | --- | --- | --- |
+| origin woodland | antler_stag | stag | brace, bumper_rush, smackdown_sweep | — | — |
+| origin woodland | bark_smack | barkling | smack | — | — |
+| origin woodland | bumpkin_hare | hare | bump | — | — |
+| origin woodland | field_mouse | mouse | thump | — | — |
+| origin woodland | honey_badger | badger | eviscerate | — | — |
+| origin woodland | mire_squish | slime | squish | — | — |
+| origin woodland | moss_wolf | skin_moss_wolf | claw, pack_howl, root_leech | wolf | — |
+| origin woodland | poison_toad | toad | poison | — | — |
+| origin woodland | scaredy_cat | cat | flee, thump | — | — |
+| origin woodland | squirrel_brigand | squirrel | pebble_spit, flee, thump_around | — | — |
+| origin woodland | webling_spider | spider | venom_needle, web_snare, bite | — | — |
+| origin plains | bristle_boar | boar | bumper_rush, thump, shell_guard | — | — |
+| origin plains | dust_hare | dust_hare | bump, gnat_cloud, flee | — | — |
+| origin plains | grass_wolf | wolf | bite, pack_howl, claw | wolf | — |
+| origin plains | prairie_meerkat | meerkat | pebble_spit, flee, thump | — | — |
+| origin murky swamp | bog_snail | snail | shell_guard, squish, miasma_cloud | — | — |
+| origin murky swamp | dragonfly_cutter | dragonfly_cutter | rake_line, venom_needle, flee | — | — |
+| origin murky swamp | mosquito_choir | mosquito_choir | venom_needle, gnat_cloud, blood_bloom | — | — |
+| origin caves | blind_scorpion | blind_scorpion | venom_needle, burrow, bump | — | — |
+| origin caves | cave_bat | bat | bite, whiteout, flee | — | — |
+| origin caves | echo_moth | moth | whiteout, gnat_cloud, flee | — | — |
+| origin desert | sand_scorpion | scorpion | venom_needle, burrow, bump | — | — |
+| origin desert | tarantula_nomad | tarantula | bite, web_snare, venom_needle | — | — |
+| resonance dark forest | briar_hexling | briar_hexling | hush_hex, root_leech, blood_bloom | — | — |
+| resonance dark forest | choir_wisp | wisp | mercyburst | — | — |
+| resonance dark forest | owlshade | owlshade | whiteout, hush_hex, rake_line | — | — |
+| resonance dark forest | snail_lantern | lantern_snail | mercyburst, shell_guard, clearbell | — | — |
+| resonance fetid swamp | carrion_dragonfly | carrion_dragonfly | rake_line, miasma_cloud, blood_bloom | — | — |
+| resonance fetid swamp | gorecap_sprout | mushroom_sprout | blood_bloom | — | — |
+| resonance fetid swamp | miasma_toad | skin_miasma_toad | sour_breath | — | — |
+| resonance fetid swamp | rotcap_elder | mushroom_elder | rot_bloom, blood_bloom, miasma_cloud | — | — |
+| resonance fetid swamp | sludge_saint | skin_sludge_saint | mercyburst, miasma_cloud, clearbell | — | — |
+| resonance tundra | berg_wyrm | berg_wyrm | frost_fan, ice_splitter, cold_snap | — | — |
+| resonance tundra | ice_mote | ice_wisp | cold_snap, whiteout, mercyburst | — | — |
+| resonance tundra | rimefang_hare | skin_rimefang_hare | ice_splitter | — | — |
+| resonance tundra | snowdrift_bison | bison | bumper_rush, rime_armor, cold_snap | — | — |
+| resonance tundra | yeti | yeti | cold_snap | — | — |
+| resonance volcanic | fire_drake | drake | flame_wave | — | — |
+| resonance volcanic | salamander | salamander_model | flame_strike, kindle_wound, cinderburst | — | — |
+| resonance prismatic | ceiling_grudge | grudge | rocks_fall | — | — |
+| resonance prismatic | glass_lizard | glass_lizard_model | laser_stitch, venom_needle, flee, cinder_veil | — | — |
+| resonance prismatic | prism_newt | prism_newt_model | flame_strike, cold_snap, joltspasm, clearbell | — | — |
+| resonance prismatic | stormtick_imp | stormtick_imp | joltspasm | — | — |
+| conflict mines | drill_beetle | drill_beetle | armor_plate, bumper_rush, smack | — | — |
+| conflict mines | pickaxe_goblin | pickaxe_goblin | smackdown_sweep, pebble_spit, battle_focus | — | — |
+| conflict mines | powder_rat | skin_powder_rat | grenade_lob, flee, bite | — | — |
+| conflict industrial | mine_canary_revenant | mine_canary_revenant | whiteout, sour_breath, clearbell | — | — |
+| conflict industrial | rust_loader | rust_construct | armor_plate, smackdown_sweep, suppressing_fire | — | — |
+| conflict trenches | grenadier_badger | skin_grenadier_badger | grenade_lob, eviscerate, battle_focus | — | — |
+| conflict trenches | rifle_hare | skin_rifle_hare | snap_shot, flee, battle_focus | — | — |
+| conflict trenches | shield_bison | shield_bison | armor_plate, bumper_rush, shell_guard | — | — |
+| conflict trenches | smoke_crow | smoke_crow | smoke_screen, rake_line, signal_flare | — | — |
+| conflict trenches | trench_wolf | skin_trench_wolf | bite, pack_howl, suppressing_fire | wolf | — |
+| conflict ship | deck_kraken | deck_kraken | smackdown_sweep, smoke_screen, bumper_rush, burst_fire | — | — |
+| conflict ship | narwhal_gunner | narwhal_gunner | snap_shot, burst_fire, field_dressing | — | — |
+| conflict ship | swordfish_duelist | swordfish_duelist | rake_line, battle_focus, field_dressing | — | — |
+| conflict oceanside | bilge_eel | bilge_eel | joltspasm, bite, clearbell | — | — |
+| singularity cyber jungle | chrome_gecko | chrome_gecko_model | laser_stitch, flee, clock_up | — | — |
+| singularity cyber jungle | holo_tarantula | skin_holo_tarantula | web_snare, laser_sweep, packet_storm | — | — |
+| singularity cyber jungle | neon_orchid | neon_orchid | blood_bloom, checksum_ward, plasma_arc | — | — |
+| singularity cyber jungle | packet_snake | packet_snake | venom_needle, signal_jam, packet_storm | — | — |
+| singularity data caves | cache_bat | skin_cache_bat | whiteout, signal_jam, packet_storm | — | — |
+| singularity data caves | fork_bomb_imp | fork_bomb_imp | packet_storm, overcharge, blue_screen | — | — |
+| singularity data caves | kernel_grudge | kernel_construct | rocks_fall, null_pointer, event_horizon | — | — |
+| singularity data caves | segfault_loader | segfault_construct | smackdown_sweep, blue_screen, reboot_pulse | — | — |
+| singularity glass desert | glass_scorpion | glass_scorpion | laser_stitch, venom_needle, cinder_veil | — | — |
+| singularity orbital tundra | orbital_yeti | orbital_yeti | ice_splitter, laser_sweep, checksum_ward | — | — |
+| singularity null ocean | blue_screen_wisp | skin_blue_screen_wisp | mercywave, blue_screen, reboot_pulse | — | — |
+| singularity null ocean | null_kraken | null_kraken | event_horizon, smoke_screen, packet_storm, smackdown_sweep | — | — |
+| singularity null ocean | null_mote | null_wisp | gravity_sigh | — | — |
+| singularity null ocean | starfire_anomaly | starfire_anomaly | starblaze, flame_wave, gravity_sigh | — | — |
+| Unassigned / raid | visitor_herald | visitor_herald | visitor_fall | — | — |
+| All | Playable heroes | chibi / gear_variants / hero_details | All learnable skills | humanoid | humanoid |
+| Preview | Training dummy fallback | scarecrow | — | — | — |
+
+Static scenery uses the oak, rock, monolith, reeds, crystal and cactus models.
+
+Initial humanoid clips were idle, swing, cast, hit and fall. Initial quadruped clips were idle, lunge, howl, hit and fall.
