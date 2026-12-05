@@ -1,9 +1,11 @@
 #pragma once
 
 #include "battlefield_roster.hpp"
+#include "inspection_details.hpp"
 #include "fl/ecs/components/fled_encounter.hpp"
 #include "fl/presentation/session_context.hpp"
 
+#include <functional>
 #include <variant>
 #include <vector>
 
@@ -23,7 +25,12 @@ class BattlefieldLifecycle {
     fl::loot::EquipmentSlot slot;
     EquipmentAppearance appearance;
   };
-  using Notice = std::variant<Spawn, Remove, EncounterStarted, EncounterEnded, Victory, Equip,
+  struct InspectionUpdate {
+    entt::entity entity;
+    InspectionDetails details;
+    EquipmentAppearance appearance;
+  };
+  using Notice = std::variant<Spawn, Remove, EncounterStarted, EncounterEnded, Victory, Equip, InspectionUpdate,
                               fl::presentation::StampedCombatVisualEvent>;
   std::vector<Notice> pending_;
 
@@ -72,7 +79,8 @@ public:
     pending_.clear();
   }
 
-  void open(const fl::presentation::SessionContext& session, std::size_t index) {
+  void open(const fl::presentation::SessionContext& session, std::size_t index,
+            std::function<bool(entt::entity)> is_inspected = {}) {
     close();
     using namespace fl::events;
     const auto& parties = session.account.account_data().parties();
@@ -107,7 +115,27 @@ public:
       start_encounter(registry, event.enemies, event.arena, now());
     });
     visual_ = session.combat_visuals.subscribe<fl::presentation::StampedCombatVisualEvent>(
-        [this](const auto& event) { pending_.emplace_back(event); });
+        [this, account = session.account, is_inspected = std::move(is_inspected)](const auto& stamp) {
+          using namespace fl::presentation;
+          const auto entity = visual_actor(stamp.event);
+          const auto refresh = std::visit([](const auto& event) {
+            using Event = std::decay_t<decltype(event)>;
+            return std::is_same_v<Event, CombatantDetailsChanged> ||
+                   std::is_same_v<Event, CombatantRetiring> ||
+                   std::is_same_v<Event, CombatantDamaged> ||
+                   std::is_same_v<Event, CombatantDied> ||
+                   std::is_same_v<Event, CombatantRevived> ||
+                   std::is_same_v<Event, CombatantLevelledUp> ||
+                   std::is_same_v<Event, fl::events::FreezeStarted> ||
+                   std::is_same_v<Event, fl::events::FreezeEnded>;
+          }, stamp.event);
+          if (refresh && is_inspected && is_inspected(entity)) {
+            if (auto details = read_inspection_details(account, entity))
+              pending_.emplace_back(InspectionUpdate{entity, std::move(*details),
+                                                       equipment_appearance(account.reg(), entity)});
+          }
+          if (!std::holds_alternative<CombatantDetailsChanged>(stamp.event)) pending_.emplace_back(stamp);
+        });
 
     // Session or screen selection is an explicit scene entry. Load the current
     // participants once, including a raid already active before scene entry.
@@ -121,8 +149,8 @@ public:
   }
 
   template<class Models> void apply(Models& models) {
-    for (const auto& notice : pending_) {
-      std::visit([&](const auto& event) {
+    for (auto& notice : pending_) {
+      std::visit([&](auto& event) {
         using Event = std::decay_t<decltype(event)>;
         if constexpr (std::is_same_v<Event, Spawn>) models.assign(event.model, event.when);
         else if constexpr (std::is_same_v<Event, Remove>) models.remove(event.entity);
@@ -130,6 +158,8 @@ public:
         else if constexpr (std::is_same_v<Event, EncounterEnded>) models.end_encounter(event.when);
         else if constexpr (std::is_same_v<Event, Victory>) models.celebrate(event.when);
         else if constexpr (std::is_same_v<Event, Equip>) models.update_equipment(event.entity, event.slot, event.appearance);
+        else if constexpr (std::is_same_v<Event, InspectionUpdate>)
+          models.refresh_inspection(event.entity, std::move(event.details), event.appearance);
         else models.receive(event);
       }, notice);
     }

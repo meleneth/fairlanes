@@ -509,7 +509,7 @@ class BattlefieldScene {
             }
           }
         }
-        for (const auto id : models_.parts(member.entity)) {
+        for (const auto id : models_.parts_for(member.presentation)) {
           const auto submission = models_.project(id, member, hostile, anchor, portrait);
           const auto& part = submission.part;
           const auto* region = part.texture.empty()
@@ -764,11 +764,13 @@ public:
   }
   void toggle_animation_debug() { animation_debug_ = !animation_debug_; }
 
-  bool draw_portrait(SDL_Renderer* renderer, Rect bounds, entt::entity actor, bool hostile) {
-    if (!models_.contains(actor)) return false;
+  bool draw_portrait(SDL_Renderer* renderer, Rect bounds) {
+    const auto member = models_.inspection_occupant();
+    const auto* details = models_.inspection_details();
+    if (!details) return false;
     BattlefieldRoster roster;
     roster.beat = models_.sampled_at().beat;
-    (hostile ? roster.enemies : roster.heroes).front() = models_.occupant(actor);
+    (details->player ? roster.heroes : roster.enemies).front() = member;
     return draw(renderer, bounds, roster, std::nullopt, 3.14159265F, true);
   }
   bool draw(SDL_Renderer* renderer,Rect bounds,const BattlefieldRoster& roster,

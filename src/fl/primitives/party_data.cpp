@@ -695,10 +695,9 @@ void PartyData::tick_town_penalty() {
 }
 
 EncounterData& PartyData::create_encounter() {
-  /*log_->append_markup(fmt::format("Party id={} encounter_data={}",
-                                   (int)party_id_,
-                                   static_cast<void *>(encounter_data_.get())));
-                                   */
+  // Replacing an encounter is still a combat exit. Its owned combatants
+  // must publish retirement before the next encounter publishes its roster.
+  if (encounter_data_) cleanup_encounter();
   encounter_data_ = std::make_unique<EncounterData>(&party_ctx_);
   const auto route=tower_route();
   encounter_data_->select_arena(route ? route->biome_id : std::string_view{});

@@ -218,6 +218,26 @@ ozz at that continuous timestamp once for the battlefield and inspection
 portrait. The renderer does not advance animation on its own, and animation
 events never wait on pose sampling to resolve gameplay.
 
+## Inspection ownership
+
+A battlefield actor root stays in the presentation EnTT registry while the
+battlefield or the inspection selection owns it. Both views submit meshes
+from that root and share its animation playback, pose, and socket bindings.
+Removing the actor from the battlefield releases its battlefield slot.
+Changing or closing inspection releases its selection, and the last owner
+releases the root and its parts.
+
+Selecting an actor copies the inspectable stats, skills, and effects into a
+component on the presentation root. A scoped observer refreshes those values
+at committed detail-change events. Death leaves the selection intact and
+starts the normal death clip. Encounter teardown publishes
+`CombatantRetiring` before destroying its combatant. The observer captures
+the final details while the source is readable, and the ordered presentation
+queue then disconnects the root from that source handle. Subsequent scenes
+can reuse the simulation handle while the inspection still displays the
+original actor. Revival of a live source continues through the same shared
+playback. The inspection draw reads the presentation registry alone.
+
 ## GPU skinning boundary
 
 Ozz already supplies model-space joint matrices and the runtime provides

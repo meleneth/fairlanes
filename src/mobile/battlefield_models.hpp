@@ -4,6 +4,7 @@
 #include "battlefield_content.hpp"
 #include "battlefield_rigs.hpp"
 #include "battlefield_roster.hpp"
+#include "inspection_details.hpp"
 #include "fl/presentation/animation/playback.hpp"
 
 #include <algorithm>
@@ -37,6 +38,8 @@ struct ModelMaterial {
   bool detail;
 };
 struct ActorParts { std::vector<entt::entity> ordered; };
+// InspectionDetails on a root is the second ownership marker.
+struct BattlefieldPresence {};
 
 enum class PartGroup { Core, Head, Chest, Shoulders, Boots, Mainhand, Offhand, Cape };
 
@@ -158,7 +161,9 @@ class BattlefieldModels {
   skeletal::RigLibrary assets_{battlefield_rigs};
   entt::registry registry_;
   skeletal::AnimationSystem animation_{registry_};
+  // Only sources that still exist can route events to a presentation root.
   std::unordered_map<entt::entity, entt::entity> roots_;
+  entt::entity inspected_{entt::null};
   std::array<std::vector<entt::entity>, 2> sides_;
   fl::presentation::PresentationStamp sampled_{};
   std::uint64_t revision_{}, evaluated_revision_{}, pose_revision_{};
@@ -166,6 +171,15 @@ class BattlefieldModels {
   [[nodiscard]] entt::entity root(entt::entity actor) const {
     const auto entry = roots_.find(actor);
     return entry != roots_.end() ? entry->second : entt::null;
+  }
+
+  void release_if_unowned(entt::entity owner) {
+    if (registry_.any_of<BattlefieldPresence, InspectionDetails>(owner)) return;
+    const auto source = registry_.get<ModelAssignment>(owner).entity;
+    if (root(source) == owner) roots_.erase(source);
+    clear_parts(owner);
+    registry_.destroy(owner);
+    ++revision_;
   }
 
   static std::string_view hero_action(battlefield_content::ActionMotion motion, HandVisual weapon,
@@ -302,6 +316,7 @@ class BattlefieldModels {
 
 public:
   void reset() {
+    inspected_ = entt::null;
     registry_.clear();
     roots_.clear();
     for (auto& side : sides_) side.clear();
@@ -310,37 +325,93 @@ public:
     ++revision_;
   }
 
+  void clear_battlefield() {
+    for (auto& side : sides_)
+      while (!side.empty()) remove(side.back());
+    begin_encounter(fl::primitives::arena_ids[0][0]);
+  }
+
   void remove(entt::entity entity) {
     const auto owner = root(entity);
-    if (owner == entt::null) return;
+    if (owner == entt::null || !registry_.remove<BattlefieldPresence>(owner)) return;
     std::erase(sides_[registry_.get<ModelAssignment>(owner).hostile], entity);
-    clear_parts(owner);
-    registry_.destroy(owner);
-    roots_.erase(entity);
+    release_if_unowned(owner);
     ++revision_;
     events_.emit(VisualActorRemoved{entity});
   }
 
+  bool inspect(entt::entity entity, InspectionDetails details) {
+    if (!contains(entity)) return false;
+    const auto owner = root(entity);
+    if (inspected_ != owner) {
+      clear_inspection();
+      inspected_ = owner;
+    }
+    registry_.emplace_or_replace<InspectionDetails>(owner, std::move(details));
+    return true;
+  }
+
+  void clear_inspection() {
+    const auto owner = std::exchange(inspected_, entt::null);
+    if (owner == entt::null) return;
+    registry_.remove<InspectionDetails>(owner);
+    release_if_unowned(owner);
+  }
+
+  [[nodiscard]] bool inspects_source(entt::entity entity) const {
+    return inspected_ != entt::null && root(entity) == inspected_;
+  }
+
+  [[nodiscard]] entt::entity manageable_inspection() const {
+    if (inspected_ == entt::null || !registry_.all_of<BattlefieldPresence>(inspected_))
+      return entt::null;
+    const auto& model = registry_.get<ModelAssignment>(inspected_);
+    return model.hostile || !inspects_source(model.entity) ? entt::null : model.entity;
+  }
+
+  [[nodiscard]] const InspectionDetails* inspection_details() const {
+    return registry_.try_get<InspectionDetails>(inspected_);
+  }
+
+  void refresh_inspection(entt::entity entity, InspectionDetails details,
+                          const EquipmentAppearance& appearance) {
+    if (!inspects_source(entity)) return;
+    registry_.replace<InspectionDetails>(inspected_, std::move(details));
+    const auto& model = registry_.get<ModelAssignment>(inspected_);
+    if (model.hostile || appearance == model.appearance) return;
+    for (const auto slot : fl::loot::kEquipmentSlots) {
+      const auto& current = registry_.get<ModelAssignment>(inspected_).appearance;
+      auto next = current;
+      next.replace(slot, appearance);
+      if (next != current) update_equipment(entity, slot, appearance);
+    }
+  }
+
   void assign(const ModelAssignment& model, fl::presentation::PresentationStamp when) {
     auto owner = root(model.entity);
-    if (owner != entt::null && registry_.get<ModelAssignment>(owner).hostile != model.hostile) {
-      remove(model.entity);
-      owner = entt::null;
+    if (owner != entt::null) {
+      const auto& existing = registry_.get<ModelAssignment>(owner);
+      if (existing.hostile != model.hostile || existing.monster != model.monster) {
+        remove(model.entity);
+        roots_.erase(model.entity);
+        owner = entt::null;
+      }
     }
     auto& side = sides_[model.hostile];
-    if (owner == entt::null) {
-      if (side.size() >= battlefield_capacity) return;
-      owner = registry_.create();
-      roots_.emplace(model.entity, owner);
-      registry_.emplace<ActorParts>(owner);
-      registry_.emplace<ModelAssignment>(owner, model);
-      side.push_back(model.entity);
-    } else {
-      const auto& existing = registry_.get<ModelAssignment>(owner);
-      if (existing.monster == model.monster) return;
-      clear_parts(owner);
-      registry_.get<ModelAssignment>(owner) = model;
+    if (owner != entt::null && registry_.all_of<BattlefieldPresence>(owner)) return;
+    if (side.size() >= battlefield_capacity) return;
+    side.push_back(model.entity);
+    if (owner != entt::null) {
+      registry_.emplace<BattlefieldPresence>(owner);
+      ++revision_;
+      return;
     }
+
+    owner = registry_.create();
+    roots_.emplace(model.entity, owner);
+    registry_.emplace<BattlefieldPresence>(owner);
+    registry_.emplace<ActorParts>(owner);
+    registry_.emplace<ModelAssignment>(owner, model);
     const auto rig_name = model.hostile
         ? (model.monster ? battlefield_content::monster_rig(*model.monster) : battlefield_content::scarecrow_rig)
         : battlefield_content::chibi_rig;
@@ -388,6 +459,12 @@ public:
     const auto entity = visual_actor(stamp.event);
     const auto owner = root(entity);
     if (owner == entt::null) return;
+    if (std::holds_alternative<CombatantRetiring>(stamp.event)) {
+      remove(entity);
+      roots_.erase(entity);
+      return;
+    }
+    if (std::holds_alternative<CombatantDetailsChanged>(stamp.event)) return;
     auto& model = registry_.get<ModelAssignment>(owner);
     if (model.hostile && std::holds_alternative<fl::events::CombatantFled>(stamp.event)) {
       remove(entity);
@@ -442,27 +519,26 @@ public:
   [[nodiscard]] fl::presentation::PresentationStamp sampled_at() const { return sampled_; }
   [[nodiscard]] std::string_view arena() const { return arena_; }
   [[nodiscard]] std::span<const entt::entity> visible(bool hostile) const { return sides_[hostile]; }
-  [[nodiscard]] bool contains(entt::entity actor) const { return root(actor) != entt::null; }
+  [[nodiscard]] bool contains(entt::entity actor) const {
+    const auto owner = root(actor);
+    return owner != entt::null && registry_.all_of<BattlefieldPresence>(owner);
+  }
 
   [[nodiscard]] BattlefieldOccupant occupant(entt::entity actor, BattlefieldVisual visual = {}) const {
-    const auto owner = root(actor);
-    if (owner == entt::null) return {};
-    const auto& model = registry_.get<ModelAssignment>(owner);
-    const auto* playback = registry_.try_get<skeletal::AnimationPlayback>(owner);
-    float sweep = 0.f;
-    if (playback && !playback->frozen &&
-        (playback->role() == skeletal::Role::Attack ||
-         (playback->base.clip && playback->base.clip->role == skeletal::Role::Attack))) {
-      const auto phase = playback->base.phase(sampled_.seconds);
-      sweep = std::max(0.f, 1.f - std::abs(phase - 0.55F) * 6.f);
-    }
-    return {actor, model.alive, model.appearance, model.monster, std::move(visual), sweep};
+    return occupant_for(root(actor), std::move(visual));
+  }
+
+  [[nodiscard]] BattlefieldOccupant inspection_occupant() const {
+    return occupant_for(inspected_);
   }
 
   [[nodiscard]] std::span<const entt::entity> parts(entt::entity actor) const {
-    const auto owner = root(actor);
-    if (owner == entt::null) return {};
-    return registry_.get<ActorParts>(owner).ordered;
+    return parts_for(root(actor));
+  }
+
+  [[nodiscard]] std::span<const entt::entity> parts_for(entt::entity owner) const {
+    return owner == entt::null ? std::span<const entt::entity>{}
+                               : std::span<const entt::entity>{registry_.get<ActorParts>(owner).ordered};
   }
 
   struct Submission {
@@ -515,6 +591,20 @@ public:
   }
 
 private:
+  [[nodiscard]] BattlefieldOccupant occupant_for(entt::entity owner, BattlefieldVisual visual = {}) const {
+    if (owner == entt::null) return {};
+    const auto& model = registry_.get<ModelAssignment>(owner);
+    const auto* playback = registry_.try_get<skeletal::AnimationPlayback>(owner);
+    float sweep = 0.f;
+    if (playback && !playback->frozen &&
+        (playback->role() == skeletal::Role::Attack ||
+         (playback->base.clip && playback->base.clip->role == skeletal::Role::Attack))) {
+      const auto phase = playback->base.phase(sampled_.seconds);
+      sweep = std::max(0.f, 1.f - std::abs(phase - 0.55F) * 6.f);
+    }
+    return {model.entity, model.alive, model.appearance, model.monster, std::move(visual), sweep, owner};
+  }
+
   std::string_view arena_{fl::primitives::arena_ids[0][0]};
 };
 }

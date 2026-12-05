@@ -106,16 +106,13 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe,
   OutcomeWiring outcomes;
   BattlefieldLifecycle battlefield_lifecycle;
   const auto bind_battlefield = [&] {
-    battlefield_lifecycle.close();
-    battlefield_models.reset();
-    if (navigation.current() != Screen::Combat) return;
-    battlefield_lifecycle.open(*active, selected);
     battlefield_lifecycle.apply(battlefield_models);
-    if (inspection.visible() && !battlefield_models.contains(inspection.entity())) inspection.clear();
+    battlefield_models.clear_battlefield();
+    battlefield_lifecycle.open(*active, selected, [&](entt::entity actor) {
+      return battlefield_models.inspects_source(actor);
+    });
+    battlefield_lifecycle.apply(battlefield_models);
   };
-  auto visual_removed = battlefield_models.observe_removal([&](const VisualActorRemoved& event) {
-    if (inspection.entity() == event.actor) inspection.clear();
-  });
   const auto bind_party = [&] {
     const auto events=active->party_events(selected).outcomes;
     outcomes.bind_party(events, character, towers);
@@ -125,13 +122,15 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe,
   outcomes.bind_story(active->story_outcomes, story, navigation);
   auto session_changed = selection_outcomes.subscribe<SessionChanged>([&](const auto& event) {
     if (event.chaos) journey_selected=selected;
+    battlefield_lifecycle.close();
+    inspection.clear();
+    battlefield_models.reset();
     active.emplace(event.context);
     chaos_game=event.chaos;
     selected=event.chaos ? 0 : journey_selected;
     bind_party();
     outcomes.bind_story(active->story_outcomes, story, navigation);
     log.cancel(); log.live();
-    inspection.clear();
     character.inspected=entt::null;
     character.clear_lists(); story.clear_lists();
   });
@@ -153,19 +152,19 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe,
   auto screen_changed = navigation.observe([&](const ScreenChanged& change) {
     active_game().events.publish(fl::events::SimulationViewPaused{
         change.current == Screen::Bestiary});
-    bind_battlefield();
     gestures.cancel();
     if (change.current == Screen::Combat) {
-      character.inspected = inspection.player() ? inspection.entity() : entt::null;
+      character.inspected = inspection.manageable_player();
       log.live();
     }
     character.clear_lists();
     story.clear_lists();
     layout_dirty = true;
   });
-  const auto inspect = [&](entt::entity entity, bool player) {
-    inspection.select(entity, player);
-    character.inspected = player ? entity : entt::null;
+  const auto inspect = [&](entt::entity entity) {
+    battlefield_lifecycle.apply(battlefield_models);
+    if (!inspection.select(active_account(), entity)) return;
+    character.inspected = inspection.manageable_player();
     character.feedback.clear();
   };
   struct Activated { Action action; std::size_t first; };
@@ -182,12 +181,12 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe,
     switch (input.action.kind) {
     case ActionKind::InspectCharacter:
       if (input.action.party < party.members().size())
-        inspect(party.members()[input.action.party].member_id(), true);
+        inspect(party.members()[input.action.party].member_id());
       break;
     case ActionKind::InspectEnemy:
       if (party.has_encounter()) {
         const auto enemies = hostile_combatants(account.reg(), party.encounter_data());
-        if (input.action.party < enemies.size()) inspect(enemies[input.action.party], false);
+        if (input.action.party < enemies.size()) inspect(enemies[input.action.party]);
       }
       break;
     case ActionKind::InspectScrollUp: inspection.scroll(-1); break;
@@ -226,9 +225,8 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe,
     switch (input.action.kind) {
     case ActionKind::SelectParty:
       selected = input.action.party;
-      inspection.clear();
-      character.inspected = entt::null;
       bind_party();
+      character.inspected = inspection.manageable_player();
       break;
     case ActionKind::PreviousPage: active_pagination().previous(); break;
     case ActionKind::NextPage: active_pagination().next(); break;
@@ -271,7 +269,7 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe,
         const auto [entity, hostile] = *hit;
         const bool present = hostile ? std::ranges::find(enemies, entity) != enemies.end()
                                      : party->members().contains(entity);
-        if (present) inspect(entity, !hostile);
+        if (present) inspect(entity);
       }
       return;
     }
@@ -461,7 +459,7 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe,
               !battlefield.error().empty())
             label(renderer, region.x + 4, region.y + 4, "3D unavailable");
           if (inspection.visible())
-            inspection.draw(renderer, combat_layout.log, account, character.feedback);
+            inspection.draw(renderer, combat_layout.log, character.feedback);
         }
         viewport_debug.draw(renderer, navigation.current(), logical_canvas, settings_layout);
         SDL_RenderPresent(renderer);

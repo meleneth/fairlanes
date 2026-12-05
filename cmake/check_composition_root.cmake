@@ -62,6 +62,11 @@ foreach(source IN LISTS sources)
     message(FATAL_ERROR "Projection-driven animation lifecycle forbidden in ${relative}")
   endif()
 
+  if(relative STREQUAL "src/mobile/combat_inspection.hpp" AND
+     contents MATCHES [=[([.]|->)reg[ 	]*\(]=])
+    message(FATAL_ERROR "Inspection must render owned presentation data: ${relative}")
+  endif()
+
   # Frontends may publish requests, but must never invoke a domain commit directly.
   if(relative MATCHES "^src/mobile/" AND contents MATCHES "::commit[ \t\r\n]*\\(")
     message(FATAL_ERROR "Direct domain commit forbidden in mobile frontend: ${relative}")

@@ -119,6 +119,7 @@ struct BattlefieldOccupant {
   std::optional<fl::monster::MonsterKind> monster{};
   BattlefieldVisual visual{};
   float sweep{};
+  entt::entity presentation{entt::null};
   bool operator==(const BattlefieldOccupant&) const = default;
 };
 struct BattlefieldLoot {
