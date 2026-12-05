@@ -10,6 +10,7 @@
 #include "fl/ecs/systems/effective_combat_stats.hpp"
 #include "fl/loot/equipment_stat_policy.hpp"
 #include "fl/primitives/party_data.hpp"
+#include "fl/presentation/combat_visual_events.hpp"
 
 namespace fl::ecs::systems {
 
@@ -62,6 +63,7 @@ bool ManualEquipmentSystem::commit(fl::context::PartyCtx& party_ctx,
 
   party_ctx.bus().emit(fl::events::PartyEvent{
       fl::events::EquipmentEquipped{request.member, request.slot, request.item, previous}});
+  fl::presentation::record_combatant_details_changed(reg, request.member);
   return true;
 }
 

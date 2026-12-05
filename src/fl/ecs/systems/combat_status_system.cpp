@@ -26,6 +26,7 @@
 #include "fl/primitives/world_clock.hpp"
 #include "fl/skills/skill_definition.hpp"
 #include "fl/presentation/combat_log.hpp"
+#include "fl/presentation/combat_visual_events.hpp"
 
 namespace fl::ecs::systems {
 namespace {
@@ -186,6 +187,7 @@ bool CombatStatusSystem::apply_status(fl::context::EncounterCtx& party_ctx, Sche
     schedule_burn_tick(party_ctx, scheduler, request.target, status_id);
   }
 
+  fl::presentation::record_combatant_details_changed(reg, request.target);
   return true;
 }
 
@@ -213,6 +215,7 @@ void CombatStatusSystem::clear_status_by_id(fl::context::EncounterCtx& party_ctx
       remove_one(effect);
     }
     reg.remove<CombatStatuses>(target);
+    fl::presentation::record_combatant_details_changed(reg, target);
     return;
   }
 
@@ -228,6 +231,7 @@ void CombatStatusSystem::clear_status_by_id(fl::context::EncounterCtx& party_ctx
   if (statuses->effects.empty()) {
     reg.remove<CombatStatuses>(target);
   }
+  fl::presentation::record_combatant_details_changed(reg, target);
 }
 
 bool CombatStatusSystem::clear_status(fl::context::EncounterCtx& party_ctx, entt::entity target,
@@ -382,6 +386,7 @@ int CombatStatusSystem::heal(fl::context::EncounterCtx& party_ctx, entt::entity 
   stats->hp_ = std::min(effective_combat_stats(reg, target).max_hp, stats->hp_ + amount);
   const int healed = stats->hp_ - before;
   if (healed > 0) {
+    fl::presentation::record_combatant_details_changed(reg, target);
     party_ctx.log().append_markup(fmt::format("{} restored {} for [xp]({}) HP with [ability]({}).",
                                               name_for(party_ctx, source),
                                               name_for(party_ctx, target), healed, label));

@@ -22,6 +22,7 @@
 #include "fl/primitives/world_clock.hpp"
 #include "fl/skills/skill_definition.hpp"
 #include "fl/presentation/combat_log.hpp"
+#include "fl/presentation/combat_visual_events.hpp"
 
 namespace fl::ecs::systems {
 namespace {
@@ -121,6 +122,7 @@ bool ConsumableSystem::use_potion(fl::context::EncounterCtx& ctx, entt::entity a
                           stats->hp_ + consumable->magnitude);
     effective = stats->hp_ - before;
     wasted = consumable->magnitude - effective;
+    if (effective > 0) fl::presentation::record_combatant_details_changed(ctx.reg(), actor);
   } else {
     const auto resource = fl::consumables::potion_resource(consumable->kind);
     effective = CombatResourceSystem::modify(ctx, actor, resource, consumable->magnitude,
@@ -171,6 +173,7 @@ bool ConsumableSystem::prepare_flask(fl::context::PartyCtx& ctx, entt::entity ac
   emit_to_member(ctx.reg(), actor,
                  fl::events::CombatantEvent{fl::events::TimedBuffApplied{
                      actor, buff_kind, consumable->magnitude, expires, replaced}});
+  fl::presentation::record_combatant_details_changed(ctx.reg(), actor);
   consume_one(ctx, item);
   return true;
 }
@@ -188,8 +191,10 @@ void ConsumableSystem::expire_timed_buffs(entt::registry& reg, std::uint64_t wor
         emit_to_member(reg, actor, fl::events::CombatantEvent{fl::events::TimedBuffExpired{
                                        actor, effect.kind, effect.magnitude}});
     }
-    std::erase_if(effects,
-                  [world_beat](const auto& effect) { return effect.expires_world_beat <= world_beat; });
+    if (std::erase_if(effects, [world_beat](const auto& effect) {
+          return effect.expires_world_beat <= world_beat;
+        }))
+      fl::presentation::record_combatant_details_changed(reg, actor);
   }
 }
 

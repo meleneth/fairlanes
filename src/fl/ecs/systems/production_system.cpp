@@ -1,5 +1,6 @@
 #include "fl/ecs/systems/production_system.hpp"
 
+#include "fl/presentation/combat_visual_events.hpp"
 #include <algorithm>
 #include <limits>
 #include <string>
@@ -317,7 +318,8 @@ void complete_study(fl::context::PartyCtx ctx,
   auto& study = ctx.reg().get<fl::ecs::components::SkillStudy>(operation.worker);
   if (!member.member_data().grimoire().learn(operation.skill)) return;
   study.complete(operation.skill);
-  if (member.closet().has_open_skill_slot()) member.equip_known_skill(operation.skill);
+  if (member.closet().has_open_skill_slot() && member.equip_known_skill(operation.skill))
+    fl::presentation::record_combatant_details_changed(ctx.reg(), operation.worker);
   grant_xp(ctx, operation.worker, fl::economy::Profession::Study, 20, 100);
   ctx.bus().emit(fl::events::PartyEvent{
       fl::events::SkillStudyCompleted{operation.worker, operation.skill}});

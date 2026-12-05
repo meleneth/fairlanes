@@ -84,6 +84,7 @@ PartyData::PartyData(entt::entity party_id, fl::context::AccountCtx& account_ctx
               accepted = member->closet().unequip_skill(request.skill);
           }
         }
+        if (accepted) fl::presentation::record_combatant_details_changed(party_ctx_.reg(), request.member);
         party_bus_.emit(fl::events::PartyEvent{fl::events::SkillEquipResolved{request.member, accepted}});
       }};
   skill_drop_sub_ = {party_bus_, std::in_place_type<fl::events::SkillDropRequested>,
@@ -356,6 +357,8 @@ void PartyData::revitalize_members() {
       if (old_hp <= 0 && stats->is_alive())
         fl::presentation::record_combat_visual_event(party_ctx_.reg(),
             fl::presentation::CombatantRevived{member.member_id()});
+      else if (old_hp != stats->hp_)
+        fl::presentation::record_combatant_details_changed(party_ctx_.reg(), member.member_id());
       party_bus_.emit(
           fl::events::PartyEvent{fl::events::PartyHealed{member.member_id(), stats->hp_ - old_hp}});
     }
@@ -411,6 +414,7 @@ void PartyData::restore_observe_to_open_first_slots() {
     }
     member.grimoire().learn(observe);
     party_member->closet().skill_slots[0] = observe;
+    fl::presentation::record_combatant_details_changed(party_ctx_.reg(), member.member_id());
   }
 }
 
@@ -544,6 +548,7 @@ bool PartyData::drop_skill(entt::entity member, std::size_t slot_index) {
 
   const auto skill = *slot;
   slot.reset();
+  fl::presentation::record_combatant_details_changed(party_ctx_.reg(), member);
   party_member->member_data().grimoire().unlearn(skill);
   log_->append_markup(fmt::format("[player_name]({}) dropped [ability]({}).",
                                   party_member->member_data().name(),
@@ -620,7 +625,8 @@ void PartyData::resolve_pending_learned_skill(std::list<PendingLearnedSkill>::it
   }
   if (party_member != nullptr) {
     party_member->member_data().grimoire().unlearn(skill);
-    party_member->closet().unequip_skill(skill);
+    if (party_member->closet().unequip_skill(skill))
+      fl::presentation::record_combatant_details_changed(party_ctx_.reg(), member);
   }
 
   if (auto* stats = party_ctx_.reg().try_get<fl::ecs::components::Stats>(member)) {

@@ -1,4 +1,5 @@
 #include "fl/skills/skill_learning.hpp"
+#include "fl/presentation/combat_visual_events.hpp"
 #include "fl/ecs/components/observing.hpp"
 
 #include <fmt/format.h>
@@ -166,9 +167,8 @@ LearnObservedSkillResult apply_observed_skill_learning(ObserveLearningCtx& ctx) 
     return LearnObservedSkillResult::AlreadyKnown;
   }
 
-  if (ctx.party_member->closet().has_open_skill_slot()) {
-    (void)ctx.party_member->equip_known_skill(ctx.skill);
-  }
+  if (ctx.party_member->closet().has_open_skill_slot() && ctx.party_member->equip_known_skill(ctx.skill))
+    fl::presentation::record_combatant_details_changed(ctx.party_ctx.reg(), ctx.observer);
 
   ctx.party_ctx.party_data().watch_skill_learned_this_combat(ctx.observer, ctx.skill);
 

@@ -297,8 +297,12 @@ void EncounterData::finalize() {
   wire_.combatant_wiring_.clear();
   wire_.wired_combatants_.clear();
 
+  auto& reg = context_.reg();
   for (auto e_cleanup : life_.entities_to_cleanup_) {
-    if (context_.reg().valid(e_cleanup)) context_.reg().destroy(e_cleanup);
+    if (!reg.valid(e_cleanup)) continue;
+    if (reg.all_of<fl::ecs::components::Stats>(e_cleanup))
+      fl::presentation::record_combat_visual_event(reg, fl::presentation::CombatantRetiring{e_cleanup});
+    reg.destroy(e_cleanup);
   }
 }
 

@@ -4,6 +4,7 @@
 
 #include "fl/ecs/components/monster_identity.hpp"
 #include "fl/generated/monster_content.hpp"
+#include "fl/presentation/combat_visual_events.hpp"
 
 namespace fl::primitives {
 
@@ -51,6 +52,7 @@ void DiscoveryJournalListener::bind(fl::events::PartyBus& bus) {
       [this](const fl::events::SkillWitnessed& event) {
         const auto* identity = reg_.try_get<fl::ecs::components::MonsterIdentity>(event.user);
         journal_.witness(event.skill, identity ? std::optional{identity->kind} : std::nullopt);
+        if (identity) fl::presentation::record_combatant_details_changed(reg_, event.user);
       });
 }
 

@@ -19,6 +19,10 @@ struct SkillExecutionReached {
   fl::skills::SkillKey skill{fl::skills::SkillId::Observe};
 };
 struct CombatantDied { entt::entity entity{entt::null}; };
+// The source is still readable during this notification. It is destroyed as
+// soon as dispatch returns.
+struct CombatantRetiring { entt::entity entity{entt::null}; };
+struct CombatantDetailsChanged { entt::entity entity{entt::null}; };
 struct CombatantRevived { entt::entity entity{entt::null}; };
 struct AttackMissed { entt::entity entity{entt::null}; };
 struct CombatantLevelledUp { entt::entity entity{entt::null}; };
@@ -29,7 +33,7 @@ struct CombatantDamaged {
 
 using CombatVisualEvent = std::variant<fl::events::SkillCastStarted, fl::events::SkillCastFinished,
     fl::events::SkillHitLanded, SkillExecutionReached, CombatantDamaged,
-    CombatantDied, CombatantRevived, AttackMissed, CombatantLevelledUp, fl::events::CombatantFled,
+    CombatantDied, CombatantRevived, CombatantRetiring, CombatantDetailsChanged, AttackMissed, CombatantLevelledUp, fl::events::CombatantFled,
     fl::events::FreezeStarted, fl::events::FreezeEnded>;
 struct StampedCombatVisualEvent {
   PresentationStamp when;
@@ -71,5 +75,9 @@ public:
 template<class Event>
 void record_combat_visual_event(entt::registry& reg, const Event& event) {
   if (auto* stream = reg.ctx().find<CombatVisualEvents>()) stream->record(event);
+}
+
+inline void record_combatant_details_changed(entt::registry& reg, entt::entity entity) {
+  record_combat_visual_event(reg, CombatantDetailsChanged{entity});
 }
 }

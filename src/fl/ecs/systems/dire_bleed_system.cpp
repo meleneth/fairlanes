@@ -17,6 +17,7 @@
 #include "fl/primitives/party_data.hpp"
 #include "fl/primitives/world_clock.hpp"
 #include "fl/presentation/combat_log.hpp"
+#include "fl/presentation/combat_visual_events.hpp"
 
 namespace fl::ecs::systems {
 namespace {
@@ -58,6 +59,7 @@ void DireBleedSystem::apply(fl::context::EncounterCtx& party_ctx, Scheduler& sch
   party_ctx.encounter().combatant_bus(target).emit(
       fl::events::DireBleedApplied{source, target, damage_per_tick});
   DireBleedSystem::bind_cleanup_and_schedule(party_ctx, scheduler, target);
+  fl::presentation::record_combatant_details_changed(reg, target);
 }
 
 void DireBleedSystem::bind_cleanup_and_schedule(fl::context::EncounterCtx& party_ctx,
@@ -150,6 +152,7 @@ void DireBleedSystem::clear(fl::context::EncounterCtx& party_ctx, entt::entity t
   party_ctx.encounter().combatant_bus(target).emit(fl::events::DireBleedCleared{target});
   fl::ecs::components::safe_clear_hp_bar_color(reg, target);
   reg.remove<fl::ecs::components::DireBleed>(target);
+  fl::presentation::record_combatant_details_changed(reg, target);
 }
 
 } // namespace fl::ecs::systems

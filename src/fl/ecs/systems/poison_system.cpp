@@ -15,6 +15,7 @@
 #include "fl/primitives/party_data.hpp"
 #include "fl/primitives/world_clock.hpp"
 #include "fl/presentation/combat_log.hpp"
+#include "fl/presentation/combat_visual_events.hpp"
 
 namespace fl::ecs::systems {
 namespace {
@@ -73,6 +74,7 @@ void PoisonSystem::apply(fl::context::EncounterCtx& party_ctx, Scheduler& schedu
         new_poison.ticks_remaining = ticks_remaining;
       });
 
+  fl::presentation::record_combatant_details_changed(reg, target);
   StatusEffectLifetime lifetime{party_ctx, scheduler, poison.effect};
   lifetime.on_owner_died([&party_ctx, target](const fl::events::PlayerDied&) {
     PoisonSystem::clear(party_ctx, target);
@@ -182,6 +184,7 @@ void PoisonSystem::clear(fl::context::EncounterCtx& party_ctx, entt::entity targ
 
   fl::ecs::components::safe_clear_hp_bar_color(reg, target);
   reg.remove<fl::ecs::components::Poison>(target);
+  fl::presentation::record_combatant_details_changed(reg, target);
 }
 
 } // namespace fl::ecs::systems

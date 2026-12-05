@@ -23,6 +23,7 @@
 #include "fl/primitives/party_data.hpp"
 #include "fl/presentation/equipment_description.hpp"
 #include "fl/presentation/combat_log.hpp"
+#include "fl/presentation/combat_visual_events.hpp"
 
 namespace fl::ecs::systems {
 namespace {
@@ -511,7 +512,10 @@ void apply_gearing(fl::context::PartyCtx& ctx, entt::entity switched_member) {
   upgrade_inventory(ctx, inventory);
 
   ctx.party_data().replace_items(std::move(inventory));
-  for (const auto& change : changes) ctx.bus().emit(fl::events::PartyEvent{change});
+  for (const auto& change : changes) {
+    ctx.bus().emit(fl::events::PartyEvent{change});
+    fl::presentation::record_combatant_details_changed(ctx.reg(), change.member);
+  }
 }
 
 } // namespace

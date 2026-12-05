@@ -510,6 +510,7 @@ int apply_healing(fl::context::EncounterCtx& party_ctx, entt::entity healer, ent
       std::min(fl::ecs::systems::effective_combat_stats(party_ctx.reg(), target).max_hp,
                target_stats->hp_ + heal_amount);
   const int healed = target_stats->hp_ - before;
+  if (healed > 0) fl::presentation::record_combatant_details_changed(party_ctx.reg(), target);
   add_hitpoint_number_decal(party_ctx, target, fl::presentation::color_at(15), healed);
 
   entt::handle healer_h{party_ctx.reg(), healer};
