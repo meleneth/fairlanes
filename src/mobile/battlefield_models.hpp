@@ -114,6 +114,18 @@ class BattlefieldModels {
 public:
   void reset() { for(auto& actor:actors_) clear(actor); }
 
+  void update_equipment(entt::entity combatant,const EquipmentAppearance& appearance) {
+    for(std::size_t slot=0;slot<battlefield_capacity;++slot) {
+      const auto root=actors_[slot].root;
+      if(root==entt::null || registry_.get<ModelSource>(root).combatant!=combatant) continue;
+      BattlefieldOccupant member{};
+      member.entity=combatant;
+      member.appearance=appearance;
+      sync(slot,false,member);
+      return;
+    }
+  }
+
   void sync(std::size_t slot,bool hostile,const BattlefieldOccupant& member) {
     auto& actor=actors_.at(slot+(hostile ? battlefield_capacity : 0));
     if(member.entity==entt::null) { clear(actor); return; }

@@ -723,6 +723,10 @@ public:
     return closest ? std::optional{std::pair{closest->entity, closest->hostile}} : std::nullopt;
   }
   void reset_models() { models_.reset(); roster_.reset(); }
+  void update_equipment(entt::entity combatant,const EquipmentAppearance& appearance) {
+    models_.update_equipment(combatant,appearance);
+    roster_.reset();
+  }
   void update_models(const BattlefieldRoster& roster) {
     for(std::size_t i=0;i<battlefield_capacity;++i) {
       models_.sync(i,false,roster.heroes[i]);

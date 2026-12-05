@@ -382,8 +382,12 @@ int run(SDL_Renderer* renderer, const GpuProbeResult& gpu_probe,
       if (navigation.current() == Screen::Bestiary) bestiary.advance(frame_seconds);
       game.events.publish(fl::events::WallTimeElapsed{frame_seconds});
       game.events.publish(fl::events::RenderPreparationRequested{});
-      if (battlefield_lifecycle.consume())
+      const auto model_changes=battlefield_lifecycle.consume();
+      if (model_changes.structure)
         battlefield.update_models(battlefield_roster(account, selected));
+      else for(auto member:model_changes.equipment)
+        if(account.reg().valid(member))
+          battlefield.update_equipment(member,equipment_appearance(account.reg(),member));
       if (canvas_ready) {
         const auto& parties = account.account_data().parties();
         if (inspection.visible()) {
