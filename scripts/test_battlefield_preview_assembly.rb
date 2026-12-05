@@ -12,7 +12,7 @@ class BattlefieldPreviewAssemblyTest < Minitest::Test
 
   def setup
     mesh_root = File.join(ASSETS, 'meshes')
-    @mesh_reader = BattlefieldMeshCompiler.new(mesh_root)
+    @mesh_reader = Manyfold::MeshCompiler.new(mesh_root)
     @uv_masks = {}
     @compiler = BattlefieldCompiler.new(mesh_root)
     Dir.glob(File.join(ASSETS, 'scenes', '*.rb')).sort.each do |path|
@@ -91,7 +91,7 @@ class BattlefieldPreviewAssemblyTest < Minitest::Test
     parts = @models.fetch('monster/dust_hare')
     assert_equal 17, parts.size
     assert_equal 10, parts.map { |part| part.fetch(:texture) }.uniq.size
-    reader = BattlefieldMeshCompiler.new(File.join(ASSETS, 'meshes'))
+    reader = Manyfold::MeshCompiler.new(File.join(ASSETS, 'meshes'))
     parts.each do |part|
       assert part.fetch(:explicit)
       assert_match %r{\Amonsters/dust_hare/}, part.fetch(:texture)
@@ -181,7 +181,7 @@ class BattlefieldPreviewAssemblyTest < Minitest::Test
     assert_equal 19, parts.size
     assert_equal 10, parts.map { |part| part.fetch(:texture) }.uniq.size
     assert_equal 2, parts.count { |part| part.fetch(:id).start_with?('tusk_') }
-    reader = BattlefieldMeshCompiler.new(File.join(ASSETS, 'meshes'))
+    reader = Manyfold::MeshCompiler.new(File.join(ASSETS, 'meshes'))
     parts.each do |part|
       assert part.fetch(:explicit)
       assert_match %r{\Amonsters/boar/}, part.fetch(:texture)
@@ -204,7 +204,7 @@ class BattlefieldPreviewAssemblyTest < Minitest::Test
     assert_equal 2, parts.count { |part| part.fetch(:id).start_with?('eye_patch_') }
     body = parts.find { |part| part.fetch(:id) == 'body' }
     assert_operator body.fetch(:size)[1], :>, body.fetch(:size)[2]
-    reader = BattlefieldMeshCompiler.new(File.join(ASSETS, 'meshes'))
+    reader = Manyfold::MeshCompiler.new(File.join(ASSETS, 'meshes'))
     parts.each do |part|
       assert part.fetch(:explicit)
       assert_match %r{\Amonsters/meerkat/}, part.fetch(:texture)
@@ -220,7 +220,7 @@ class BattlefieldPreviewAssemblyTest < Minitest::Test
     parts = @models.fetch('monster/mosquito_choir')
     assert_equal 7, parts.size
     assert_equal 6, parts.map { |part| part.fetch(:texture) }.uniq.size
-    reader = BattlefieldMeshCompiler.new(File.join(ASSETS, 'meshes'))
+    reader = Manyfold::MeshCompiler.new(File.join(ASSETS, 'meshes'))
     parts.each do |part|
       assert part.fetch(:explicit)
       assert_match %r{\Amonsters/mosquito/}, part.fetch(:texture)
@@ -238,7 +238,7 @@ class BattlefieldPreviewAssemblyTest < Minitest::Test
     assert_equal 8, parts.map { |part| part.fetch(:texture) }.uniq.size
     assert_equal 4, parts.count { |part| part.fetch(:id).match?(/\A(?:forewing|hindwing)_/) }
     assert_equal 6, parts.count { |part| part.fetch(:id).start_with?('leg_') }
-    reader = BattlefieldMeshCompiler.new(File.join(ASSETS, 'meshes'))
+    reader = Manyfold::MeshCompiler.new(File.join(ASSETS, 'meshes'))
     parts.each do |part|
       assert part.fetch(:explicit)
       assert_match %r{\Amonsters/dragonfly/}, part.fetch(:texture)
@@ -255,7 +255,7 @@ class BattlefieldPreviewAssemblyTest < Minitest::Test
     assert_equal 8, parts.size
     assert_equal 6, parts.map { |part| part.fetch(:texture) }.uniq.size
     assert_equal 2, parts.count { |part| part.fetch(:id).start_with?('stalk_') }
-    reader = BattlefieldMeshCompiler.new(File.join(ASSETS, 'meshes'))
+    reader = Manyfold::MeshCompiler.new(File.join(ASSETS, 'meshes'))
     parts.each do |part|
       assert part.fetch(:explicit)
       assert_match %r{\Amonsters/snail/}, part.fetch(:texture)
@@ -272,7 +272,7 @@ class BattlefieldPreviewAssemblyTest < Minitest::Test
     assert_equal 13, parts.size
     assert_equal 9, parts.map { |part| part.fetch(:texture) }.uniq.size
     assert_equal 2, parts.count { |part| part.fetch(:id).start_with?('fang_') }
-    reader = BattlefieldMeshCompiler.new(File.join(ASSETS, 'meshes'))
+    reader = Manyfold::MeshCompiler.new(File.join(ASSETS, 'meshes'))
     parts.each do |part|
       assert part.fetch(:explicit)
       assert_match %r{\Amonsters/bat/}, part.fetch(:texture)
@@ -290,7 +290,7 @@ class BattlefieldPreviewAssemblyTest < Minitest::Test
     assert_equal 11, parts.map { |part| part.fetch(:texture) }.uniq.size
     assert_equal 8, parts.count { |part| part.fetch(:id).end_with?('_upper') }
     assert_equal 4, parts.count { |part| part.fetch(:id).start_with?('tail_segment_') }
-    reader = BattlefieldMeshCompiler.new(File.join(ASSETS, 'meshes'))
+    reader = Manyfold::MeshCompiler.new(File.join(ASSETS, 'meshes'))
     parts.each do |part|
       assert part.fetch(:explicit)
       assert_match %r{\Amonsters/blind_scorpion/}, part.fetch(:texture)
@@ -307,7 +307,7 @@ class BattlefieldPreviewAssemblyTest < Minitest::Test
     assert_equal 12, parts.size
     assert_equal 9, parts.map { |part| part.fetch(:texture) }.uniq.size
     assert_equal 2, parts.count { |part| part.fetch(:id).start_with?('hindwing_') }
-    reader = BattlefieldMeshCompiler.new(File.join(ASSETS, 'meshes'))
+    reader = Manyfold::MeshCompiler.new(File.join(ASSETS, 'meshes'))
     parts.each do |part|
       assert part.fetch(:explicit)
       assert_match %r{\Amonsters/moth/}, part.fetch(:texture)
@@ -325,7 +325,7 @@ class BattlefieldPreviewAssemblyTest < Minitest::Test
     assert_equal 11, parts.map { |part| part.fetch(:texture) }.uniq.size
     assert_equal 8, parts.count { |part| part.fetch(:id).end_with?('_upper') }
     assert_equal 4, parts.count { |part| part.fetch(:id).start_with?('tail_segment_') }
-    reader = BattlefieldMeshCompiler.new(File.join(ASSETS, 'meshes'))
+    reader = Manyfold::MeshCompiler.new(File.join(ASSETS, 'meshes'))
     parts.each do |part|
       assert part.fetch(:explicit)
       assert_match %r{\Amonsters/sand_scorpion/}, part.fetch(:texture)
@@ -349,7 +349,7 @@ class BattlefieldPreviewAssemblyTest < Minitest::Test
       assert part.fetch(:explicit)
       assert_match %r{\Amonsters/tarantula/}, part.fetch(:texture)
       w, h, pixels = BattlefieldAtlas.decode(File.binread(File.join(ASSETS, 'textures', "#{part.fetch(:texture)}.png")))
-      reader = BattlefieldMeshCompiler.new(File.join(ASSETS, 'meshes'))
+      reader = Manyfold::MeshCompiler.new(File.join(ASSETS, 'meshes'))
       assert_equal pixels, BattlefieldUvCoverage.apply(pixels, BattlefieldUvCoverage.mask(reader.read(part.fetch(:mesh)), w, h))
     end
     refute @models.fetch('monster/webling_spider').any? { |part| part.fetch(:texture).start_with?('monsters/tarantula/') }
@@ -361,7 +361,7 @@ class BattlefieldPreviewAssemblyTest < Minitest::Test
     parts = @models.fetch('monster/briar_hexling')
     assert_equal 9, parts.size
     assert_equal 6, parts.map { |part| part.fetch(:texture) }.uniq.size
-    reader = BattlefieldMeshCompiler.new(File.join(ASSETS, 'meshes'))
+    reader = Manyfold::MeshCompiler.new(File.join(ASSETS, 'meshes'))
     parts.each do |part|
       assert part.fetch(:explicit)
       assert_match %r{\Amonsters/briar_hexling/}, part.fetch(:texture)
@@ -378,7 +378,7 @@ class BattlefieldPreviewAssemblyTest < Minitest::Test
     assert_equal 14, parts.size
     assert_equal 10, parts.map { |part| part.fetch(:texture) }.uniq.size
     assert_equal 2, parts.count { |part| part.fetch(:id).start_with?('disc_') }
-    reader = BattlefieldMeshCompiler.new(File.join(ASSETS, 'meshes'))
+    reader = Manyfold::MeshCompiler.new(File.join(ASSETS, 'meshes'))
     parts.each do |part|
       assert part.fetch(:explicit)
       assert_match %r{\Amonsters/owlshade/}, part.fetch(:texture)
@@ -395,7 +395,7 @@ class BattlefieldPreviewAssemblyTest < Minitest::Test
     assert_equal 9, parts.size
     assert_equal 7, parts.map { |part| part.fetch(:texture) }.uniq.size
     assert_equal 'monsters/lantern_snail/lantern', parts.find { |part| part.fetch(:id) == 'lantern' }.fetch(:texture)
-    reader = BattlefieldMeshCompiler.new(File.join(ASSETS, 'meshes'))
+    reader = Manyfold::MeshCompiler.new(File.join(ASSETS, 'meshes'))
     parts.each do |part|
       assert part.fetch(:explicit)
       assert_match %r{\Amonsters/lantern_snail/}, part.fetch(:texture)

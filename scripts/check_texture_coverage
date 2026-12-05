@@ -7,7 +7,7 @@ require_relative 'battlefield_uv_coverage'
 root = File.expand_path('../assets/mobile', __dir__)
 compiler = BattlefieldCompiler.new(File.join(root, 'meshes'))
 Dir.glob(File.join(root,'scenes','*.rb')).sort.each { |path| compiler.instance_eval(File.read(path),path) }
-reader = BattlefieldMeshCompiler.new(File.join(root, 'meshes'))
+reader = Manyfold::MeshCompiler.new(File.join(root, 'meshes'))
 mode = ARGV.fetch(0, '--check')
 abort 'Usage: scripts/check_texture_coverage [--check|--normalize]' unless %w[--check --normalize].include?(mode) && ARGV.size <= 1
 

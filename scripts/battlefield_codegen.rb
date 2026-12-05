@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 # Host-only scene compiler. No SDL or Ruby runtime dependency in generated data.
-require_relative "battlefield_mesh_compiler"
+require_relative "manyfold_sdk"
+require "manyfold/mesh"
 require_relative "battlefield_animation_dsl"
 require_relative "battlefield_animation_coverage"
 
@@ -9,7 +10,7 @@ class BattlefieldCompiler
   MATERIALS = %i[ground cloth metal].freeze
   SHAPES = %i[box oval plane].freeze
   def initialize(mesh_root = nil, rig_only: false)
-    @mesh_reader = BattlefieldMeshCompiler.new(mesh_root) if mesh_root
+    @mesh_reader = Manyfold::MeshCompiler.new(mesh_root) if mesh_root
     @rig_only = rig_only
     @skeletons, @rigs, @clips, @model_rigs = {}, {}, {}, {}
     @meshes = {}

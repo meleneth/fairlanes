@@ -386,10 +386,17 @@ elseif(DOCKER_EXECUTABLE OR PODMAN_EXECUTABLE)
     "${FAIRLANES_CONTAINER_EXECUTABLE} run ${FAIRLANES_RUBY_CONTAINER_IMAGE}")
 endif()
 
-if(FAIRLANES_BUILD_SDL OR FL_BUILD_TESTS)
-  if(NOT FAIRLANES_RUBY_COMMAND)
-    message(FATAL_ERROR "Ruby is required to generate battlefield animation assets")
+if(ANDROID OR FAIRLANES_BUILD_SDL OR FL_BUILD_TESTS)
+  if(NOT RUBY_EXECUTABLE)
+    message(FATAL_ERROR "Host Ruby is required to compile Manyfold battlefield assets")
   endif()
+  CPMAddPackage(
+    NAME manyfold
+    GITHUB_REPOSITORY meleneth/manyfold
+    GIT_TAG 0cfdaf54c48929621d7a2748566212a6fc0a2aab
+  )
+  set(FAIRLANES_ASSET_RUBY_COMMAND
+    "${CMAKE_COMMAND}" -E env "FAIRLANES_MANYFOLD_SOURCE_DIR=${manyfold_SOURCE_DIR}" "${RUBY_EXECUTABLE}")
   include(cmake/fairlanes_animation.cmake)
 endif()
 
@@ -1133,7 +1140,7 @@ if(FL_BUILD_TESTS)
   target_link_libraries(fairlanes_animation_tests PRIVATE fl_animation Catch2::Catch2WithMain)
   catch_discover_tests(fairlanes_animation_tests)
   add_test(NAME fairlanes_animation_dsl
-    COMMAND ${FAIRLANES_RUBY_COMMAND} "${CMAKE_SOURCE_DIR}/scripts/test_battlefield_animation_dsl.rb")
+    COMMAND ${FAIRLANES_ASSET_RUBY_COMMAND} "${CMAKE_SOURCE_DIR}/scripts/test_battlefield_animation_dsl.rb")
 
   if(ENABLE_COVERAGE)
     add_dependencies(coverage fairlanes_tests)

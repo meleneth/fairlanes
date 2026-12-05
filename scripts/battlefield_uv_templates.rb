@@ -1,11 +1,12 @@
 # frozen_string_literal: true
 # Generate mesh-local UV wireframes as SVG paint-over guides, outside the atlas.
 require 'fileutils'
-require_relative 'battlefield_mesh_compiler'
+require_relative 'manyfold_sdk'
+require 'manyfold/mesh'
 root, output = ARGV
 abort 'usage: battlefield_uv_templates.rb MESH_ROOT OUTPUT_DIR' unless ARGV.size == 2
 FileUtils.mkdir_p(output)
-reader = BattlefieldMeshCompiler.new(root)
+reader = Manyfold::MeshCompiler.new(root)
 Dir.glob(File.join(root, '*.obj')).sort.each do |path|
   name = File.basename(path, '.obj')
   vertices = reader.read(name)

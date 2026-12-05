@@ -1,9 +1,10 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
-require_relative 'battlefield_mesh_compiler'
+require_relative 'manyfold_sdk'
+require 'manyfold/mesh'
 require_relative 'battlefield_uv_audit'
 root = File.expand_path('../assets/mobile/meshes', __dir__)
-reader = BattlefieldMeshCompiler.new(root)
+reader = Manyfold::MeshCompiler.new(root)
 failures = 0
 paths = Dir.glob(File.join(root,'*.obj')).sort
 paths.each do |path|

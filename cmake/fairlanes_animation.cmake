@@ -48,12 +48,13 @@ list(REMOVE_ITEM creature_animation_catalogs
 set(model_dsl_sources
   "${animation_scene}" ${creature_animation_catalogs}
   scripts/battlefield_codegen.rb scripts/battlefield_animation_dsl.rb
-  scripts/battlefield_animation_coverage.rb scripts/battlefield_mesh_compiler.rb
+  scripts/battlefield_animation_coverage.rb scripts/manyfold_sdk.rb
+  "${manyfold_SOURCE_DIR}/ruby/lib/manyfold/mesh.rb"
 )
 add_custom_command(
   OUTPUT "${animation_generated_dir}/battlefield_content.hpp"
   COMMAND "${CMAKE_COMMAND}" -E make_directory "${animation_generated_dir}"
-  COMMAND ${FAIRLANES_RUBY_COMMAND} "${CMAKE_CURRENT_SOURCE_DIR}/scripts/battlefield_codegen.rb"
+  COMMAND ${FAIRLANES_ASSET_RUBY_COMMAND} "${CMAKE_CURRENT_SOURCE_DIR}/scripts/battlefield_codegen.rb"
     "${animation_scene}" "${animation_generated_dir}/battlefield_content.hpp"
   DEPENDS ${model_dsl_sources} ${battlefield_meshes}
   VERBATIM
@@ -62,7 +63,7 @@ file(GLOB_RECURSE animation_content_dsl CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURC
 add_custom_command(
   OUTPUT "${animation_generated_dir}/battlefield_actions.hpp"
   COMMAND "${CMAKE_COMMAND}" -E make_directory "${animation_generated_dir}"
-  COMMAND ${FAIRLANES_RUBY_COMMAND} "${CMAKE_CURRENT_SOURCE_DIR}/scripts/battlefield_codegen.rb"
+  COMMAND ${FAIRLANES_ASSET_RUBY_COMMAND} "${CMAKE_CURRENT_SOURCE_DIR}/scripts/battlefield_codegen.rb"
     --actions "${animation_scene}" "${animation_generated_dir}/battlefield_actions.hpp"
   DEPENDS ${model_dsl_sources} ${animation_content_dsl}
     assets/mobile/animation/clips.rb assets/mobile/animation/actions.rb
@@ -75,7 +76,7 @@ add_custom_target(fairlanes_battlefield_model_content
 add_custom_command(
   OUTPUT "${animation_generated_dir}/rigs.txt"
   COMMAND "${CMAKE_COMMAND}" -E make_directory "${animation_generated_dir}"
-  COMMAND ${FAIRLANES_RUBY_COMMAND} "${CMAKE_CURRENT_SOURCE_DIR}/scripts/battlefield_codegen.rb"
+  COMMAND ${FAIRLANES_ASSET_RUBY_COMMAND} "${CMAKE_CURRENT_SOURCE_DIR}/scripts/battlefield_codegen.rb"
     --rigs "${animation_scene}" "${animation_generated_dir}/rigs.txt"
   DEPENDS ${model_dsl_sources} assets/mobile/animation/clips.rb assets/mobile/animation/actions.rb
   VERBATIM
