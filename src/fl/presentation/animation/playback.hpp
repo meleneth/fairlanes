@@ -15,6 +15,7 @@
 #include <entt/entity/registry.hpp>
 #include <ozz/animation/runtime/blending_job.h>
 #include <ozz/animation/runtime/sampling_job.h>
+#include <ozz/base/maths/soa_transform.h>
 
 namespace fl::presentation::animation {
 using Time = double; // continuous presentation seconds

@@ -21,6 +21,7 @@
 #include "management_layout.hpp"
 #include "pagination.hpp"
 #include "character_management.hpp"
+#include "combat_roster.hpp"
 #include "combat_view.hpp"
 #include "combat_inspection.hpp"
 #include "character_view.hpp"
