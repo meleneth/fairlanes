@@ -24,14 +24,14 @@ The matrix follows declared biome plans. Woodland floor overrides also use Antle
 | origin murky swamp | bog_snail | snail | shell_guard, squish, miasma_cloud | — | snail |
 | origin murky swamp | dragonfly_cutter | dragonfly_cutter | rake_line, venom_needle, flee | — | dragonfly |
 | origin murky swamp | mosquito_choir | mosquito_choir | venom_needle, gnat_cloud, blood_bloom | — | mosquito |
-| origin caves | blind_scorpion | blind_scorpion | venom_needle, burrow, bump | — | — |
-| origin caves | cave_bat | bat | bite, whiteout, flee | — | — |
-| origin caves | echo_moth | moth | whiteout, gnat_cloud, flee | — | — |
-| origin desert | sand_scorpion | scorpion | venom_needle, burrow, bump | — | — |
+| origin caves | blind_scorpion | blind_scorpion | venom_needle, burrow, bump | — | scorpion |
+| origin caves | cave_bat | bat | bite, whiteout, flee | — | bat |
+| origin caves | echo_moth | moth | whiteout, gnat_cloud, flee | — | moth |
+| origin desert | sand_scorpion | scorpion | venom_needle, burrow, bump | — | scorpion |
 | origin desert | tarantula_nomad | tarantula | bite, web_snare, venom_needle | — | spider |
 | resonance dark forest | briar_hexling | briar_hexling | hush_hex, root_leech, blood_bloom | — | tree |
 | resonance dark forest | choir_wisp | wisp | mercyburst | — | — |
-| resonance dark forest | owlshade | owlshade | whiteout, hush_hex, rake_line | — | — |
+| resonance dark forest | owlshade | owlshade | whiteout, hush_hex, rake_line | — | raptor |
 | resonance dark forest | snail_lantern | lantern_snail | mercyburst, shell_guard, clearbell | — | snail |
 | resonance fetid swamp | carrion_dragonfly | carrion_dragonfly | rake_line, miasma_cloud, blood_bloom | — | dragonfly |
 | resonance fetid swamp | gorecap_sprout | mushroom_sprout | blood_bloom | — | — |
@@ -43,7 +43,7 @@ The matrix follows declared biome plans. Woodland floor overrides also use Antle
 | resonance tundra | rimefang_hare | skin_rimefang_hare | ice_splitter | — | hare |
 | resonance tundra | snowdrift_bison | bison | bumper_rush, rime_armor, cold_snap | — | bison |
 | resonance tundra | yeti | yeti | cold_snap | — | — |
-| resonance volcanic | fire_drake | drake | flame_wave | — | — |
+| resonance volcanic | fire_drake | drake | flame_wave | — | drake |
 | resonance volcanic | salamander | salamander_model | flame_strike, kindle_wound, cinderburst | — | — |
 | resonance prismatic | ceiling_grudge | grudge | rocks_fall | — | — |
 | resonance prismatic | glass_lizard | glass_lizard_model | laser_stitch, venom_needle, flee, cinder_veil | — | — |
@@ -52,12 +52,12 @@ The matrix follows declared biome plans. Woodland floor overrides also use Antle
 | conflict mines | drill_beetle | drill_beetle | armor_plate, bumper_rush, smack | — | — |
 | conflict mines | pickaxe_goblin | pickaxe_goblin | smackdown_sweep, pebble_spit, battle_focus | — | — |
 | conflict mines | powder_rat | skin_powder_rat | grenade_lob, flee, bite | — | mouse |
-| conflict industrial | mine_canary_revenant | mine_canary_revenant | whiteout, sour_breath, clearbell | — | — |
+| conflict industrial | mine_canary_revenant | mine_canary_revenant | whiteout, sour_breath, clearbell | — | raptor |
 | conflict industrial | rust_loader | rust_construct | armor_plate, smackdown_sweep, suppressing_fire | — | — |
 | conflict trenches | grenadier_badger | skin_grenadier_badger | grenade_lob, eviscerate, battle_focus | — | badger |
 | conflict trenches | rifle_hare | skin_rifle_hare | snap_shot, flee, battle_focus | — | hare |
 | conflict trenches | shield_bison | shield_bison | armor_plate, bumper_rush, shell_guard | — | bison |
-| conflict trenches | smoke_crow | smoke_crow | smoke_screen, rake_line, signal_flare | — | — |
+| conflict trenches | smoke_crow | smoke_crow | smoke_screen, rake_line, signal_flare | — | raptor |
 | conflict trenches | trench_wolf | skin_trench_wolf | bite, pack_howl, suppressing_fire | wolf | wolf |
 | conflict ship | deck_kraken | deck_kraken | smackdown_sweep, smoke_screen, bumper_rush, burst_fire | — | — |
 | conflict ship | narwhal_gunner | narwhal_gunner | snap_shot, burst_fire, field_dressing | — | — |
@@ -67,11 +67,11 @@ The matrix follows declared biome plans. Woodland floor overrides also use Antle
 | singularity cyber jungle | holo_tarantula | skin_holo_tarantula | web_snare, laser_sweep, packet_storm | — | spider |
 | singularity cyber jungle | neon_orchid | neon_orchid | blood_bloom, checksum_ward, plasma_arc | — | — |
 | singularity cyber jungle | packet_snake | packet_snake | venom_needle, signal_jam, packet_storm | — | — |
-| singularity data caves | cache_bat | skin_cache_bat | whiteout, signal_jam, packet_storm | — | — |
+| singularity data caves | cache_bat | skin_cache_bat | whiteout, signal_jam, packet_storm | — | bat |
 | singularity data caves | fork_bomb_imp | fork_bomb_imp | packet_storm, overcharge, blue_screen | — | — |
 | singularity data caves | kernel_grudge | kernel_construct | rocks_fall, null_pointer, event_horizon | — | — |
 | singularity data caves | segfault_loader | segfault_construct | smackdown_sweep, blue_screen, reboot_pulse | — | — |
-| singularity glass desert | glass_scorpion | glass_scorpion | laser_stitch, venom_needle, cinder_veil | — | — |
+| singularity glass desert | glass_scorpion | glass_scorpion | laser_stitch, venom_needle, cinder_veil | — | scorpion |
 | singularity orbital tundra | orbital_yeti | orbital_yeti | ice_splitter, laser_sweep, checksum_ward | — | — |
 | singularity null ocean | blue_screen_wisp | skin_blue_screen_wisp | mercywave, blue_screen, reboot_pulse | — | — |
 | singularity null ocean | null_kraken | null_kraken | event_horizon, smoke_screen, packet_storm, smackdown_sweep | — | — |

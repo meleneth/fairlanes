@@ -167,22 +167,7 @@ creature_motion :toad, pace: [175, 280, 420, 580],
 
 # Leg roots and knees are independent. Small alternating stance changes carry
 # through the cephalothorax, while the abdomen trails a pounce.
-spider_joints = [
-  [:body, :root, [0, 0.43, 0.1], "cephalothorax"],
-  [:abdomen, :body, [0, 0.46, -0.03], "abdomen"],
-  [:left_fang, :body, [-0.12, 0.37, 0.52], "fang_0"],
-  [:right_fang, :body, [0.12, 0.37, 0.52], "fang_1"],
-  [:eyes, :body, [0, 0.52, 0.5], /\Aeye_\d\z/]
-]
-[-1, 1].each_with_index do |side, i|
-  4.times do |leg|
-    z = -0.48 + leg * 0.28
-    reach = leg.between?(1, 2) ? 0.73 : 0.63
-    hip = :"leg_#{i}_#{leg}"
-    spider_joints << [hip, :body, [side * 0.28, 0.44, z], "#{hip}_upper"]
-    spider_joints << [:"#{hip}_knee", hip, [side * reach, 0.39, z], /\A#{hip}_(joint|lower)\z/]
-  end
-end
+spider_joints = arachnid_joints
 articulated :spider, %i[spider tarantula skin_holo_tarantula], spider_joints
 creature_motion :spider, pace: [170, 265, 360, 540],
   idle: { abdomen: rotate(-7), leg_0_1: rotate(0, 6, -5), leg_1_2: rotate(0, -6, 6) },
