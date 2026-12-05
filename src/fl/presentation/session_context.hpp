@@ -24,7 +24,7 @@ using PartyOutcomes = fl::events::EventObserver<fl::events::PartyBus,
     fl::events::CombatAffinityResolved, fl::events::TowerSelectionResolved,
     fl::events::ForgottenSkillFarmResolved, fl::events::MemberJoined,
     fl::events::RosterTransferCommitted,
-    fl::events::PartyCombatStarted, fl::events::PartyLeftCombat,
+    fl::events::PartyCombatStarted, fl::events::PartyVictory, fl::events::PartyLeftCombat,
     fl::events::EquipmentEquipped>;
 struct PartyInteraction {
   PartyIntents intents;
