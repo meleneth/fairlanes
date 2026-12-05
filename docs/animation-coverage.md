@@ -6,7 +6,7 @@ The matrix follows declared biome plans. Woodland floor overrides also use Antle
 
 | Biome plan | Creature | Model | Declared skills | Initial rig | Sweep rig |
 | --- | --- | --- | --- | --- | --- |
-| origin woodland | antler_stag | stag | brace, bumper_rush, smackdown_sweep | — | — |
+| origin woodland | antler_stag | stag | brace, bumper_rush, smackdown_sweep | — | stag |
 | origin woodland | bark_smack | barkling | smack | — | tree |
 | origin woodland | bumpkin_hare | hare | bump | — | hare |
 | origin woodland | field_mouse | mouse | thump | — | mouse |
@@ -17,10 +17,10 @@ The matrix follows declared biome plans. Woodland floor overrides also use Antle
 | origin woodland | scaredy_cat | cat | flee, thump | — | cat |
 | origin woodland | squirrel_brigand | squirrel | pebble_spit, flee, thump_around | — | squirrel |
 | origin woodland | webling_spider | spider | venom_needle, web_snare, bite | — | spider |
-| origin plains | bristle_boar | boar | bumper_rush, thump, shell_guard | — | — |
+| origin plains | bristle_boar | boar | bumper_rush, thump, shell_guard | — | boar |
 | origin plains | dust_hare | dust_hare | bump, gnat_cloud, flee | — | hare |
 | origin plains | grass_wolf | wolf | bite, pack_howl, claw | wolf | wolf |
-| origin plains | prairie_meerkat | meerkat | pebble_spit, flee, thump | — | — |
+| origin plains | prairie_meerkat | meerkat | pebble_spit, flee, thump | — | meerkat |
 | origin murky swamp | bog_snail | snail | shell_guard, squish, miasma_cloud | — | — |
 | origin murky swamp | dragonfly_cutter | dragonfly_cutter | rake_line, venom_needle, flee | — | — |
 | origin murky swamp | mosquito_choir | mosquito_choir | venom_needle, gnat_cloud, blood_bloom | — | — |
@@ -41,7 +41,7 @@ The matrix follows declared biome plans. Woodland floor overrides also use Antle
 | resonance tundra | berg_wyrm | berg_wyrm | frost_fan, ice_splitter, cold_snap | — | — |
 | resonance tundra | ice_mote | ice_wisp | cold_snap, whiteout, mercyburst | — | — |
 | resonance tundra | rimefang_hare | skin_rimefang_hare | ice_splitter | — | hare |
-| resonance tundra | snowdrift_bison | bison | bumper_rush, rime_armor, cold_snap | — | — |
+| resonance tundra | snowdrift_bison | bison | bumper_rush, rime_armor, cold_snap | — | bison |
 | resonance tundra | yeti | yeti | cold_snap | — | — |
 | resonance volcanic | fire_drake | drake | flame_wave | — | — |
 | resonance volcanic | salamander | salamander_model | flame_strike, kindle_wound, cinderburst | — | — |
@@ -56,7 +56,7 @@ The matrix follows declared biome plans. Woodland floor overrides also use Antle
 | conflict industrial | rust_loader | rust_construct | armor_plate, smackdown_sweep, suppressing_fire | — | — |
 | conflict trenches | grenadier_badger | skin_grenadier_badger | grenade_lob, eviscerate, battle_focus | — | badger |
 | conflict trenches | rifle_hare | skin_rifle_hare | snap_shot, flee, battle_focus | — | hare |
-| conflict trenches | shield_bison | shield_bison | armor_plate, bumper_rush, shell_guard | — | — |
+| conflict trenches | shield_bison | shield_bison | armor_plate, bumper_rush, shell_guard | — | bison |
 | conflict trenches | smoke_crow | smoke_crow | smoke_screen, rake_line, signal_flare | — | — |
 | conflict trenches | trench_wolf | skin_trench_wolf | bite, pack_howl, suppressing_fire | wolf | wolf |
 | conflict ship | deck_kraken | deck_kraken | smackdown_sweep, smoke_screen, bumper_rush, burst_fire | — | — |
