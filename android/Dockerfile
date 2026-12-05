@@ -14,5 +14,5 @@ RUN mkdir -p "$ANDROID_HOME/cmdline-tools" \
     && mv /tmp/android-tools/cmdline-tools "$ANDROID_HOME/cmdline-tools/latest" \
     && rm -rf /tmp/tools.zip /tmp/android-tools
 RUN yes | sdkmanager --licenses >/dev/null \
-    && sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0" "ndk;28.2.13676358" "cmake;3.22.1"
+    && sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0" "ndk;28.2.13676358" "cmake;3.31.6"
 WORKDIR /workspace

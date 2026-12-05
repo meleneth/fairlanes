@@ -1,0 +1,62 @@
+CPMAddPackage(
+  NAME fairlanes_ozz
+  VERSION 0.16.0
+  URL "https://codeload.github.com/guillaumeblanc/ozz-animation/tar.gz/refs/tags/0.16.0"
+  URL_HASH "SHA256=a7a34322344e9d839eaf637bbc463404c6aed3f52583dea95c856fea580c2693"
+  DOWNLOAD_ONLY YES
+)
+include("${CMAKE_CURRENT_LIST_DIR}/ozz_animation.cmake")
+fairlanes_add_ozz("${fairlanes_ozz_SOURCE_DIR}")
+
+if(CMAKE_CROSSCOMPILING)
+  include(ExternalProject)
+  # Deliberately configure a native project without the target toolchain or
+  # compiler. Re-enter its incremental build so host source edits are tracked.
+  set(host_suffix "")
+  if(CMAKE_HOST_WIN32)
+    set(host_suffix ".exe")
+  endif()
+  set(animation_compiler "${CMAKE_CURRENT_BINARY_DIR}/animation-host/fairlanes_animation_compiler${host_suffix}")
+  ExternalProject_Add(fairlanes_animation_host
+    SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/tools/animation_compiler"
+    BINARY_DIR "${CMAKE_CURRENT_BINARY_DIR}/animation-host"
+    CMAKE_GENERATOR Ninja
+    CMAKE_ARGS "-DFAIRLANES_OZZ_SOURCE=${fairlanes_ozz_SOURCE_DIR}" -DCMAKE_BUILD_TYPE=Release
+    CONFIGURE_COMMAND "${CMAKE_COMMAND}" -E env --unset=CC --unset=CXX
+      "${CMAKE_COMMAND}" -G Ninja -S <SOURCE_DIR> -B <BINARY_DIR>
+      "-DFAIRLANES_OZZ_SOURCE=${fairlanes_ozz_SOURCE_DIR}" -DCMAKE_BUILD_TYPE=Release
+    BUILD_ALWAYS TRUE
+    BUILD_BYPRODUCTS "${animation_compiler}"
+    INSTALL_COMMAND ""
+  )
+  set(animation_compiler_dependencies fairlanes_animation_host "${animation_compiler}")
+else()
+  add_executable(fairlanes_animation_compiler EXCLUDE_FROM_ALL tools/animation_compiler/main.cpp)
+  target_include_directories(fairlanes_animation_compiler PRIVATE src)
+  target_link_libraries(fairlanes_animation_compiler PRIVATE ozz_animation_offline)
+  set(animation_compiler fairlanes_animation_compiler)
+  set(animation_compiler_dependencies fairlanes_animation_compiler)
+endif()
+
+set(animation_generated_dir "${CMAKE_CURRENT_BINARY_DIR}/animation")
+set(animation_scene "${CMAKE_CURRENT_SOURCE_DIR}/assets/mobile/scenes/woodland.rb")
+file(GLOB animation_declarations CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/assets/mobile/animation/*.rb")
+add_custom_command(
+  OUTPUT "${animation_generated_dir}/rigs.txt"
+  COMMAND "${CMAKE_COMMAND}" -E make_directory "${animation_generated_dir}"
+  COMMAND ${FAIRLANES_RUBY_COMMAND} "${CMAKE_CURRENT_SOURCE_DIR}/scripts/battlefield_codegen.rb"
+    --rigs "${animation_scene}" "${animation_generated_dir}/rigs.txt"
+  DEPENDS "${animation_scene}" ${animation_declarations}
+    scripts/battlefield_codegen.rb scripts/battlefield_animation_dsl.rb scripts/battlefield_mesh_compiler.rb
+  VERBATIM
+)
+add_custom_command(
+  OUTPUT "${animation_generated_dir}/battlefield_rigs.hpp"
+  BYPRODUCTS "${animation_generated_dir}/battlefield_rigs.ozz"
+  COMMAND ${animation_compiler} "${animation_generated_dir}/rigs.txt" "${animation_generated_dir}/battlefield_rigs.ozz"
+  COMMAND "${CMAKE_COMMAND}" "-DINPUT=${animation_generated_dir}/battlefield_rigs.ozz"
+    "-DOUTPUT=${animation_generated_dir}/battlefield_rigs.hpp" -DNAME=battlefield_rigs
+    -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_shader.cmake"
+  DEPENDS ${animation_compiler_dependencies} "${animation_generated_dir}/rigs.txt" cmake/embed_shader.cmake
+  VERBATIM
+)

@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.20)
+cmake_minimum_required(VERSION 3.24)
 project(fairlanes VERSION 0.1.0 LANGUAGES CXX)
 
 option(fairlanes_WARNINGS_AS_ERRORS "Treat warnings as errors" OFF)
@@ -384,6 +384,13 @@ elseif(DOCKER_EXECUTABLE OR PODMAN_EXECUTABLE)
     ruby)
   set(FAIRLANES_RUBY_RUNNER_DESCRIPTION
     "${FAIRLANES_CONTAINER_EXECUTABLE} run ${FAIRLANES_RUBY_CONTAINER_IMAGE}")
+endif()
+
+if(FAIRLANES_BUILD_SDL OR FL_BUILD_TESTS)
+  if(NOT FAIRLANES_RUBY_COMMAND)
+    message(FATAL_ERROR "Ruby is required to generate battlefield animation assets")
+  endif()
+  include(cmake/fairlanes_animation.cmake)
 endif()
 
 if(FAIRLANES_RUBY_COMMAND)
@@ -991,6 +998,8 @@ if(ANDROID OR FAIRLANES_BUILD_SDL)
             "${scene_shader_dir}/battlefield_content.hpp"
     DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/scripts/battlefield_codegen.rb"
             "${CMAKE_CURRENT_SOURCE_DIR}/scripts/battlefield_mesh_compiler.rb"
+            "${CMAKE_CURRENT_SOURCE_DIR}/scripts/battlefield_animation_dsl.rb"
+            ${animation_declarations}
             ${battlefield_meshes}
             "${CMAKE_CURRENT_SOURCE_DIR}/assets/mobile/scenes/woodland.rb"
     VERBATIM)
