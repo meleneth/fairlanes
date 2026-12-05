@@ -2,7 +2,8 @@
 require 'minitest/autorun'
 require 'tmpdir'
 require 'fileutils'
-require_relative 'battlefield_atlas'
+require_relative 'manyfold_sdk'
+require 'manyfold/atlas'
 require_relative 'battlefield_codegen'
 require_relative 'battlefield_preview_assembly'
 require_relative 'battlefield_uv_coverage'
@@ -86,7 +87,8 @@ class BattlefieldPreviewAssemblyTest < Minitest::Test
   end
 
   def test_dust_hare_component_maps
-    require_relative 'battlefield_atlas'
+    require_relative 'manyfold_sdk'
+require 'manyfold/atlas'
     require_relative 'battlefield_uv_coverage'
     parts = @models.fetch('monster/dust_hare')
     assert_equal 17, parts.size
@@ -95,7 +97,7 @@ class BattlefieldPreviewAssemblyTest < Minitest::Test
     parts.each do |part|
       assert part.fetch(:explicit)
       assert_match %r{\Amonsters/dust_hare/}, part.fetch(:texture)
-      w, h, pixels = BattlefieldAtlas.decode(File.binread(File.join(ASSETS, 'textures', "#{part.fetch(:texture)}.png")))
+      w, h, pixels = Manyfold::Atlas.decode(File.binread(File.join(ASSETS, 'textures', "#{part.fetch(:texture)}.png")))
       assert_equal pixels, BattlefieldUvCoverage.apply(pixels, BattlefieldUvCoverage.mask(reader.read(part.fetch(:mesh)), w, h))
     end
     assert @models.fetch('monster/bumpkin_hare').all? { |part| part.fetch(:texture).start_with?('monsters/hare/') }
@@ -175,7 +177,8 @@ class BattlefieldPreviewAssemblyTest < Minitest::Test
   end
 
   def test_boar_component_maps_and_uv_coverage
-    require_relative 'battlefield_atlas'
+    require_relative 'manyfold_sdk'
+require 'manyfold/atlas'
     require_relative 'battlefield_uv_coverage'
     parts = @models.fetch('monster/bristle_boar')
     assert_equal 19, parts.size
@@ -186,7 +189,7 @@ class BattlefieldPreviewAssemblyTest < Minitest::Test
       assert part.fetch(:explicit)
       assert_match %r{\Amonsters/boar/}, part.fetch(:texture)
       path = File.join(ASSETS, 'textures', "#{part.fetch(:texture)}.png")
-      w, h, pixels = BattlefieldAtlas.decode(File.binread(path))
+      w, h, pixels = Manyfold::Atlas.decode(File.binread(path))
       mask = BattlefieldUvCoverage.mask(reader.read(part.fetch(:mesh)), w, h)
       assert_equal pixels, BattlefieldUvCoverage.apply(pixels, mask)
     end
@@ -196,7 +199,8 @@ class BattlefieldPreviewAssemblyTest < Minitest::Test
   end
 
   def test_meerkat_component_maps_and_upright_silhouette
-    require_relative 'battlefield_atlas'
+    require_relative 'manyfold_sdk'
+require 'manyfold/atlas'
     require_relative 'battlefield_uv_coverage'
     parts = @models.fetch('monster/prairie_meerkat')
     assert_equal 17, parts.size
@@ -208,14 +212,15 @@ class BattlefieldPreviewAssemblyTest < Minitest::Test
     parts.each do |part|
       assert part.fetch(:explicit)
       assert_match %r{\Amonsters/meerkat/}, part.fetch(:texture)
-      w, h, pixels = BattlefieldAtlas.decode(File.binread(File.join(ASSETS, 'textures', "#{part.fetch(:texture)}.png")))
+      w, h, pixels = Manyfold::Atlas.decode(File.binread(File.join(ASSETS, 'textures', "#{part.fetch(:texture)}.png")))
       mask = BattlefieldUvCoverage.mask(reader.read(part.fetch(:mesh)), w, h)
       assert_equal pixels, BattlefieldUvCoverage.apply(pixels, mask)
     end
   end
 
   def test_mosquito_component_maps
-    require_relative 'battlefield_atlas'
+    require_relative 'manyfold_sdk'
+require 'manyfold/atlas'
     require_relative 'battlefield_uv_coverage'
     parts = @models.fetch('monster/mosquito_choir')
     assert_equal 7, parts.size
@@ -224,14 +229,15 @@ class BattlefieldPreviewAssemblyTest < Minitest::Test
     parts.each do |part|
       assert part.fetch(:explicit)
       assert_match %r{\Amonsters/mosquito/}, part.fetch(:texture)
-      w, h, pixels = BattlefieldAtlas.decode(File.binread(File.join(ASSETS, 'textures', "#{part.fetch(:texture)}.png")))
+      w, h, pixels = Manyfold::Atlas.decode(File.binread(File.join(ASSETS, 'textures', "#{part.fetch(:texture)}.png")))
       assert_equal pixels, BattlefieldUvCoverage.apply(pixels, BattlefieldUvCoverage.mask(reader.read(part.fetch(:mesh)), w, h))
     end
     refute @models.fetch('monster/carrion_dragonfly').any? { |part| part.fetch(:texture).start_with?('monsters/mosquito/') }
   end
 
   def test_dragonfly_component_maps_and_four_wings
-    require_relative 'battlefield_atlas'
+    require_relative 'manyfold_sdk'
+require 'manyfold/atlas'
     require_relative 'battlefield_uv_coverage'
     parts = @models.fetch('monster/dragonfly_cutter')
     assert_equal 20, parts.size
@@ -242,14 +248,15 @@ class BattlefieldPreviewAssemblyTest < Minitest::Test
     parts.each do |part|
       assert part.fetch(:explicit)
       assert_match %r{\Amonsters/dragonfly/}, part.fetch(:texture)
-      w, h, pixels = BattlefieldAtlas.decode(File.binread(File.join(ASSETS, 'textures', "#{part.fetch(:texture)}.png")))
+      w, h, pixels = Manyfold::Atlas.decode(File.binread(File.join(ASSETS, 'textures', "#{part.fetch(:texture)}.png")))
       assert_equal pixels, BattlefieldUvCoverage.apply(pixels, BattlefieldUvCoverage.mask(reader.read(part.fetch(:mesh)), w, h))
     end
     refute @models.fetch('monster/carrion_dragonfly').any? { |part| part.fetch(:texture).start_with?('monsters/dragonfly/') }
   end
 
   def test_bog_snail_component_maps_and_uv_coverage
-    require_relative 'battlefield_atlas'
+    require_relative 'manyfold_sdk'
+require 'manyfold/atlas'
     require_relative 'battlefield_uv_coverage'
     parts = @models.fetch('monster/bog_snail')
     assert_equal 8, parts.size
@@ -259,14 +266,15 @@ class BattlefieldPreviewAssemblyTest < Minitest::Test
     parts.each do |part|
       assert part.fetch(:explicit)
       assert_match %r{\Amonsters/snail/}, part.fetch(:texture)
-      w, h, pixels = BattlefieldAtlas.decode(File.binread(File.join(ASSETS, 'textures', "#{part.fetch(:texture)}.png")))
+      w, h, pixels = Manyfold::Atlas.decode(File.binread(File.join(ASSETS, 'textures', "#{part.fetch(:texture)}.png")))
       assert_equal pixels, BattlefieldUvCoverage.apply(pixels, BattlefieldUvCoverage.mask(reader.read(part.fetch(:mesh)), w, h))
     end
     refute @models.fetch('monster/snail_lantern').any? { |part| part.fetch(:texture).start_with?('monsters/snail/') }
   end
 
   def test_cave_bat_component_maps
-    require_relative 'battlefield_atlas'
+    require_relative 'manyfold_sdk'
+require 'manyfold/atlas'
     require_relative 'battlefield_uv_coverage'
     parts = @models.fetch('monster/cave_bat')
     assert_equal 13, parts.size
@@ -276,14 +284,15 @@ class BattlefieldPreviewAssemblyTest < Minitest::Test
     parts.each do |part|
       assert part.fetch(:explicit)
       assert_match %r{\Amonsters/bat/}, part.fetch(:texture)
-      w, h, pixels = BattlefieldAtlas.decode(File.binread(File.join(ASSETS, 'textures', "#{part.fetch(:texture)}.png")))
+      w, h, pixels = Manyfold::Atlas.decode(File.binread(File.join(ASSETS, 'textures', "#{part.fetch(:texture)}.png")))
       assert_equal pixels, BattlefieldUvCoverage.apply(pixels, BattlefieldUvCoverage.mask(reader.read(part.fetch(:mesh)), w, h))
     end
     refute @models.fetch('monster/echo_moth').any? { |part| part.fetch(:texture).start_with?('monsters/bat/') }
   end
 
   def test_blind_scorpion_component_maps
-    require_relative 'battlefield_atlas'
+    require_relative 'manyfold_sdk'
+require 'manyfold/atlas'
     require_relative 'battlefield_uv_coverage'
     parts = @models.fetch('monster/blind_scorpion')
     assert_equal 37, parts.size
@@ -294,14 +303,15 @@ class BattlefieldPreviewAssemblyTest < Minitest::Test
     parts.each do |part|
       assert part.fetch(:explicit)
       assert_match %r{\Amonsters/blind_scorpion/}, part.fetch(:texture)
-      w, h, pixels = BattlefieldAtlas.decode(File.binread(File.join(ASSETS, 'textures', "#{part.fetch(:texture)}.png")))
+      w, h, pixels = Manyfold::Atlas.decode(File.binread(File.join(ASSETS, 'textures', "#{part.fetch(:texture)}.png")))
       assert_equal pixels, BattlefieldUvCoverage.apply(pixels, BattlefieldUvCoverage.mask(reader.read(part.fetch(:mesh)), w, h))
     end
     refute @models.fetch('monster/sand_scorpion').any? { |part| part.fetch(:texture).start_with?('monsters/blind_scorpion/') }
   end
 
   def test_echo_moth_component_maps
-    require_relative 'battlefield_atlas'
+    require_relative 'manyfold_sdk'
+require 'manyfold/atlas'
     require_relative 'battlefield_uv_coverage'
     parts = @models.fetch('monster/echo_moth')
     assert_equal 12, parts.size
@@ -311,14 +321,15 @@ class BattlefieldPreviewAssemblyTest < Minitest::Test
     parts.each do |part|
       assert part.fetch(:explicit)
       assert_match %r{\Amonsters/moth/}, part.fetch(:texture)
-      w, h, pixels = BattlefieldAtlas.decode(File.binread(File.join(ASSETS, 'textures', "#{part.fetch(:texture)}.png")))
+      w, h, pixels = Manyfold::Atlas.decode(File.binread(File.join(ASSETS, 'textures', "#{part.fetch(:texture)}.png")))
       assert_equal pixels, BattlefieldUvCoverage.apply(pixels, BattlefieldUvCoverage.mask(reader.read(part.fetch(:mesh)), w, h))
     end
     refute @models.fetch('monster/cave_bat').any? { |part| part.fetch(:texture).start_with?('monsters/moth/') }
   end
 
   def test_sand_scorpion_component_maps
-    require_relative 'battlefield_atlas'
+    require_relative 'manyfold_sdk'
+require 'manyfold/atlas'
     require_relative 'battlefield_uv_coverage'
     parts = @models.fetch('monster/sand_scorpion')
     assert_equal 37, parts.size
@@ -329,7 +340,7 @@ class BattlefieldPreviewAssemblyTest < Minitest::Test
     parts.each do |part|
       assert part.fetch(:explicit)
       assert_match %r{\Amonsters/sand_scorpion/}, part.fetch(:texture)
-      w, h, pixels = BattlefieldAtlas.decode(File.binread(File.join(ASSETS, 'textures', "#{part.fetch(:texture)}.png")))
+      w, h, pixels = Manyfold::Atlas.decode(File.binread(File.join(ASSETS, 'textures', "#{part.fetch(:texture)}.png")))
       assert_equal pixels, BattlefieldUvCoverage.apply(pixels, BattlefieldUvCoverage.mask(reader.read(part.fetch(:mesh)), w, h))
     end
     %w[blind_scorpion glass_scorpion].each do |name|
@@ -338,7 +349,8 @@ class BattlefieldPreviewAssemblyTest < Minitest::Test
   end
 
   def test_tarantula_nomad_component_maps
-    require_relative 'battlefield_atlas'
+    require_relative 'manyfold_sdk'
+require 'manyfold/atlas'
     require_relative 'battlefield_uv_coverage'
     parts = @models.fetch('monster/tarantula_nomad')
     assert_equal 30, parts.size
@@ -348,7 +360,7 @@ class BattlefieldPreviewAssemblyTest < Minitest::Test
     parts.each do |part|
       assert part.fetch(:explicit)
       assert_match %r{\Amonsters/tarantula/}, part.fetch(:texture)
-      w, h, pixels = BattlefieldAtlas.decode(File.binread(File.join(ASSETS, 'textures', "#{part.fetch(:texture)}.png")))
+      w, h, pixels = Manyfold::Atlas.decode(File.binread(File.join(ASSETS, 'textures', "#{part.fetch(:texture)}.png")))
       reader = Manyfold::MeshCompiler.new(File.join(ASSETS, 'meshes'))
       assert_equal pixels, BattlefieldUvCoverage.apply(pixels, BattlefieldUvCoverage.mask(reader.read(part.fetch(:mesh)), w, h))
     end
@@ -356,7 +368,8 @@ class BattlefieldPreviewAssemblyTest < Minitest::Test
   end
 
   def test_briar_hexling_component_maps
-    require_relative 'battlefield_atlas'
+    require_relative 'manyfold_sdk'
+require 'manyfold/atlas'
     require_relative 'battlefield_uv_coverage'
     parts = @models.fetch('monster/briar_hexling')
     assert_equal 9, parts.size
@@ -365,14 +378,15 @@ class BattlefieldPreviewAssemblyTest < Minitest::Test
     parts.each do |part|
       assert part.fetch(:explicit)
       assert_match %r{\Amonsters/briar_hexling/}, part.fetch(:texture)
-      w, h, pixels = BattlefieldAtlas.decode(File.binread(File.join(ASSETS, 'textures', "#{part.fetch(:texture)}.png")))
+      w, h, pixels = Manyfold::Atlas.decode(File.binread(File.join(ASSETS, 'textures', "#{part.fetch(:texture)}.png")))
       assert_equal pixels, BattlefieldUvCoverage.apply(pixels, BattlefieldUvCoverage.mask(reader.read(part.fetch(:mesh)), w, h))
     end
     assert @models.fetch('monster/bark_smack').all? { |part| part.fetch(:texture).start_with?('monsters/barkling/') }
   end
 
   def test_owlshade_component_maps
-    require_relative 'battlefield_atlas'
+    require_relative 'manyfold_sdk'
+require 'manyfold/atlas'
     require_relative 'battlefield_uv_coverage'
     parts = @models.fetch('monster/owlshade')
     assert_equal 14, parts.size
@@ -382,14 +396,15 @@ class BattlefieldPreviewAssemblyTest < Minitest::Test
     parts.each do |part|
       assert part.fetch(:explicit)
       assert_match %r{\Amonsters/owlshade/}, part.fetch(:texture)
-      w, h, pixels = BattlefieldAtlas.decode(File.binread(File.join(ASSETS, 'textures', "#{part.fetch(:texture)}.png")))
+      w, h, pixels = Manyfold::Atlas.decode(File.binread(File.join(ASSETS, 'textures', "#{part.fetch(:texture)}.png")))
       assert_equal pixels, BattlefieldUvCoverage.apply(pixels, BattlefieldUvCoverage.mask(reader.read(part.fetch(:mesh)), w, h))
     end
     refute @models.fetch('monster/smoke_crow').any? { |part| part.fetch(:texture).start_with?('monsters/owlshade/') }
   end
 
   def test_lantern_snail_component_maps
-    require_relative 'battlefield_atlas'
+    require_relative 'manyfold_sdk'
+require 'manyfold/atlas'
     require_relative 'battlefield_uv_coverage'
     parts = @models.fetch('monster/snail_lantern')
     assert_equal 9, parts.size
@@ -399,7 +414,7 @@ class BattlefieldPreviewAssemblyTest < Minitest::Test
     parts.each do |part|
       assert part.fetch(:explicit)
       assert_match %r{\Amonsters/lantern_snail/}, part.fetch(:texture)
-      w, h, pixels = BattlefieldAtlas.decode(File.binread(File.join(ASSETS, 'textures', "#{part.fetch(:texture)}.png")))
+      w, h, pixels = Manyfold::Atlas.decode(File.binread(File.join(ASSETS, 'textures', "#{part.fetch(:texture)}.png")))
       assert_equal pixels, BattlefieldUvCoverage.apply(pixels, BattlefieldUvCoverage.mask(reader.read(part.fetch(:mesh)), w, h))
     end
     assert @models.fetch('monster/bog_snail').all? { |part| part.fetch(:texture).start_with?('monsters/snail/') }
@@ -1162,7 +1177,7 @@ class BattlefieldPreviewAssemblyTest < Minitest::Test
       assert File.file?(path), path
       png = File.binread(path)
       assert_equal [64, 64, 8, 6, 0, 0, 0], png.byteslice(16, 13).unpack('NNCCCCC'), key
-      width, height, pixels = BattlefieldAtlas.decode(png)
+      width, height, pixels = Manyfold::Atlas.decode(png)
       mask = @uv_masks[mesh] ||= BattlefieldUvCoverage.mask(@mesh_reader.read(mesh), width, height)
       assert_equal pixels, BattlefieldUvCoverage.apply(pixels, mask), key
     end

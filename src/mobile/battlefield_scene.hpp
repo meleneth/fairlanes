@@ -9,7 +9,7 @@
 #include <cmath>
 #include "png_material.hpp"
 #include "battlefield_content.hpp"
-#include "battlefield_atlas.hpp"
+#include "atlas.hpp"
 #include "battlefield_atlas_png.hpp"
 #include "battlefield_camera.hpp"
 #include "battlefield_roster.hpp"

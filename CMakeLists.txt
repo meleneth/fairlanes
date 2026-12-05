@@ -957,48 +957,31 @@ if(ANDROID OR FAIRLANES_BUILD_SDL)
   else()
     add_executable(fairlanes_mobile src/fairlanes_mobile.cpp src/mobile/main.cpp src/mobile/combat_view.cpp src/mobile/character_view.cpp src/mobile/equipment_view.cpp src/mobile/tower_view.cpp src/mobile/log_view.cpp src/mobile/progression_view.cpp)
   endif()
-  find_program(FAIRLANES_GLSLANG glslangValidator REQUIRED)
+  find_program(FAIRLANES_GLSLANG glslangValidator REQUIRED NO_CMAKE_FIND_ROOT_PATH)
   set(scene_shader_dir "${CMAKE_CURRENT_BINARY_DIR}/mobile_shaders")
-  file(MAKE_DIRECTORY "${scene_shader_dir}")
   foreach(stage vert frag)
+    set(shader "${CMAKE_CURRENT_SOURCE_DIR}/src/mobile/shaders/battlefield.${stage}")
+    set(spirv "${scene_shader_dir}/battlefield.${stage}.spv")
     add_custom_command(
-      OUTPUT "${scene_shader_dir}/battlefield_${stage}.hpp"
-      COMMAND "${FAIRLANES_GLSLANG}" -V "${CMAKE_CURRENT_SOURCE_DIR}/src/mobile/shaders/battlefield.${stage}" -o "${scene_shader_dir}/battlefield.${stage}.spv"
-      COMMAND "${CMAKE_COMMAND}" -DINPUT=${scene_shader_dir}/battlefield.${stage}.spv -DOUTPUT=${scene_shader_dir}/battlefield_${stage}.hpp -DNAME=battlefield_${stage} -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_shader.cmake"
-      DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/mobile/shaders/battlefield.${stage}" "${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_shader.cmake"
+      OUTPUT "${spirv}"
+      COMMAND "${CMAKE_COMMAND}" -E make_directory "${scene_shader_dir}"
+      COMMAND "${FAIRLANES_GLSLANG}" -V "${shader}" -o "${spirv}"
+      DEPENDS "${shader}" "${FAIRLANES_GLSLANG}"
       VERBATIM)
-    target_sources(fairlanes_mobile PRIVATE "${scene_shader_dir}/battlefield_${stage}.hpp")
+    manyfold_embed(TARGET fairlanes_mobile INPUT "${spirv}" NAME battlefield_${stage})
   endforeach()
   foreach(material ground cloth metal)
-    set(png "${CMAKE_CURRENT_SOURCE_DIR}/assets/mobile/materials/${material}.png")
-    add_custom_command(
-      OUTPUT "${scene_shader_dir}/${material}_png.hpp"
-      COMMAND "${CMAKE_COMMAND}" -DINPUT=${png} -DOUTPUT=${scene_shader_dir}/${material}_png.hpp -DNAME=${material}_png -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_shader.cmake"
-      DEPENDS "${png}" "${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_shader.cmake"
-      VERBATIM)
-    target_sources(fairlanes_mobile PRIVATE "${scene_shader_dir}/${material}_png.hpp")
+    manyfold_embed(TARGET fairlanes_mobile NAME ${material}_png
+      INPUT "${CMAKE_CURRENT_SOURCE_DIR}/assets/mobile/materials/${material}.png")
   endforeach()
-  if(NOT FAIRLANES_RUBY_COMMAND)
-    message(FATAL_ERROR "Ruby is required to compile mobile battlefield content")
-  endif()
-  file(GLOB_RECURSE battlefield_textures CONFIGURE_DEPENDS
-       "${CMAKE_CURRENT_SOURCE_DIR}/assets/mobile/textures/*.png")
-  add_custom_command(
-    OUTPUT "${scene_shader_dir}/battlefield_atlas.png" "${scene_shader_dir}/battlefield_atlas.hpp" "${scene_shader_dir}/battlefield_atlas_png.hpp"
-    COMMAND ${FAIRLANES_RUBY_COMMAND} "${CMAKE_CURRENT_SOURCE_DIR}/scripts/battlefield_atlas.rb"
-            "${CMAKE_CURRENT_SOURCE_DIR}/assets/mobile/textures"
-            "${scene_shader_dir}/battlefield_atlas.png"
-            "${scene_shader_dir}/battlefield_atlas.hpp"
-    COMMAND "${CMAKE_COMMAND}" -DINPUT=${scene_shader_dir}/battlefield_atlas.png -DOUTPUT=${scene_shader_dir}/battlefield_atlas_png.hpp -DNAME=battlefield_atlas_png -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_shader.cmake"
-    DEPENDS ${battlefield_textures}
-            "${CMAKE_CURRENT_SOURCE_DIR}/scripts/battlefield_atlas.rb"
-            "${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_shader.cmake"
-            "${CMAKE_CURRENT_SOURCE_DIR}/CMakeLists.txt"
-    VERBATIM)
-  target_sources(fairlanes_mobile PRIVATE
-    "${scene_shader_dir}/battlefield_atlas.hpp"
-    "${scene_shader_dir}/battlefield_atlas_png.hpp")
-  target_include_directories(fairlanes_mobile PRIVATE "${scene_shader_dir}")
+  manyfold_add_atlas(TARGET fairlanes_battlefield_atlas SOURCE_DIR assets/mobile/textures
+    NAMESPACE fl::mobile::battlefield_atlas NO_DILATE_PREFIX effects/)
+  get_target_property(atlas_png fairlanes_battlefield_atlas MANYFOLD_ATLAS_PNG)
+  get_target_property(atlas_header fairlanes_battlefield_atlas MANYFOLD_ATLAS_HEADER)
+  get_filename_component(atlas_dir "${atlas_header}" DIRECTORY)
+  target_include_directories(fairlanes_mobile PRIVATE "${atlas_dir}")
+  manyfold_embed(TARGET fairlanes_mobile INPUT "${atlas_png}" NAME battlefield_atlas_png
+    PRODUCER fairlanes_battlefield_atlas)
   add_dependencies(fairlanes_mobile fairlanes_content_check fairlanes_battlefield_model_content)
   if(TARGET fairlanes_mobile_layout_check)
     add_dependencies(fairlanes_mobile fairlanes_mobile_layout_check)
