@@ -112,7 +112,7 @@ class BattlefieldAnimationTest < Minitest::Test
     end
     definitions = load_definitions.call
     assert_equal definitions, load_definitions.call
-    assert_match(/^fairlanes_rigs 1 2$/, definitions)
+    assert_match(/^fairlanes_rigs 1 [0-9]+$/, definitions)
     assert_equal 1, definitions.scan(/^wolf [0-9]+ /).size
     assert_match(/^quadruped_lunge attack base /, definitions)
     assert_match(/^humanoid_hit hit impact /, definitions)

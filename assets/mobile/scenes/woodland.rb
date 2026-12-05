@@ -719,6 +719,10 @@ model :cactus do
   part :arm, shape: :oval, at: [0.42,0.9,0], size: [0.4,0.14,0.14], material: :ground, tint: [0.38,0.57,0.29]
   part :tip, shape: :oval, at: [0.7,1.2,0], size: [0.14,0.42,0.14], material: :ground, tint: [0.38,0.57,0.29]
 end
+%w[woodland plains murky_swamp caves desert later_cycles].each do |catalog|
+  creature_catalog(File.expand_path("../animation/#{catalog}.rb", __dir__))
+end
+
 scene :woodland_clearing do
   formation
   part :terrain, shape: :plane, at: [0,0,0], size: [14,1,14], material: :ground, repeat: 7

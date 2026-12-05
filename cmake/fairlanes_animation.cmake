@@ -41,8 +41,10 @@ endif()
 set(animation_generated_dir "${CMAKE_CURRENT_BINARY_DIR}/animation")
 set(animation_scene "${CMAKE_CURRENT_SOURCE_DIR}/assets/mobile/scenes/woodland.rb")
 file(GLOB battlefield_meshes CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/assets/mobile/meshes/*.obj")
+file(GLOB creature_animation_catalogs CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/assets/mobile/animation/*.rb")
+list(REMOVE_ITEM creature_animation_catalogs "${CMAKE_CURRENT_SOURCE_DIR}/assets/mobile/animation/clips.rb")
 set(model_dsl_sources
-  "${animation_scene}" assets/mobile/animation/rigs.rb
+  "${animation_scene}" ${creature_animation_catalogs}
   scripts/battlefield_codegen.rb scripts/battlefield_animation_dsl.rb scripts/battlefield_mesh_compiler.rb
 )
 add_custom_command(
