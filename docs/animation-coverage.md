@@ -30,56 +30,56 @@ The matrix follows declared biome plans. Woodland floor overrides also use Antle
 | origin desert | sand_scorpion | scorpion | venom_needle, burrow, bump | — | scorpion |
 | origin desert | tarantula_nomad | tarantula | bite, web_snare, venom_needle | — | spider |
 | resonance dark forest | briar_hexling | briar_hexling | hush_hex, root_leech, blood_bloom | — | tree |
-| resonance dark forest | choir_wisp | wisp | mercyburst | — | — |
+| resonance dark forest | choir_wisp | wisp | mercyburst | — | wisp |
 | resonance dark forest | owlshade | owlshade | whiteout, hush_hex, rake_line | — | raptor |
 | resonance dark forest | snail_lantern | lantern_snail | mercyburst, shell_guard, clearbell | — | snail |
 | resonance fetid swamp | carrion_dragonfly | carrion_dragonfly | rake_line, miasma_cloud, blood_bloom | — | dragonfly |
-| resonance fetid swamp | gorecap_sprout | mushroom_sprout | blood_bloom | — | — |
+| resonance fetid swamp | gorecap_sprout | mushroom_sprout | blood_bloom | — | fungus |
 | resonance fetid swamp | miasma_toad | skin_miasma_toad | sour_breath | — | toad |
-| resonance fetid swamp | rotcap_elder | mushroom_elder | rot_bloom, blood_bloom, miasma_cloud | — | — |
+| resonance fetid swamp | rotcap_elder | mushroom_elder | rot_bloom, blood_bloom, miasma_cloud | — | fungus |
 | resonance fetid swamp | sludge_saint | skin_sludge_saint | mercyburst, miasma_cloud, clearbell | — | gel |
-| resonance tundra | berg_wyrm | berg_wyrm | frost_fan, ice_splitter, cold_snap | — | — |
-| resonance tundra | ice_mote | ice_wisp | cold_snap, whiteout, mercyburst | — | — |
+| resonance tundra | berg_wyrm | berg_wyrm | frost_fan, ice_splitter, cold_snap | — | swimmer |
+| resonance tundra | ice_mote | ice_wisp | cold_snap, whiteout, mercyburst | — | wisp |
 | resonance tundra | rimefang_hare | skin_rimefang_hare | ice_splitter | — | hare |
 | resonance tundra | snowdrift_bison | bison | bumper_rush, rime_armor, cold_snap | — | bison |
-| resonance tundra | yeti | yeti | cold_snap | — | — |
+| resonance tundra | yeti | yeti | cold_snap | — | upright |
 | resonance volcanic | fire_drake | drake | flame_wave | — | drake |
-| resonance volcanic | salamander | salamander_model | flame_strike, kindle_wound, cinderburst | — | — |
-| resonance prismatic | ceiling_grudge | grudge | rocks_fall | — | — |
-| resonance prismatic | glass_lizard | glass_lizard_model | laser_stitch, venom_needle, flee, cinder_veil | — | — |
-| resonance prismatic | prism_newt | prism_newt_model | flame_strike, cold_snap, joltspasm, clearbell | — | — |
-| resonance prismatic | stormtick_imp | stormtick_imp | joltspasm | — | — |
-| conflict mines | drill_beetle | drill_beetle | armor_plate, bumper_rush, smack | — | — |
-| conflict mines | pickaxe_goblin | pickaxe_goblin | smackdown_sweep, pebble_spit, battle_focus | — | — |
+| resonance volcanic | salamander | salamander_model | flame_strike, kindle_wound, cinderburst | — | reptile |
+| resonance prismatic | ceiling_grudge | grudge | rocks_fall | — | construct |
+| resonance prismatic | glass_lizard | glass_lizard_model | laser_stitch, venom_needle, flee, cinder_veil | — | reptile |
+| resonance prismatic | prism_newt | prism_newt_model | flame_strike, cold_snap, joltspasm, clearbell | — | reptile |
+| resonance prismatic | stormtick_imp | stormtick_imp | joltspasm | — | upright |
+| conflict mines | drill_beetle | drill_beetle | armor_plate, bumper_rush, smack | — | beetle |
+| conflict mines | pickaxe_goblin | pickaxe_goblin | smackdown_sweep, pebble_spit, battle_focus | — | upright |
 | conflict mines | powder_rat | skin_powder_rat | grenade_lob, flee, bite | — | mouse |
 | conflict industrial | mine_canary_revenant | mine_canary_revenant | whiteout, sour_breath, clearbell | — | raptor |
-| conflict industrial | rust_loader | rust_construct | armor_plate, smackdown_sweep, suppressing_fire | — | — |
+| conflict industrial | rust_loader | rust_construct | armor_plate, smackdown_sweep, suppressing_fire | — | construct |
 | conflict trenches | grenadier_badger | skin_grenadier_badger | grenade_lob, eviscerate, battle_focus | — | badger |
 | conflict trenches | rifle_hare | skin_rifle_hare | snap_shot, flee, battle_focus | — | hare |
 | conflict trenches | shield_bison | shield_bison | armor_plate, bumper_rush, shell_guard | — | bison |
 | conflict trenches | smoke_crow | smoke_crow | smoke_screen, rake_line, signal_flare | — | raptor |
 | conflict trenches | trench_wolf | skin_trench_wolf | bite, pack_howl, suppressing_fire | wolf | wolf |
-| conflict ship | deck_kraken | deck_kraken | smackdown_sweep, smoke_screen, bumper_rush, burst_fire | — | — |
-| conflict ship | narwhal_gunner | narwhal_gunner | snap_shot, burst_fire, field_dressing | — | — |
-| conflict ship | swordfish_duelist | swordfish_duelist | rake_line, battle_focus, field_dressing | — | — |
-| conflict oceanside | bilge_eel | bilge_eel | joltspasm, bite, clearbell | — | — |
-| singularity cyber jungle | chrome_gecko | chrome_gecko_model | laser_stitch, flee, clock_up | — | — |
+| conflict ship | deck_kraken | deck_kraken | smackdown_sweep, smoke_screen, bumper_rush, burst_fire | — | kraken |
+| conflict ship | narwhal_gunner | narwhal_gunner | snap_shot, burst_fire, field_dressing | — | swimmer |
+| conflict ship | swordfish_duelist | swordfish_duelist | rake_line, battle_focus, field_dressing | — | swimmer |
+| conflict oceanside | bilge_eel | bilge_eel | joltspasm, bite, clearbell | — | swimmer |
+| singularity cyber jungle | chrome_gecko | chrome_gecko_model | laser_stitch, flee, clock_up | — | reptile |
 | singularity cyber jungle | holo_tarantula | skin_holo_tarantula | web_snare, laser_sweep, packet_storm | — | spider |
-| singularity cyber jungle | neon_orchid | neon_orchid | blood_bloom, checksum_ward, plasma_arc | — | — |
-| singularity cyber jungle | packet_snake | packet_snake | venom_needle, signal_jam, packet_storm | — | — |
+| singularity cyber jungle | neon_orchid | neon_orchid | blood_bloom, checksum_ward, plasma_arc | — | orchid |
+| singularity cyber jungle | packet_snake | packet_snake | venom_needle, signal_jam, packet_storm | — | swimmer |
 | singularity data caves | cache_bat | skin_cache_bat | whiteout, signal_jam, packet_storm | — | bat |
-| singularity data caves | fork_bomb_imp | fork_bomb_imp | packet_storm, overcharge, blue_screen | — | — |
-| singularity data caves | kernel_grudge | kernel_construct | rocks_fall, null_pointer, event_horizon | — | — |
-| singularity data caves | segfault_loader | segfault_construct | smackdown_sweep, blue_screen, reboot_pulse | — | — |
+| singularity data caves | fork_bomb_imp | fork_bomb_imp | packet_storm, overcharge, blue_screen | — | upright |
+| singularity data caves | kernel_grudge | kernel_construct | rocks_fall, null_pointer, event_horizon | — | construct |
+| singularity data caves | segfault_loader | segfault_construct | smackdown_sweep, blue_screen, reboot_pulse | — | construct |
 | singularity glass desert | glass_scorpion | glass_scorpion | laser_stitch, venom_needle, cinder_veil | — | scorpion |
-| singularity orbital tundra | orbital_yeti | orbital_yeti | ice_splitter, laser_sweep, checksum_ward | — | — |
-| singularity null ocean | blue_screen_wisp | skin_blue_screen_wisp | mercywave, blue_screen, reboot_pulse | — | — |
-| singularity null ocean | null_kraken | null_kraken | event_horizon, smoke_screen, packet_storm, smackdown_sweep | — | — |
-| singularity null ocean | null_mote | null_wisp | gravity_sigh | — | — |
-| singularity null ocean | starfire_anomaly | starfire_anomaly | starblaze, flame_wave, gravity_sigh | — | — |
-| Unassigned / raid | visitor_herald | visitor_herald | visitor_fall | — | — |
+| singularity orbital tundra | orbital_yeti | orbital_yeti | ice_splitter, laser_sweep, checksum_ward | — | upright |
+| singularity null ocean | blue_screen_wisp | skin_blue_screen_wisp | mercywave, blue_screen, reboot_pulse | — | wisp |
+| singularity null ocean | null_kraken | null_kraken | event_horizon, smoke_screen, packet_storm, smackdown_sweep | — | kraken |
+| singularity null ocean | null_mote | null_wisp | gravity_sigh | — | wisp |
+| singularity null ocean | starfire_anomaly | starfire_anomaly | starblaze, flame_wave, gravity_sigh | — | anomaly |
+| Unassigned / raid | visitor_herald | visitor_herald | visitor_fall | — | upright |
 | All | Playable heroes | chibi / gear_variants / hero_details | All learnable skills | humanoid | humanoid |
-| Preview | Training dummy fallback | scarecrow | — | — | — |
+| Preview | Training dummy fallback | scarecrow | — | — | dummy |
 
 Static scenery uses the oak, rock, monolith, reeds, crystal and cactus models.
 
