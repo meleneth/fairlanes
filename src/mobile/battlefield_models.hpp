@@ -1,5 +1,6 @@
 #pragma once
 
+#include "battlefield_actions.hpp"
 #include "battlefield_content.hpp"
 #include "battlefield_rigs.hpp"
 #include "battlefield_roster.hpp"
@@ -10,6 +11,7 @@
 #include <cmath>
 #include <cstdint>
 #include <span>
+#include <stdexcept>
 #include <unordered_map>
 #include <utility>
 #include <vector>
@@ -156,7 +158,6 @@ class BattlefieldModels {
   skeletal::RigLibrary assets_{battlefield_rigs};
   entt::registry registry_;
   skeletal::AnimationSystem animation_{registry_};
-  fl::presentation::CombatAnimationTimeline legacy_;
   std::unordered_map<entt::entity, entt::entity> roots_;
   std::array<std::vector<entt::entity>, 2> sides_;
   fl::presentation::PresentationStamp sampled_{};
@@ -165,6 +166,62 @@ class BattlefieldModels {
   [[nodiscard]] entt::entity root(entt::entity actor) const {
     const auto entry = roots_.find(actor);
     return entry != roots_.end() ? entry->second : entt::null;
+  }
+
+  static std::string_view hero_action(battlefield_content::ActionMotion motion, HandVisual weapon,
+                                      fl::skills::SkillId skill) {
+    using Cue = battlefield_content::MotionCue;
+    using Skill = fl::skills::SkillId;
+    if (weapon == HandVisual::Bow &&
+        (skill == Skill::SnapShot || skill == Skill::BurstFire || skill == Skill::SuppressingFire))
+      return "humanoid_bow";
+    if (motion.cue != Cue::Attack) return motion.clip;
+    switch (weapon) {
+      case HandVisual::Blade: return motion.clip;
+      case HandVisual::Axe: return "humanoid_axe";
+      case HandVisual::Staff: return "humanoid_staff";
+      case HandVisual::Bow:
+      case HandVisual::Empty:
+      case HandVisual::Shield:
+      case HandVisual::Focus: return "humanoid_punch";
+    }
+    return motion.clip;
+  }
+
+  static const skeletal::Clip* variant(const skeletal::Rig& rig, std::string_view suffix) {
+    const auto found = std::ranges::find_if(rig.clips, [suffix](const skeletal::Clip& clip) {
+      return clip.id().ends_with(suffix);
+    });
+    return found != rig.clips.end() ? &*found : nullptr;
+  }
+
+  static skeletal::IdleVariation idle_variation(const skeletal::Rig& rig, entt::entity actor) {
+    auto seed = static_cast<std::uint32_t>(entt::to_integral(actor));
+    seed ^= seed >> 16;
+    seed *= 0x7feb352dU;
+    seed ^= seed >> 15;
+    seed *= 0x846ca68bU;
+    seed ^= seed >> 16;
+    return {(seed & 1U) ? variant(rig, "_alert") : nullptr,
+            static_cast<double>(seed >> 8) / 16777216.0};
+  }
+
+  void start_flight(entt::entity owner, skeletal::Time now) {
+    const auto& rig = *registry_.get<skeletal::SkeletonRef>(owner).rig;
+    if (const auto* flight = variant(rig, "_flight"))
+      animation_.play_additive(owner, flight->id(), now);
+  }
+
+  void animate_skill(entt::entity owner, const ModelAssignment& model, fl::skills::SkillId skill,
+                     skeletal::Time now) {
+    using namespace battlefield_content;
+    auto motion = model.monster && model.hostile ? monster_motion(*model.monster, skill) : hero_motion(skill);
+    if (motion.clip.empty()) throw std::logic_error("missing battlefield skill motion");
+    if (!model.hostile) motion.clip = hero_action(motion, model.appearance.mainhand, skill);
+    else if (!model.monster)
+      motion.clip = motion.cue == MotionCue::Attack ? "dummy_attack" : "dummy_cast";
+    if (motion.cue == MotionCue::Attack) animation_.request(owner, skeletal::Attack{motion.clip}, now);
+    else animation_.request(owner, skeletal::Cast{motion.clip}, now);
   }
 
   void clear_parts(entt::entity owner) {
@@ -248,7 +305,6 @@ public:
     registry_.clear();
     roots_.clear();
     for (auto& side : sides_) side.clear();
-    legacy_.reset();
     arena_ = fl::primitives::arena_ids[0][0];
     sampled_ = {};
     ++revision_;
@@ -258,7 +314,6 @@ public:
     const auto owner = root(entity);
     if (owner == entt::null) return;
     std::erase(sides_[registry_.get<ModelAssignment>(owner).hostile], entity);
-    legacy_.remove(entity);
     clear_parts(owner);
     registry_.destroy(owner);
     roots_.erase(entity);
@@ -284,19 +339,15 @@ public:
       const auto& existing = registry_.get<ModelAssignment>(owner);
       if (existing.monster == model.monster) return;
       clear_parts(owner);
-      legacy_.remove(model.entity);
       registry_.get<ModelAssignment>(owner) = model;
     }
-    const auto rig = model.hostile
-        ? (model.monster ? battlefield_content::monster_rig(*model.monster) : std::string_view{})
+    const auto rig_name = model.hostile
+        ? (model.monster ? battlefield_content::monster_rig(*model.monster) : battlefield_content::scarecrow_rig)
         : battlefield_content::chibi_rig;
-    if (rig.empty()) {
-      animation_.release(owner);
-      legacy_.add(model.entity, model.alive, when.beat);
-    } else {
-      animation_.assign(owner, assets_.at(rig), when.seconds, model.alive);
-      animation_.freeze(owner, model.frozen, when.seconds);
-    }
+    const auto& rig = assets_.at(rig_name);
+    animation_.assign(owner, rig, when.seconds, model.alive, idle_variation(rig, model.entity));
+    if (model.alive) start_flight(owner, when.seconds);
+    animation_.freeze(owner, model.frozen, when.seconds);
     auto& attachments = registry_.get<ActorParts>(owner).ordered;
     select_model_parts(model, [&](const auto& part, bool detail) {
       attachments.push_back(create_part(owner, part, detail));
@@ -313,6 +364,12 @@ public:
     while (!sides_[true].empty()) remove(sides_[true].back());
     for (const auto entity : sides_[false]) animation_.end_encounter(root(entity), when.seconds);
     begin_encounter(fl::primitives::arena_ids[0][0]);
+  }
+
+  void celebrate(fl::presentation::PresentationStamp when) {
+    for (const auto entity : sides_[false])
+      animation_.request(root(entity), skeletal::Celebrate{"humanoid_victory"}, when.seconds);
+    ++revision_;
   }
 
   void update_equipment(entt::entity entity, fl::loot::EquipmentSlot slot,
@@ -338,41 +395,39 @@ public:
     }
     if (std::holds_alternative<CombatantDied>(stamp.event)) model.alive = false;
     if (std::holds_alternative<CombatantRevived>(stamp.event)) model.alive = true;
-    if (!registry_.all_of<skeletal::SkeletonRef>(owner)) {
-      legacy_.consume(stamp);
-    } else {
-      const auto now = stamp.when.seconds;
-      std::visit([&](const auto& event) {
-        using Event = std::decay_t<decltype(event)>;
-        if constexpr (std::is_same_v<Event, fl::events::SkillCastStarted>) {
-          using A = fl::skills::SkillVisualArchetype;
-          switch (fl::skills::visual_archetype_for(event.skill)) {
-            case A::Impact: case A::Slash: case A::Sweep: case A::Bite:
-              animation_.request(owner, skeletal::Attack{}, now);
-              break;
-            case A::Observe: break;
-            default: animation_.request(owner, skeletal::Cast{}, now); break;
-          }
-        } else if constexpr (std::is_same_v<Event, CombatantDamaged>) {
-          animation_.request(owner, skeletal::Hit{}, now);
-        } else if constexpr (std::is_same_v<Event, CombatantDied>) {
-          animation_.request(owner, skeletal::Die{}, now);
-        } else if constexpr (std::is_same_v<Event, CombatantRevived>) {
-          animation_.request(owner, skeletal::Revive{}, now);
-        } else if constexpr (std::is_same_v<Event, fl::events::FreezeStarted>) {
-          animation_.freeze(owner, true, now);
-        } else if constexpr (std::is_same_v<Event, fl::events::FreezeEnded>) {
-          animation_.freeze(owner, false, now);
-        }
-      }, stamp.event);
-    }
+    const auto now = stamp.when.seconds;
+    std::visit([&](const auto& event) {
+      using Event = std::decay_t<decltype(event)>;
+      if constexpr (std::is_same_v<Event, fl::events::SkillCastStarted>) {
+        animate_skill(owner, model, event.skill.base, now);
+      } else if constexpr (std::is_same_v<Event, fl::events::SkillCastFinished>) {
+        animation_.request(owner, skeletal::ActionEnded{}, now);
+      } else if constexpr (std::is_same_v<Event, CombatantDamaged>) {
+        animation_.request(owner, skeletal::Hit{}, now);
+      } else if constexpr (std::is_same_v<Event, AttackMissed>) {
+        const auto& rig = *registry_.get<skeletal::SkeletonRef>(owner).rig;
+        const auto* evade = variant(rig, "_evade");
+        if (!evade) throw std::logic_error("missing battlefield evasion clip");
+        animation_.play_additive(owner, evade->id(), now);
+      } else if constexpr (std::is_same_v<Event, CombatantDied>) {
+        animation_.request(owner, skeletal::Die{}, now);
+      } else if constexpr (std::is_same_v<Event, CombatantRevived>) {
+        animation_.request(owner, skeletal::Revive{model.hostile ? "" : "humanoid_revive"}, now);
+        start_flight(owner, now);
+      } else if constexpr (std::is_same_v<Event, CombatantLevelledUp>) {
+        if (!model.hostile) animation_.play_additive(owner, "humanoid_level_up", now);
+      } else if constexpr (std::is_same_v<Event, fl::events::FreezeStarted>) {
+        animation_.freeze(owner, true, now);
+      } else if constexpr (std::is_same_v<Event, fl::events::FreezeEnded>) {
+        animation_.freeze(owner, false, now);
+      }
+    }, stamp.event);
     ++revision_;
   }
 
   void evaluate(fl::presentation::PresentationStamp frame) {
     if (sampled_.seconds == frame.seconds && sampled_.beat == frame.beat &&
         evaluated_revision_ == revision_) return;
-    legacy_.advance_to(frame.beat);
     animation_.evaluate(frame.seconds);
     sampled_ = frame;
     evaluated_revision_ = revision_;
@@ -393,14 +448,15 @@ public:
     const auto owner = root(actor);
     if (owner == entt::null) return {};
     const auto& model = registry_.get<ModelAssignment>(owner);
-    const auto pose = legacy_.sample(actor);
     const auto* playback = registry_.try_get<skeletal::AnimationPlayback>(owner);
-    float sweep = pose.swing;
-    if (playback && !playback->frozen && playback->role() == skeletal::Role::Attack) {
+    float sweep = 0.f;
+    if (playback && !playback->frozen &&
+        (playback->role() == skeletal::Role::Attack ||
+         (playback->base.clip && playback->base.clip->role == skeletal::Role::Attack))) {
       const auto phase = playback->base.phase(sampled_.seconds);
       sweep = std::max(0.f, 1.f - std::abs(phase - 0.55F) * 6.f);
     }
-    return {actor, model.alive, model.appearance, model.monster, std::move(visual), pose, sweep};
+    return {actor, model.alive, model.appearance, model.monster, std::move(visual), sweep};
   }
 
   [[nodiscard]] std::span<const entt::entity> parts(entt::entity actor) const {
@@ -411,52 +467,23 @@ public:
 
   struct Submission {
     battlefield_content::Part part;
-    std::optional<skeletal::RigidTransform> rigid;
-    float facing;
+    skeletal::RigidTransform rigid;
     bool detail;
   };
 
   [[nodiscard]] Submission project(entt::entity id, const BattlefieldOccupant& member, bool hostile,
-                                   ModelVector anchor, float phase, bool portrait) const {
+                                   ModelVector anchor, bool portrait) const {
     const auto& name = registry_.get<ModelPart>(id);
     const auto& local = registry_.get<ModelLocalTransform>(id);
     const auto& mesh = registry_.get<ModelMesh>(id);
     const auto& material = registry_.get<ModelMaterial>(id);
-    battlefield_content::Part part{name.id, mesh.shape, local.position, local.scale, material.kind,
+    const auto& binding = registry_.get<skeletal::BoneAttachment>(id);
+    battlefield_content::Part part{name.id, mesh.shape, {}, {1, 1, 1}, material.kind,
       tint(material.tint, name.id, member, hostile), material.repeat, mesh.vertices, material.texture};
     const float facing = hostile && !portrait ? -1.f : 1.f;
-    if (const auto* binding = registry_.try_get<skeletal::BoneAttachment>(id)) {
-      const auto world = skeletal::actor_world(anchor, proportions(member.entity, hostile), facing);
-      const auto matrix = world * animation_.attachment_matrix(*binding, skeletal::trs(part.at, part.size));
-      part.at = {};
-      part.size = {1, 1, 1};
-      return {part, skeletal::RigidTransform{matrix}, 1.f, material.detail};
-    }
-    const auto& visual = member.visual;
-    const auto& pose = member.pose;
-    if (!visual.frozen && member.alive) {
-      if (part.id.find("satellite_") != std::string_view::npos) {
-        const float x = part.at[0], z = part.at[2];
-        part.at[0] = x * std::cos(phase) - z * std::sin(phase);
-        part.at[2] = x * std::sin(phase) + z * std::cos(phase);
-      }
-      if (part.id.find("tentacle_") != std::string_view::npos || part.id.find("segment_") != std::string_view::npos)
-        part.at[1] += 0.055F * std::sin(phase * 2 + part.at[0] * 4 + part.at[2] * 3);
-      if (part.id.find("leg_") != std::string_view::npos || part.id.find("paw_") != std::string_view::npos)
-        part.at[2] += 0.035F * std::sin(phase * 3 + part.at[0] * 4 + part.at[2] * 5);
-    }
-    const float idle = visual.frozen ? 0.f : 0.01F * (1.f + std::sin(phase));
-    const float recoil = visual.hit ? 0.24F : 0.f;
-    part.at[0] = anchor[0] + part.at[0] * facing;
-    part.at[1] += anchor[1] + idle + pose.lift;
-    part.at[2] = anchor[2] + (part.at[2] + pose.forward - recoil) * facing;
-    if (!visual.frozen && part.id.find("wing") != std::string_view::npos)
-      part.at[1] += 0.12F * std::sin(phase * 3.f);
-    if (part.id.find("arm") != std::string_view::npos) {
-      part.at[1] += 0.20F * std::abs(pose.swing);
-      part.at[2] += 0.22F * pose.swing * facing;
-    }
-    return {part, std::nullopt, facing, material.detail};
+    const auto world = skeletal::actor_world(anchor, proportions(member.entity, hostile), facing);
+    const auto matrix = world * animation_.attachment_matrix(binding, skeletal::trs(local.position, local.scale));
+    return {part, skeletal::RigidTransform{matrix}, material.detail};
   }
 
   [[nodiscard]] const entt::registry& registry() const { return registry_; }

@@ -53,6 +53,10 @@ foreach(source IN LISTS sources)
     message(FATAL_ERROR "Gameplay dependency forbidden in skeletal playback: ${relative}")
   endif()
 
+  if(relative STREQUAL "src/mobile/battlefield_models.hpp" AND contents MATCHES "CombatAnimationTimeline")
+    message(FATAL_ERROR "SDL battlefield actors must use the generated skeletal assets: ${relative}")
+  endif()
+
   if(relative MATCHES "^src/mobile/battlefield_(models|lifecycle)[.]hpp" AND
      contents MATCHES [=[battlefield_roster[ 	]*\(]=])
     message(FATAL_ERROR "Projection-driven animation lifecycle forbidden in ${relative}")

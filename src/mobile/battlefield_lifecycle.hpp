@@ -17,12 +17,13 @@ class BattlefieldLifecycle {
   struct Remove { entt::entity entity; };
   struct EncounterStarted { std::string_view arena; };
   struct EncounterEnded { Stamp when; };
+  struct Victory { Stamp when; };
   struct Equip {
     entt::entity entity;
     fl::loot::EquipmentSlot slot;
     EquipmentAppearance appearance;
   };
-  using Notice = std::variant<Spawn, Remove, EncounterStarted, EncounterEnded, Equip,
+  using Notice = std::variant<Spawn, Remove, EncounterStarted, EncounterEnded, Victory, Equip,
                               fl::presentation::StampedCombatVisualEvent>;
   std::vector<Notice> pending_;
 
@@ -32,6 +33,7 @@ class BattlefieldLifecycle {
   PartySubscription<fl::events::RosterTransferCommitted> transferred_;
   PartySubscription<fl::events::PartyCombatStarted> started_;
   PartySubscription<fl::events::PartyLeftCombat> left_;
+  PartySubscription<fl::events::PartyVictory> victory_;
   PartySubscription<fl::events::EquipmentEquipped> equipped_;
   fl::events::RaidBus::Subscription<fl::events::RaidStarted> raid_;
   fl::presentation::CombatVisualBus::Subscription<fl::presentation::StampedCombatVisualEvent> visual_;
@@ -63,6 +65,7 @@ public:
     transferred_.reset();
     started_.reset();
     left_.reset();
+    victory_.reset();
     equipped_.reset();
     raid_.reset();
     visual_.reset();
@@ -94,6 +97,9 @@ public:
     left_ = events.subscribe<PartyLeftCombat>([this, now](const auto&) {
       pending_.emplace_back(EncounterEnded{now()});
     });
+    victory_ = events.subscribe<PartyVictory>([this, now](const auto&) {
+      pending_.emplace_back(Victory{now()});
+    });
     equipped_ = events.subscribe<EquipmentEquipped>([this, &registry](const auto& event) {
       pending_.emplace_back(Equip{event.member, event.slot, equipment_appearance(registry, event.member)});
     });
@@ -122,6 +128,7 @@ public:
         else if constexpr (std::is_same_v<Event, Remove>) models.remove(event.entity);
         else if constexpr (std::is_same_v<Event, EncounterStarted>) models.begin_encounter(event.arena);
         else if constexpr (std::is_same_v<Event, EncounterEnded>) models.end_encounter(event.when);
+        else if constexpr (std::is_same_v<Event, Victory>) models.celebrate(event.when);
         else if constexpr (std::is_same_v<Event, Equip>) models.update_equipment(event.entity, event.slot, event.appearance);
         else models.receive(event);
       }, notice);

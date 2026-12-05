@@ -358,12 +358,8 @@ class BattlefieldScene {
             });
           }
         }
-        const auto& pose=member.pose;
-        if(!member.alive && pose.collapse>=1.0F) continue;
         if (!portrait)
-          actor_anchors_.push_back({member.entity,
-              {anchor[0], anchor[1] + pose.lift, anchor[2] + pose.forward * (hostile ? -1.0F : 1.0F)},
-              hostile});
+          actor_anchors_.push_back({member.entity, anchor, hostile});
         const auto appearance=member.appearance;
         const auto& visual=member.visual;
         const float phase=angle*2.1F+static_cast<float>(slot)*2.39996F+(hostile ? 1.17F : 0.0F);
@@ -506,7 +502,7 @@ class BattlefieldScene {
             for(int i=0;i<12;++i) {
               const float a=0.25F+2.0F*static_cast<float>(i)/12.0F;
               const float x=anchor[0]+0.9F*std::cos(a);
-              const float z=anchor[2]+0.65F*std::sin(a)+pose.forward;
+              const float z=anchor[2]+0.65F*std::sin(a);
               box(x,anchor[1]+0.9F+0.38F*std::sin(a),z,
                 0.08F+0.08F*sweep,0.04F+0.05F*sweep,0.12F,
                 i%3==0 ? bright : edge,Material::Metal);
@@ -514,35 +510,20 @@ class BattlefieldScene {
           }
         }
         for (const auto id : models_.parts(member.entity)) {
-          const auto submission = models_.project(id, member, hostile, anchor, phase, portrait);
+          const auto submission = models_.project(id, member, hostile, anchor, portrait);
           const auto& part = submission.part;
-          const auto facing = submission.facing;
           const auto* region = part.texture.empty()
               ? (submission.detail ? hero_detail_texture(part.id) : nullptr)
               : battlefield_atlas::find(part.texture);
           auto& group = groups[region ? atlas_batch : static_cast<std::size_t>(part.material)];
           const auto first = group.size();
-          emit_textured_part(part, facing, region);
-          if (submission.rigid) {
-            for (auto i = first; i < group.size(); ++i) {
-              auto& v = group[i];
-              const auto p = skeletal::point(submission.rigid->position, {v.x, v.y, v.z});
-              const auto n = submission.rigid->normal({v.nx, v.ny, v.nz});
-              v.x = p[0]; v.y = p[1]; v.z = p[2];
-              v.nx = n[0]; v.ny = n[1]; v.nz = n[2];
-            }
-          } else if (pose.collapse > 0) {
-            const float a = pose.collapse * 1.5707963F;
-            const float c = std::cos(a), t = std::sin(a);
-            for (auto i = first; i < group.size(); ++i) {
-              auto& v = group[i];
-              const float y = v.y - effect_anchor[1], z = v.z - effect_anchor[2];
-              v.y = effect_anchor[1] + y * c - z * t * facing;
-              v.z = effect_anchor[2] + y * t * facing + z * c;
-              const float ny = v.ny, nz = v.nz;
-              v.ny = ny * c - nz * t * facing;
-              v.nz = ny * t * facing + nz * c;
-            }
+          emit_textured_part(part, 1.f, region);
+          for (auto i = first; i < group.size(); ++i) {
+            auto& v = group[i];
+            const auto p = skeletal::point(submission.rigid.position, {v.x, v.y, v.z});
+            const auto n = submission.rigid.normal({v.nx, v.ny, v.nz});
+            v.x = p[0]; v.y = p[1]; v.z = p[2];
+            v.nx = n[0]; v.ny = n[1]; v.nz = n[2];
           }
         }
       }

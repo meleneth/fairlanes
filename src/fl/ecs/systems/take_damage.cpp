@@ -32,6 +32,10 @@ int TakeDamage::commit(fl::context::AttackCtx& ctx, fl::presentation::RgbColor d
   auto& defender_stats = ctx.reg().get<Stats>(ctx.defender());
 
   if (fl::ecs::systems::CombatStatusSystem::attack_misses(ctx)) {
+    if (ctx.hit_kind() == fl::primitives::HitKind::Direct) {
+      fl::presentation::record_combat_visual_event(ctx.reg(),
+          fl::presentation::AttackMissed{ctx.defender()});
+    }
     return 0;
   }
 

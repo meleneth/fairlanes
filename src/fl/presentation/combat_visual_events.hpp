@@ -20,6 +20,8 @@ struct SkillExecutionReached {
 };
 struct CombatantDied { entt::entity entity{entt::null}; };
 struct CombatantRevived { entt::entity entity{entt::null}; };
+struct AttackMissed { entt::entity entity{entt::null}; };
+struct CombatantLevelledUp { entt::entity entity{entt::null}; };
 struct CombatantDamaged {
   entt::entity entity{entt::null};
   int lost_hp{};
@@ -27,7 +29,7 @@ struct CombatantDamaged {
 
 using CombatVisualEvent = std::variant<fl::events::SkillCastStarted, fl::events::SkillCastFinished,
     fl::events::SkillHitLanded, SkillExecutionReached, CombatantDamaged,
-    CombatantDied, CombatantRevived, fl::events::CombatantFled,
+    CombatantDied, CombatantRevived, AttackMissed, CombatantLevelledUp, fl::events::CombatantFled,
     fl::events::FreezeStarted, fl::events::FreezeEnded>;
 struct StampedCombatVisualEvent {
   PresentationStamp when;

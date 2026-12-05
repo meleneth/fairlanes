@@ -7,6 +7,7 @@
 #include "fl/events/party_bus.hpp"
 #include "fl/primitives/member_data.hpp"
 #include "fl/presentation/combat_log.hpp"
+#include "fl/presentation/combat_visual_events.hpp"
 #include "track_xp.hpp"
 #include "fl/ecs/components/visual_effects.hpp"
 
@@ -37,6 +38,8 @@ void TrackXP::add_xp(entt::handle self, int amount) {
     }
 
     if (auto* member = self.try_get<fl::ecs::components::PartyMember>()) {
+      fl::presentation::record_combat_visual_event(registry,
+          fl::presentation::CombatantLevelledUp{self.entity()});
       member->member_data().bus().emit(fl::events::PartyEvent{
           fl::events::PartyGainedLevel{.member = self.entity(), .level = level_}});
     }

@@ -10,7 +10,6 @@
 #include "battlefield_visuals.hpp"
 #include "fl/presentation/palette.hpp"
 #include "fl/loot/equipment_slot.hpp"
-#include "fl/presentation/combat_animation_timeline.hpp"
 #include "fl/ecs/components/monster_identity.hpp"
 #include <optional>
 #include "fl/ecs/components/party_member.hpp"
@@ -119,7 +118,6 @@ struct BattlefieldOccupant {
   EquipmentAppearance appearance{};
   std::optional<fl::monster::MonsterKind> monster{};
   BattlefieldVisual visual{};
-  fl::presentation::CombatPose pose{};
   float sweep{};
   bool operator==(const BattlefieldOccupant&) const = default;
 };

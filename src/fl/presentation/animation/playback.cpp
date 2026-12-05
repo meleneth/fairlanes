@@ -84,6 +84,9 @@ Role AnimationPlayback::role() const {
   if (machine.is(boost::sml::state<playback::Dead>)) return Role::Death;
   if (machine.is(boost::sml::state<playback::Attacking>)) return Role::Attack;
   if (machine.is(boost::sml::state<playback::Casting>)) return Role::Cast;
+  if (machine.is(boost::sml::state<playback::Celebrating>) ||
+      machine.is(boost::sml::state<playback::Rising>) ||
+      machine.is(boost::sml::state<playback::Recovering>)) return Role::Custom;
   return Role::Idle;
 }
 
@@ -108,13 +111,14 @@ SkeletonPose::SkeletonPose(const Rig& rig) {
   }
 }
 
-void AnimationSystem::assign(entt::entity actor, const Rig& rig, Time now, bool alive) {
+void AnimationSystem::assign(entt::entity actor, const Rig& rig, Time now, bool alive, IdleVariation variation) {
   if (const auto* ref = registry_.try_get<SkeletonRef>(actor); ref && ref->rig == &rig) return;
   release(actor);
   registry_.emplace<SkeletonRef>(actor, &rig, ++next_association_);
   registry_.emplace<SkeletonPose>(actor, rig);
   auto& state = registry_.emplace<AnimationPlayback>(actor);
   state.evaluated_at = now;
+  state.idle_variation = variation;
   state.additive.resize(rig.additive_layers.size());
   if (events_) {
     std::size_t marker_capacity{};
@@ -144,7 +148,13 @@ void AnimationSystem::begin_base(entt::entity actor, const Clip* next, Time now,
   state.transition_anchor = now;
   state.transition_elapsed = 0;
   state.transition_duration = immediate || !next ? 0.f : next->transition;
+  const bool idle = next && next->role == Role::Idle;
+  if (idle && state.idle_variation.alternate) next = state.idle_variation.alternate;
   state.base.start_clip(next, now, state.speed, ++next_clip_instance_);
+  if (idle && state.idle_variation.phase > 0.) {
+    state.base.elapsed_at_start = next->motion.duration() * state.idle_variation.phase;
+    state.base.reported = state.base.elapsed_at_start;
+  }
   if (!immediate) {
     collect_markers(actor, state.base, now);
     report_markers();
@@ -264,6 +274,13 @@ void AnimationSystem::request(entt::entity actor, Cast event, Time now) {
   if (clip && state->machine.process_event(event)) begin_base(actor, clip, state->evaluated_at);
 }
 
+void AnimationSystem::request(entt::entity actor, ActionEnded event, Time now) {
+  auto* state = registry_.try_get<AnimationPlayback>(actor);
+  if (!state) return;
+  advance(actor, now);
+  state->machine.process_event(event);
+}
+
 void AnimationSystem::request(entt::entity actor, Hit, Time now) {
   auto* state = registry_.try_get<AnimationPlayback>(actor);
   if (!state) return;
@@ -288,9 +305,21 @@ void AnimationSystem::request(entt::entity actor, Revive event, Time now) {
   auto* state = registry_.try_get<AnimationPlayback>(actor);
   if (!state) return;
   advance(actor, now);
-  if (!state->machine.process_event(event)) return;
-  begin_base(actor, registry_.get<SkeletonRef>(actor).rig->base(state->role()),
-             state->evaluated_at);
+  if (event.clip.empty()) {
+    if (state->machine.process_event(event))
+      begin_base(actor, registry_.get<SkeletonRef>(actor).rig->base(Role::Idle), state->evaluated_at);
+    return;
+  }
+  const auto* clip = action_clip(actor, Role::Custom, event.clip);
+  if (state->machine.process_event(BeginRevival{})) begin_base(actor, clip, state->evaluated_at);
+}
+
+void AnimationSystem::request(entt::entity actor, Celebrate event, Time now) {
+  auto* state = registry_.try_get<AnimationPlayback>(actor);
+  if (!state) return;
+  const auto* clip = action_clip(actor, Role::Custom, event.clip);
+  advance(actor, now);
+  if (clip && state->machine.process_event(event)) begin_base(actor, clip, state->evaluated_at);
 }
 
 void AnimationSystem::start_additive(entt::entity actor, const Clip& clip, Time now) {
@@ -301,6 +330,10 @@ void AnimationSystem::start_additive(entt::entity actor, const Clip& clip, Time 
   // One reaction per layer during its lifetime. Simultaneous hits coalesce.
   if (cursor.clip) return;
   cursor.start_clip(&clip, now, state.speed, ++next_clip_instance_);
+  if (clip.loop && state.idle_variation.phase > 0.) {
+    cursor.elapsed_at_start = clip.motion.duration() * state.idle_variation.phase;
+    cursor.reported = cursor.elapsed_at_start;
+  }
   collect_markers(actor, cursor, now);
   report_markers();
 }
@@ -351,7 +384,8 @@ void AnimationSystem::end_encounter(entt::entity actor, Time now) {
   if (!state) return;
   advance(actor, now);
   state->frozen = false;
-  std::fill(state->additive.begin(), state->additive.end(), ClipCursor{});
+  for (auto& layer : state->additive)
+    if (layer.clip && layer.clip->layer != "milestone") layer = {};
   if (state->machine.process_event(EncounterEnded{}))
     begin_base(actor, registry_.get<SkeletonRef>(actor).rig->base(state->role()),
                state->evaluated_at);

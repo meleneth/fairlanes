@@ -1,15 +1,19 @@
 # Battlefield skeletal animation
 
-The SDL battlefield and combat inspection share each visible actor's pose. The
-chibi hero, Grass Wolf, Moss Wolf, and Trench Wolf use articulated rigs. The
-bestiary continues to show static model previews. The battlefield keeps its
-existing decals, flashes, status particles, and Flame Wave effect. Press **F8**
-in the SDL client to display joints, parent links, sockets, clip phase, and active
-layers over the battlefield.
+The SDL battlefield and combat inspection share each visible actor's evaluated
+pose. The [coverage matrix](animation-coverage.md) lists all 72 declared
+creatures, the raid, the training dummy, and the modular hero model. The
+bestiary continues to show static model previews. Battlefield decals, flashes,
+status particles, and Flame Wave use their existing art and effect timelines.
+Press **F8** in the SDL client to inspect joints, bindings, clip phase, and layers.
 
 ## Author a skeleton and bind parts
 
-Skeleton families live in [rigs.rb](../assets/mobile/animation/rigs.rb).
+The humanoid and wolf families live in [rigs.rb](../assets/mobile/animation/rigs.rb).
+Creature catalogs sit alongside it, grouped by the first biome that uses each kit.
+Their `articulated` declarations name parent joints, absolute model-space pivots,
+and exactly one joint per mesh part. The compiler converts absolute pivots into
+parent-local bind transforms.
 The [woodland scene](../assets/mobile/scenes/woodland.rb) binds the existing
 geometry and equipment to those families. A family has one root, named child
 joints, and optional sockets. Joint and socket names share one namespace.
@@ -74,7 +78,9 @@ inspect the pivots.
 
 ## Author a clip
 
-Clips live in [clips.rb](../assets/mobile/animation/clips.rb). Use
+The [clip catalog](../assets/mobile/animation/clips.rb) and the biome catalogs
+author clips. Creature pose sheets can use `phrase` to write sparse delta poses
+by time while keeping all ordinary track validation. Use
 `animation_catalog` to read a separate clip file during rig generation. A
 clip targets one skeleton family and is compiled for each used variant of that
 family.
@@ -179,42 +185,38 @@ Equipment events carry the affected slot. Hostile flee removes its actor even
 while the encounter keeps the simulation handle for settlement. The battle
 viewport reads the resulting presentation actors to lay out the scene.
 
-Skill cast starts select an attack or casting clip using the existing skill
-visual archetype. Observe leaves the base state alone. Damage stages a masked
-hit layer without interrupting an action. A cast can interrupt an attack.
-An attack during a cast and repeats of an already active base action are
-ignored. One reaction per layer runs at a time. Equal-beat facts use simulation
-dispatch order, with cast priority over attack, and death clearing every
-reaction and interrupting the base state. Revival restores idle. Freeze holds
+Skill cast starts select a compatible clip from the generated routing table. The
+[action declarations](../assets/mobile/animation/actions.rb) classify each skill
+as a physical attack, cast, ranged attack, guard, support, flee, or observation.
+Monster-specific routes can choose a different clip for the same skill. Hero
+attacks can use the committed loadout's blade, axe, staff, bow, or unarmed motion.
+The Ruby generator checks all declared monsters, actions, joints, clips, masks,
+and equipment sockets. It accounts for the combat selector's Observe and Thump
+alternatives. Adding a monster or skill without motion coverage fails generation.
+
+Actor identity deterministically selects an idle clip and a starting phase.
+Flying models keep a masked wing layer under their actions. Damage stages a
+masked hit, and a committed direct attack miss stages an evasion pose. Combat's
+misses currently come from accuracy effects. The pose adds no dodge rule.
+Death interrupts playback and clears every layer. Party recovery triggers a
+hero revival clip. Party victory and XP level gains trigger celebration and
+a level-up layer. Celebration and level-up can finish after encounter cleanup,
+and a new attack or cast can interrupt the celebration or revival. Cast finish
+releases playback priority, so a later skill can interrupt visual follow-through
+even when the simulation is sped up. Freeze holds
 the displayed pose while elapsed-time completion continues. Thaw samples the
-current pose, and an encounter ending clears transient layers and frozen state.
-A cast or attack that completes enters idle at its exact deadline, before
-sampling the remaining elapsed time. Additive layers complete on their own
-deadlines. A completed death holds its final pose. Due playback boundaries are
-resolved before a domain event at the same timestamp. A clip rate change anchors
-the elapsed clip, blend, and layer time before applying the new rate.
+current pose. Completion boundaries are resolved before domain events at the
+same timestamp.
 
-The simulation scheduler still commits whole beats. Presentation reads the
-same scheduler's fractional carry along with the committed beat. Dividing by
-the unscaled beat frequency yields continuous presentation seconds, advancing
-at the current simulation multiplier. The scheduler preserves its existing
-reset rules for pending simulation work. When a reset discards pending work,
-it anchors presentation at the already-visible fraction so rate changes and
-background suspension cannot move it backward. Capped simulation catch-up
-limits presentation to the next undispatched beat boundary.
-
-Combat and lifecycle events capture a beat and presentation timestamp at
-dispatch. All occurrences in a committed beat share its logical boundary and
-are consumed in dispatch order. Outside beat dispatch, events use the current
-fraction. SDL applies elapsed time up to a control input's timestamp before the
-input changes rate or pause state. Late input whose timestamp has already been
-sampled takes effect at the current input boundary. The SDL client samples ozz
-at the current presentation time once for the battlefield and inspection
-portrait. Encounter changes reset transient playback while keeping the session
-clock. Switching sessions uses the selected session's timeline. Explicit beat
-replay provides logical occurrence timestamps without reading the renderer or
-a wall clock. Existing decals and spell effects
-continue to use their simulation-authored time.
+The scheduler dispatches whole simulation beats and records fractional elapsed
+time for animation. In SDL, a scheduled beat contributes its unscaled wall
+interval at the current simulation rate. A rate change preserves elapsed time
+and changes the spacing of future simulation events. Pausing pauses the clip
+clock, and an explicit replay beat contributes the canonical interval. The
+clock stops at the next undispatched beat during capped catch-up. SDL samples
+ozz at that continuous timestamp once for the battlefield and inspection
+portrait. The renderer does not advance animation on its own, and animation
+events never wait on pose sampling to resolve gameplay.
 
 ## GPU skinning boundary
 

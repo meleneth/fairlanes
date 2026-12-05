@@ -28,7 +28,16 @@ struct Cast {
 };
 struct Hit {};
 struct Die {};
-struct Revive {};
+struct Revive {
+  std::string_view clip{};
+};
+struct Celebrate {
+  std::string_view clip{};
+};
+struct IdleVariation {
+  const Clip* alternate{};
+  double phase{};
+};
 struct ClipCompleted {
   entt::entity actor;
   std::string_view clip;
@@ -36,12 +45,17 @@ struct ClipCompleted {
   Time time;
 };
 struct EncounterEnded {};
+struct ActionEnded {};
+struct BeginRevival {};
 
 namespace playback {
 struct Idle {};
 struct Attacking {};
 struct Casting {};
 struct Dead {};
+struct Celebrating {};
+struct Rising {};
+struct Recovering {};
 
 struct Table {
   auto operator()() const {
@@ -49,12 +63,31 @@ struct Table {
     return make_transition_table(
         *state<Idle> + event<Attack> = state<Attacking>, state<Idle> + event<Cast> = state<Casting>,
         state<Attacking> + event<Cast> = state<Casting>,
+        state<Attacking> + event<ActionEnded> = state<Recovering>,
+        state<Casting> + event<ActionEnded> = state<Recovering>,
+        state<Recovering> + event<Attack> = state<Attacking>,
+        state<Recovering> + event<Cast> = state<Casting>,
+        state<Recovering> + event<ClipCompleted> = state<Idle>,
+        state<Recovering> + event<EncounterEnded> = state<Idle>,
+        state<Recovering> + event<Die> = state<Dead>,
+        state<Recovering> + event<Celebrate> = state<Celebrating>,
         state<Attacking> + event<ClipCompleted> = state<Idle>,
         state<Casting> + event<ClipCompleted> = state<Idle>,
         state<Attacking> + event<EncounterEnded> = state<Idle>,
         state<Casting> + event<EncounterEnded> = state<Idle>,
         state<Idle> + event<Die> = state<Dead>, state<Attacking> + event<Die> = state<Dead>,
-        state<Casting> + event<Die> = state<Dead>, state<Dead> + event<Revive> = state<Idle>);
+        state<Casting> + event<Die> = state<Dead>, state<Dead> + event<Revive> = state<Idle>,
+        state<Dead> + event<BeginRevival> = state<Rising>,
+        state<Rising> + event<ClipCompleted> = state<Idle>,
+        state<Rising> + event<Attack> = state<Attacking>, state<Rising> + event<Cast> = state<Casting>,
+        state<Rising> + event<Die> = state<Dead>,
+        state<Idle> + event<Celebrate> = state<Celebrating>,
+        state<Attacking> + event<Celebrate> = state<Celebrating>,
+        state<Casting> + event<Celebrate> = state<Celebrating>,
+        state<Celebrating> + event<ClipCompleted> = state<Idle>,
+        state<Celebrating> + event<Attack> = state<Attacking>,
+        state<Celebrating> + event<Cast> = state<Casting>,
+        state<Celebrating> + event<Die> = state<Dead>);
   }
 };
 } // namespace playback
@@ -84,6 +117,7 @@ struct ClipCursor {
 struct AnimationPlayback {
   boost::sml::sm<playback::Table> machine;
   ClipCursor base;
+  IdleVariation idle_variation;
   std::vector<ClipCursor> additive;
   Time evaluated_at{};
   Time transition_anchor{};
@@ -162,13 +196,15 @@ public:
                            std::function<void(const PlaybackEvent&)> events = {})
       : registry_{registry}, events_{std::move(events)} {}
 
-  void assign(entt::entity actor, const Rig& rig, Time now, bool alive = true);
+  void assign(entt::entity actor, const Rig& rig, Time now, bool alive = true, IdleVariation variation = {});
   void release(entt::entity actor);
   void request(entt::entity actor, Attack, Time now);
   void request(entt::entity actor, Cast, Time now);
   void request(entt::entity actor, Hit, Time now);
+  void request(entt::entity actor, ActionEnded, Time now);
   void request(entt::entity actor, Die, Time now);
   void request(entt::entity actor, Revive, Time now);
+  void request(entt::entity actor, Celebrate, Time now);
   void play_additive(entt::entity actor, std::string_view clip, Time now);
   void stop_additive(entt::entity actor, std::string_view layer, Time now);
   void speed(entt::entity actor, Time multiplier, Time now);

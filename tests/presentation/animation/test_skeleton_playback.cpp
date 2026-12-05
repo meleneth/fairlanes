@@ -50,6 +50,13 @@ struct Scene {
     return point(animation.attachment_matrix(binding, trs(center, {1, 1, 1})), {});
   }
 
+  const ClipCursor& layer(entt::entity entity, std::string_view layer_name) const {
+    const auto& rig = *registry.get<SkeletonRef>(entity).rig;
+    const auto found = std::ranges::find(rig.additive_layers, layer_name);
+    REQUIRE(found != rig.additive_layers.end());
+    return playback(entity).additive.at(static_cast<std::size_t>(found - rig.additive_layers.begin()));
+  }
+
   const AnimationPlayback& playback(entt::entity entity) const {
     return registry.get<AnimationPlayback>(entity);
   }
@@ -171,8 +178,7 @@ TEST_CASE("masked hit reactions coexist with attacks and death preempts every la
   scene.animation.request(actor, Hit{}, 0.16);
   scene.animation.evaluate(0.20);
   CHECK(scene.playback(actor).role() == Role::Attack);
-  REQUIRE(scene.playback(actor).additive.size() == 1);
-  CHECK(scene.playback(actor).additive.front().start == Approx(0.12));
+  CHECK(scene.layer(actor, "impact").start == Approx(0.12));
   near(scene.mesh(actor, "left_foot"), scene.mesh(reference, "left_foot"));
   CHECK(distance(scene.mesh(actor, "head"), scene.mesh(reference, "head")) > 0.05F);
   scene.animation.request(actor, Cast{}, 0.20);
@@ -184,7 +190,7 @@ TEST_CASE("masked hit reactions coexist with attacks and death preempts every la
   scene.animation.evaluate(10);
   CHECK(scene.playback(actor).role() == Role::Death);
   CHECK(scene.playback(actor).base.phase(10) == Approx(1.));
-  CHECK(scene.playback(actor).additive.front().clip == nullptr);
+  CHECK(scene.layer(actor, "impact").clip == nullptr);
   scene.animation.request(actor, Revive{}, 10);
   scene.animation.evaluate(10.2);
   CHECK(scene.playback(actor).role() == Role::Idle);
@@ -237,11 +243,11 @@ TEST_CASE("a named overlay can be stopped and same-rig reassignment rejects stal
   const auto bind = scene.animation.bind(actor, "helmet", identity, false);
   scene.animation.play_additive(actor, "humanoid_hit", 0);
   scene.animation.evaluate(0.08);
-  REQUIRE(scene.playback(actor).additive.front().clip);
+  REQUIRE(scene.layer(actor, "impact").clip);
   const auto with_layer = scene.mesh(actor, "head");
   scene.animation.stop_additive(actor, "impact", 0.08);
   scene.animation.evaluate(0.08);
-  CHECK_FALSE(scene.playback(actor).additive.front().clip);
+  CHECK_FALSE(scene.layer(actor, "impact").clip);
   CHECK(distance(scene.mesh(actor, "head"), with_layer) > 0.03F);
 
   scene.animation.release(actor);
@@ -295,10 +301,10 @@ TEST_CASE("Switching speed preserves phase and active blend progress", "[animati
   scene.animation.evaluate(0.12);
   const auto before = scene.mesh(hero, "weapon");
   const auto base_phase = scene.playback(hero).base.phase(0.12);
-  const auto hit_phase = scene.playback(hero).additive.front().phase(0.12);
+  const auto hit_phase = scene.layer(hero, "impact").phase(0.12);
   scene.animation.speed(hero, 3., 0.12);
   CHECK(scene.playback(hero).base.phase(0.12) == Approx(base_phase));
-  CHECK(scene.playback(hero).additive.front().phase(0.12) == Approx(hit_phase));
+  CHECK(scene.layer(hero, "impact").phase(0.12) == Approx(hit_phase));
   CHECK(scene.playback(hero).blend_elapsed(0.12) == Approx(0.02));
   scene.animation.evaluate(0.12);
   near(scene.mesh(hero, "weapon"), before);
@@ -321,8 +327,8 @@ TEST_CASE("One delayed frame emits crossed completions once in logical order",
   const auto& state = scene.playback(hero);
   const auto attack_id = state.base.instance;
   const auto attack_due = state.base.deadline();
-  const auto hit_id = state.additive.front().instance;
-  const auto hit_due = state.additive.front().deadline();
+  const auto hit_id = scene.layer(hero, "impact").instance;
+  const auto hit_due = scene.layer(hero, "impact").deadline();
   scene.animation.evaluate(0.83);
   scene.animation.evaluate(0.83);
   REQUIRE(scene.completions.size() == 2);
@@ -332,7 +338,7 @@ TEST_CASE("One delayed frame emits crossed completions once in logical order",
   CHECK(scene.completions[1].time == Approx(attack_due));
   CHECK(state.role() == Role::Idle);
   CHECK(state.base.start == Approx(attack_due));
-  CHECK_FALSE(state.additive.front().clip);
+  CHECK_FALSE(scene.layer(hero, "impact").clip);
   const auto flinch =
       std::find_if(scene.markers.begin(), scene.markers.end(),
                    [](const MarkerReached& marker) { return marker.marker == "flinch_peak"; });
@@ -414,4 +420,59 @@ TEST_CASE("Marker and completion times survive retiming between frames", "[anima
   CHECK(scene.completions.front().instance == instance);
   CHECK(scene.completions.front().time == Approx(0.20 + (duration - 0.10) / 2.));
   CHECK(scene.playback(hero).base.start == Approx(scene.completions.front().time));
+}
+
+TEST_CASE("Victory and level-up survive cleanup and combat interrupts celebration", "[animation]") {
+  Scene scene;
+  const auto actor = scene.actor();
+  scene.animation.request(actor, Attack{"humanoid_axe"}, 0.);
+  scene.animation.play_additive(actor, "humanoid_level_up", 0.1);
+  scene.animation.request(actor, Celebrate{"humanoid_victory"}, 0.1);
+  scene.animation.end_encounter(actor, 0.1);
+  REQUIRE(scene.playback(actor).base.clip->id() == "humanoid_victory");
+  REQUIRE(scene.layer(actor, "milestone").clip);
+  const auto before = [&] {
+    scene.animation.evaluate(0.21);
+    return scene.mesh(actor, "weapon");
+  }();
+  scene.animation.request(actor, Cast{"humanoid_bow"}, 0.21);
+  scene.animation.evaluate(0.21);
+  REQUIRE(scene.playback(actor).base.clip->id() == "humanoid_bow");
+  const auto after = scene.mesh(actor, "weapon");
+  // The continuing additive layer is applied over the preserved outgoing base.
+  near(before, after);
+  scene.animation.request(actor, Die{}, 0.33);
+  CHECK_FALSE(scene.layer(actor, "milestone").clip);
+  scene.animation.request(actor, Revive{"humanoid_revive"}, 1.);
+  REQUIRE(scene.playback(actor).base.clip->id() == "humanoid_revive");
+  scene.animation.evaluate(2.);
+  CHECK(scene.playback(actor).role() == Role::Idle);
+}
+
+TEST_CASE("Seeded idle offsets select stable independent poses", "[animation]") {
+  Scene scene;
+  const auto& rig = scene.assets.at("boar");
+  const auto* alert = rig.find("boar_alert");
+  REQUIRE(alert);
+  const auto first = scene.registry.create();
+  const auto second = scene.registry.create();
+  scene.animation.assign(first, rig, 0., true, {alert, 0.40});
+  scene.animation.assign(second, rig, 0., true, {nullptr, 0.71});
+  CHECK(scene.playback(first).base.clip == alert);
+  CHECK(scene.playback(first).base.phase(0.) == Approx(0.40));
+  CHECK(scene.playback(second).base.phase(0.) == Approx(0.71));
+  CHECK(distance(scene.mesh(first, "neck"), scene.mesh(second, "neck")) > 0.001F);
+}
+
+TEST_CASE("A committed cast finish permits the next attack during visual follow-through",
+          "[animation][events]") {
+  Scene scene;
+  const auto actor = scene.actor();
+  scene.animation.request(actor, Cast{"humanoid_support"}, 0.);
+  scene.animation.request(actor, Attack{"humanoid_axe"}, 0.1);
+  CHECK(scene.playback(actor).base.clip->id() == "humanoid_support");
+  scene.animation.request(actor, ActionEnded{}, 0.15);
+  CHECK(scene.playback(actor).base.clip->id() == "humanoid_support");
+  scene.animation.request(actor, Attack{"humanoid_axe"}, 0.16);
+  CHECK(scene.playback(actor).base.clip->id() == "humanoid_axe");
 }

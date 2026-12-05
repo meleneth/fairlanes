@@ -4,6 +4,32 @@ The baseline had two families and ten clips. Chibi and its two modular part sets
 
 The matrix follows declared biome plans. Woodland floor overrides also use Antler Stag, and Plains shares the Field Mouse. The Visitor raid and unassigned content are included.
 
+The sweep covers 72 creature kinds, the playable chibi and its two modular part
+sets, and the training dummy. The generated archive contains 34 rigs and 346
+clips. The generated action table checks all 72 skill definitions against the
+hero rig and 327 creature/skill pairs, including the selector's Observe and
+Thump alternatives.
+
+Every actor rig has a primary idle, an alternate idle, a physical action,
+a cast, a masked hit reaction, an evasion reaction, and a death pose. The
+[skill routing catalog](../assets/mobile/animation/actions.rb) assigns ranged,
+defensive, healing, support, flee, and creature-specific moves. Heroes also
+have blade, axe, staff, bow, and unarmed choices, revival, victory, and level-up.
+
+| Origin biome | Motion signatures |
+| --- | --- |
+| Woodland | Mouse and hare spring from their hind legs, badger winds up low, gel squashes and rebounds, roots anchor the tree strike, and the spider pitches its abdomen. |
+| Plains | Boar drives through its hooves and lifts its tusks, stag arcs its antlers, meerkat spits from an upright stance, and wolves use separate bite, claw, and howl poses. |
+| Murky Swamp | Dragonfly banks through four wings and a segmented abdomen, mosquito aims its proboscis, and snail retracts its eyestalks under its shell. |
+| Caves | Bat tucks its wings into a dive, moth spreads its wings on release, and blind scorpion leads with pincers or segmented tail. |
+| Desert | Sand scorpion burrows or strikes with its stinger, tarantula raises two front leg pairs before pouncing, and dust hare kicks from its rear legs. |
+
+Critical hits have no committed gameplay event or mechanic. The reaction set
+covers landed damage and direct misses. Hostile revival, victory, and level-up
+have no corresponding gameplay producers. The repository has no skeleton
+creature model. Visual polish and confirmation of these poses in the client
+require the desktop or Android build.
+
 | Biome plan | Creature | Model | Declared skills | Initial rig | Sweep rig |
 | --- | --- | --- | --- | --- | --- |
 | origin woodland | antler_stag | stag | brace, bumper_rush, smackdown_sweep | — | stag |

@@ -1,3 +1,5 @@
+#include <algorithm>
+
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <nlohmann/json.hpp>
@@ -15,7 +17,7 @@ using fl::events::PartyEvent;
 using fl::loot::EquipmentSlot;
 
 PresentationStamp stamp(const fl::GrandCentral& world) {
-  return {world.world_clock().elapsed_beats(), world.presentation_seconds()};
+  return {world.world_clock().elapsed_beats(), world.animation_seconds()};
 }
 
 SessionContext session_for(fl::GrandCentral& world) {
@@ -119,6 +121,7 @@ TEST_CASE("Battlefield subscriptions reconnect once and receive both sides of ro
     }
     void begin_encounter(std::string_view) {}
     void end_encounter(PresentationStamp) {}
+    void celebrate(PresentationStamp) {}
     void update_equipment(entt::entity, EquipmentSlot, const EquipmentAppearance&) {}
     void receive(const StampedCombatVisualEvent&) {
       ++received;
@@ -197,8 +200,8 @@ TEST_CASE("Replacing a model invalidates previous part handles and supports reus
   REQUIRE(models.playback(actor));
   models.assign({actor, true, true, false, fl::monster::MonsterKind::FieldMouse, {}}, {1, 0.08});
   CHECK_FALSE(models.registry().valid(body));
-  CHECK_FALSE(models.playback(actor));
-  CHECK_FALSE(models.registry().all_of<skeletal::BoneAttachment>(part(models, actor, "body")));
+  REQUIRE(models.playback(actor));
+  CHECK(models.registry().all_of<skeletal::BoneAttachment>(part(models, actor, "body")));
 
   models.remove(actor);
   source.destroy(actor);
@@ -270,14 +273,17 @@ TEST_CASE("A deferred battlefield frame keeps occurrence times and resamples wit
   REQUIRE(models.playback(hero));
   const auto& playback = *models.playback(hero);
   REQUIRE(playback.base.clip);
-  REQUIRE(playback.additive.front().clip);
+  const auto impact = std::ranges::find_if(playback.additive, [](const auto& layer) {
+    return layer.clip && layer.clip->layer == "impact";
+  });
+  REQUIRE(impact != playback.additive.end());
   CHECK(playback.base.start == Approx(0.02));
-  CHECK(playback.additive.front().start == Approx(0.04));
+  CHECK(impact->start == Approx(0.04));
   const auto evaluate_weapon = [&] {
     const auto shoulder = part(models, hero, "right_arm");
     REQUIRE(shoulder != entt::null);
-    return skeletal::point(models.project(shoulder, models.occupant(hero), false, {}, 0, false)
-                               .rigid.value().position, {0, 1, 0});
+    return skeletal::point(models.project(shoulder, models.occupant(hero), false, {}, false)
+                               .rigid.position, {0, 1, 0});
   };
   const auto first = evaluate_weapon();
   const auto revision = models.pose_revision();
@@ -288,4 +294,35 @@ TEST_CASE("A deferred battlefield frame keeps occurrence times and resamples wit
   models.evaluate(session.presentation_now());
   CHECK(models.pose_revision() != revision);
   CHECK(evaluate_weapon() != first);
+}
+
+TEST_CASE("Battlefield events select anatomical actions and equipment motion", "[mobile][animation][events]") {
+  BattlefieldModels models;
+  entt::registry source;
+  const auto hero = source.create();
+  const auto scorpion = source.create();
+  EquipmentAppearance gear;
+  gear.mainhand = HandVisual::Axe;
+  models.assign({hero, false, true, false, std::nullopt, gear}, {});
+  models.assign({scorpion, true, true, false, fl::monster::MonsterKind::SandScorpion, {}}, {});
+
+  using fl::events::SkillCastStarted;
+  using fl::skills::SkillId;
+  models.receive({{1, 0.02}, 0, SkillCastStarted{hero, SkillId::Thump}});
+  models.receive({{1, 0.02}, 1, SkillCastStarted{scorpion, SkillId::VenomNeedle}});
+  CHECK(models.playback(hero)->base.clip->id() == "humanoid_axe");
+  CHECK(models.playback(scorpion)->base.clip->id() == "scorpion_ranged");
+
+  models.receive({{2, 0.04}, 2, AttackMissed{scorpion}});
+  models.receive({{2, 0.04}, 3, CombatantLevelledUp{hero}});
+  for (const auto [actor, clip] : {std::pair{scorpion, "scorpion_evade"}, std::pair{hero, "humanoid_level_up"}})
+    CHECK(std::ranges::any_of(models.playback(actor)->additive, [clip](const auto& cursor) {
+      return cursor.clip && cursor.clip->id() == clip;
+    }));
+
+  models.celebrate({3, 0.06});
+  models.end_encounter({3, 0.06});
+  REQUIRE(models.contains(hero));
+  CHECK(models.playback(hero)->base.clip->id() == "humanoid_victory");
+  CHECK_FALSE(models.contains(scorpion));
 }
