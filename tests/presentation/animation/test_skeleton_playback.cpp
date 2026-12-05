@@ -266,7 +266,7 @@ TEST_CASE("renderer transforms handle facing, scale and normals in one world tra
 TEST_CASE("an incompatible embedded rig version produces a diagnostic", "[animation]") {
   auto bytes = std::vector<unsigned char>(std::begin(battlefield_rigs), std::end(battlefield_rigs));
   bytes[5] ^= 1;
-  REQUIRE_THROWS_WITH(RigLibrary(bytes), "incompatible Fairlanes rig archive version");
+  REQUIRE_THROWS_WITH(RigLibrary(bytes), "incompatible Manyfold rig archive version");
 }
 
 TEST_CASE("Synthetic frame cadences sample the same blended pose at the same time",

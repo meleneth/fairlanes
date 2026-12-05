@@ -1,80 +1,48 @@
 #include "fl/presentation/animation/assets.hpp"
 
 #include "battlefield_rigs.hpp"
-#include "manyfold/animation/archive_format.hpp"
+#include "manyfold/rig.hpp"
 
 #include <algorithm>
-#include <cmath>
 #include <stdexcept>
+#include <utility>
 
 #include <ozz/animation/runtime/local_to_model_job.h>
-#include <ozz/base/containers/string_archive.h>
-#include <ozz/base/io/archive.h>
-#include <ozz/base/io/stream.h>
-#include <ozz/base/maths/math_archive.h>
 
 namespace fl::presentation::animation {
 namespace {
 using ozz::math::simd_float4::Load;
 using ozz::math::StorePtrU;
 
-Role read_role(const ozz::string& role) {
+Role read_role(std::string_view role) {
   if (role == "-") return Role::Custom;
   if (role == "idle") return Role::Idle;
   if (role == "attack") return Role::Attack;
   if (role == "cast") return Role::Cast;
   if (role == "death") return Role::Death;
   if (role == "hit") return Role::Hit;
-  throw std::runtime_error("unknown playback role " + std::string(role.c_str()));
+  throw std::runtime_error("unknown playback role " + std::string(role));
 }
 
 std::size_t base_index(Role role) {
   return static_cast<std::size_t>(role) - static_cast<std::size_t>(Role::Idle);
 }
 
-void read_clip(ozz::io::IArchive& input, Rig& rig) {
+void install_clip(manyfold::Clip&& source, Rig& rig) {
   auto& clip = rig.clips.emplace_back();
-  ozz::string role, layer;
-  std::uint32_t masks{}, markers{};
-  input >> role;
-  input >> layer;
-  input >> clip.loop;
-  input >> clip.additive;
-  input >> clip.rate;
-  input >> clip.transition;
-  input >> masks;
-  input >> markers;
-  clip.role = read_role(role);
-  clip.layer = layer.c_str();
-  const auto joints = static_cast<std::size_t>(rig.skeleton.num_joints());
-  if (masks > joints || markers > 1'000'000 ||
-      !std::isfinite(clip.rate) || clip.rate <= 0 ||
-      !std::isfinite(clip.transition) || clip.transition < 0)
-    throw std::runtime_error("invalid clip metadata");
-  if (masks != 0) {
+  clip.role = read_role(source.role);
+  clip.layer = std::move(source.layer);
+  clip.loop = source.loop;
+  clip.additive = source.additive;
+  clip.rate = source.rate;
+  clip.transition = source.transition;
+  clip.motion = std::move(source.motion);
+  if (!source.mask.empty()) {
     std::vector<std::array<float, 4>> weights(static_cast<std::size_t>(rig.skeleton.num_soa_joints()));
-    for (std::uint32_t i = 0; i < masks; ++i) {
-      std::uint32_t joint{};
-      float weight{};
-      input >> joint;
-      input >> weight;
-      if (joint >= joints || !(weight >= 0 && weight <= 1))
-        throw std::runtime_error("invalid clip joint mask");
-      weights[joint / 4][joint % 4] = weight;
-    }
+    for (const auto& [joint, weight] : source.mask) weights[joint / 4][joint % 4] = weight;
     for (const auto& row : weights) clip.weights.push_back(Load(row[0], row[1], row[2], row[3]));
   }
-  for (std::uint32_t i = 0; i < markers; ++i) {
-    ozz::string name;
-    float time{};
-    input >> name;
-    input >> time;
-    clip.markers.push_back({name.c_str(), time});
-  }
-  if (!input.TestTag<ozz::animation::Animation>()) throw std::runtime_error("missing ozz clip");
-  input >> clip.motion;
-  if (clip.motion.num_tracks() != rig.skeleton.num_joints() || !(clip.motion.duration() > 0))
-    throw std::runtime_error("incompatible ozz clip " + std::string(clip.id()));
+  for (auto& [name, time] : source.markers) clip.markers.push_back({std::move(name), time});
   if (clip.additive) {
     if (clip.role != Role::Custom && clip.role != Role::Hit)
       throw std::runtime_error("additive layer has a base role");
@@ -89,14 +57,8 @@ void read_clip(ozz::io::IArchive& input, Rig& rig) {
   }
 }
 
-void read_rig(ozz::io::IArchive& input, Rig& rig) {
-  if (!input.TestTag<ozz::animation::Skeleton>()) throw std::runtime_error("missing ozz skeleton");
-  input >> rig.skeleton;
-  if (rig.skeleton.num_joints() <= 0) throw std::runtime_error("invalid ozz skeleton");
-  std::uint32_t sockets{}, clips{};
-  input >> sockets;
-  input >> clips;
-  if (sockets > 1'000'000 || clips > 1'000'000) throw std::runtime_error("invalid rig record count");
+void install_rig(manyfold::Rig&& source, Rig& rig) {
+  rig.skeleton = std::move(source.skeleton);
   const auto joints = static_cast<std::size_t>(rig.skeleton.num_joints());
   rig.inverse_bind.resize(joints);
   ozz::animation::LocalToModelJob bind;
@@ -109,19 +71,12 @@ void read_rig(ozz::io::IArchive& input, Rig& rig) {
     matrix = ozz::math::Invert(matrix, &invertible);
     if (!ozz::math::AreAllTrue1(invertible)) throw std::runtime_error("singular bind joint");
   }
-  for (std::uint32_t i = 0; i < sockets; ++i) {
-    ozz::string name;
-    std::uint32_t joint{};
-    ozz::math::Transform local;
-    input >> name;
-    input >> joint;
-    input >> local;
-    if (joint >= joints ||
-        !rig.sockets.emplace(name.c_str(), Socket{joint, Matrix::FromAffine(local)}).second)
-      throw std::runtime_error("invalid socket " + std::string(name.c_str()));
+  for (const auto& socket : source.sockets) {
+    if (!rig.sockets.emplace(socket.name, Socket{socket.joint, Matrix::FromAffine(socket.local)}).second)
+      throw std::runtime_error("duplicate socket " + socket.name);
   }
-  rig.clips.reserve(clips);
-  for (std::uint32_t i = 0; i < clips; ++i) read_clip(input, rig);
+  rig.clips.reserve(source.clips.size());
+  for (auto& clip : source.clips) install_clip(std::move(clip), rig);
   std::sort(rig.additive_layers.begin(), rig.additive_layers.end());
   std::sort(rig.hit_layers.begin(), rig.hit_layers.end(),
             [](const Clip* a, const Clip* b) { return a->layer < b->layer; });
@@ -149,26 +104,13 @@ const Clip* Rig::base(Role role) const {
 RigLibrary::RigLibrary() : RigLibrary(battlefield_rigs) {}
 
 RigLibrary::RigLibrary(std::span<const unsigned char> bytes) {
-  if (bytes.size() < 13) throw std::runtime_error("missing Fairlanes rig archive header");
-  ozz::io::MemoryStream stream;
-  if (stream.Write(bytes.data(), bytes.size()) != bytes.size() || stream.Seek(0, ozz::io::Stream::kSet) != 0)
-    throw std::runtime_error("cannot read embedded Fairlanes rig archive");
-  ozz::io::IArchive input{&stream};
-  std::uint32_t magic{}, version{}, rigs{};
-  input >> magic;
-  input >> version;
-  input >> rigs;
-  if (magic != manyfold::animation::archive::magic || version != manyfold::animation::archive::version || rigs > 1'000'000)
-    throw std::runtime_error("incompatible Fairlanes rig archive version");
-  for (std::uint32_t i = 0; i < rigs; ++i) {
-    ozz::string name;
-    input >> name;
-    const auto [entry, inserted] = rigs_.try_emplace(name.c_str());
-    if (!inserted) throw std::runtime_error("duplicate animation rig " + std::string(name.c_str()));
+  for (auto& source : manyfold::decode_rig_archive(std::as_bytes(bytes))) {
+    const auto [entry, inserted] = rigs_.try_emplace(source.name);
+    if (!inserted) throw std::runtime_error("duplicate animation rig " + source.name);
     try {
-      read_rig(input, entry->second);
+      install_rig(std::move(source), entry->second);
     } catch (const std::runtime_error& error) {
-      throw std::runtime_error("animation rig " + std::string(name.c_str()) + " / " + error.what());
+      throw std::runtime_error("animation rig " + source.name + " / " + error.what());
     }
   }
 }
