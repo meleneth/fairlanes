@@ -2,11 +2,14 @@
 
 #include "fl/presentation/animation/assets.hpp"
 
-#include <array>
+#include <cstddef>
 #include <cstdint>
 #include <functional>
 #include <memory>
+#include <string_view>
 #include <utility>
+#include <variant>
+#include <vector>
 
 #include <boost/sml.hpp>
 #include <entt/entity/registry.hpp>
@@ -14,7 +17,7 @@
 #include <ozz/animation/runtime/sampling_job.h>
 
 namespace fl::presentation::animation {
-using Time = double; // presentation seconds, derived from the session beat clock
+using Time = double; // continuous presentation seconds
 
 struct Attack {
   std::string_view clip{};
@@ -25,7 +28,12 @@ struct Cast {
 struct Hit {};
 struct Die {};
 struct Revive {};
-struct ClipCompleted {};
+struct ClipCompleted {
+  entt::entity actor;
+  std::string_view clip;
+  std::uint64_t instance;
+  Time time;
+};
 struct EncounterEnded {};
 
 namespace playback {
@@ -61,11 +69,14 @@ struct ClipCursor {
   Time elapsed_at_start{};
   Time rate{1};
   Time reported{-1};
+  std::uint64_t instance{};
+  bool completed{};
 
   [[nodiscard]] Time elapsed(Time now) const;
   [[nodiscard]] Time deadline() const;
+  [[nodiscard]] Time time_at(Time clip_elapsed) const;
   [[nodiscard]] float phase(Time now) const;
-  void start_clip(const Clip* next, Time now, Time speed);
+  void start_clip(const Clip* next, Time now, Time speed, std::uint64_t identity);
   void change_speed(Time now, Time speed);
 };
 
@@ -74,12 +85,14 @@ struct AnimationPlayback {
   ClipCursor base;
   std::vector<ClipCursor> additive;
   Time evaluated_at{};
-  Time transition_started{};
+  Time transition_anchor{};
+  Time transition_elapsed{};
   float transition_duration{};
   Time speed{1};
   bool frozen{};
 
   [[nodiscard]] Role role() const;
+  [[nodiscard]] Time blend_elapsed(Time now) const;
 };
 
 using LocalPose = std::vector<ozz::math::SoaTransform>;
@@ -94,6 +107,7 @@ struct SkeletonPose {
   std::vector<LayerSample> additive;
   std::vector<ozz::animation::BlendingJob::Layer> additive_inputs;
   std::vector<Matrix> model_joints;
+  Time sampled_at{};
 
   explicit SkeletonPose(const Rig& rig);
 };
@@ -111,27 +125,41 @@ struct MarkerReached {
   entt::entity actor;
   std::string_view clip;
   std::string_view marker;
+  std::uint64_t instance;
+  // Inclusive first and last crossings. Period is zero for a single crossing.
   Time time;
+  Time last_time;
+  Time period;
 };
+using PlaybackEvent = std::variant<ClipCompleted, MarkerReached>;
 
 class AnimationSystem {
   entt::registry& registry_;
-  std::function<void(const MarkerReached&)> marker_sink_;
-  std::uint64_t next_association_{};
+  std::function<void(const PlaybackEvent&)> events_;
+  struct PendingMarker {
+    MarkerReached event;
+    std::size_t order;
+  };
+  std::vector<PendingMarker> markers_;
+  std::uint64_t next_association_{}, next_clip_instance_{};
 
   [[nodiscard]] const Clip* action_clip(entt::entity actor, Role role,
                                         std::string_view choice) const;
 
-  void report_markers(entt::entity actor, ClipCursor& cursor, Time now) const;
+  void collect_markers(entt::entity actor, ClipCursor& cursor, Time now);
+  void report_markers();
+  ClipCompleted complete(entt::entity actor, ClipCursor& cursor, Time due) const;
   void begin_base(entt::entity actor, const Clip* next, Time now, bool immediate = false);
   void advance(entt::entity actor, Time now);
   void sample(entt::entity actor, Time now);
   void start_additive(entt::entity actor, const Clip& clip, Time now);
 
 public:
+  // Observers receive a value for the current crossing and can enqueue work
+  // for later. They must not mutate the animation world during dispatch.
   explicit AnimationSystem(entt::registry& registry,
-                           std::function<void(const MarkerReached&)> marker_sink = {})
-      : registry_{registry}, marker_sink_{std::move(marker_sink)} {}
+                           std::function<void(const PlaybackEvent&)> events = {})
+      : registry_{registry}, events_{std::move(events)} {}
 
   void assign(entt::entity actor, const Rig& rig, Time now, bool alive = true);
   void release(entt::entity actor);

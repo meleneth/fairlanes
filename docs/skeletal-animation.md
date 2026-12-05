@@ -120,9 +120,20 @@ role is a finite additive layer. An additive clip needs a layer name other than
 mask, every joint receives full layer weight. Layers blend in lexical order by
 layer name. Appending a library clip without
 a role allows the presentation system to select it by name for a compatible
-attack, cast, or additive layer. The marker callback receives a clip name,
-marker name, actor, and presentation time. Markers are delivered once per
-crossing in each active clip, including crossings over a skipped frame or loop.
+attack, cast, or additive layer. Presentation playback events carry the actor,
+clip, playback instance, and logical time. A finite clip publishes completion
+once if it reaches its end. Interrupted and destroyed clips release their
+cursors and any unreached boundaries.
+
+Marker events cover crossings since the previous evaluation. For loops they
+can contain an inclusive first and last crossing with the spacing between
+them, so a long frame needs at most one report per authored marker between
+completion boundaries. A marker at the duration belongs to the ending cycle
+and a marker at zero belongs to the starting cycle. If both are authored, both
+are reported at the shared wrap boundary. Reports for an actor are ordered by
+first crossing within each update segment, with the base layer then lexical
+layer order breaking cross-layer ties. Consumers can use the timestamps and
+spacing when they need to enumerate a batch.
 
 ## Asset generation and ownership
 
@@ -178,7 +189,10 @@ reaction and interrupting the base state. Revival restores idle. Freeze holds
 the displayed pose while elapsed-time completion continues. Thaw samples the
 current pose, and an encounter ending clears transient layers and frozen state.
 A cast or attack that completes enters idle at its exact deadline, before
-sampling the remaining elapsed time. A completed death holds its final pose.
+sampling the remaining elapsed time. Additive layers complete on their own
+deadlines. A completed death holds its final pose. Due playback boundaries are
+resolved before a domain event at the same timestamp. A clip rate change anchors
+the elapsed clip, blend, and layer time before applying the new rate.
 
 The simulation scheduler still commits whole beats. Presentation reads the
 same scheduler's fractional carry along with the committed beat. Dividing by
@@ -196,8 +210,10 @@ fraction. SDL applies elapsed time up to a control input's timestamp before the
 input changes rate or pause state. Late input whose timestamp has already been
 sampled takes effect at the current input boundary. The SDL client samples ozz
 at the current presentation time once for the battlefield and inspection
-portrait. Explicit beat replay provides the same logical occurrence timestamps
-without reading the renderer or a wall clock. Existing decals and spell effects
+portrait. Encounter changes reset transient playback while keeping the session
+clock. Switching sessions uses the selected session's timeline. Explicit beat
+replay provides logical occurrence timestamps without reading the renderer or
+a wall clock. Existing decals and spell effects
 continue to use their simulation-authored time.
 
 ## GPU skinning boundary

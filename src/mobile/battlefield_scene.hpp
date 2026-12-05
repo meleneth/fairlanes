@@ -86,7 +86,7 @@ class BattlefieldScene {
   struct HitRegion { entt::entity entity; Rect bounds; float depth; bool hostile; };
   std::vector<HitRegion> hit_regions_;
   const BattlefieldModels& models_;
-  std::uint64_t model_revision_{};
+  std::uint64_t pose_revision_{};
   bool animation_debug_{};
   std::array<std::vector<Vertex>, material_count> groups_;
   std::vector<Vertex> geometry_buffer_;
@@ -720,7 +720,7 @@ class BattlefieldScene {
     };
     const auto frame = models_.sampled_at();
     char timing[128];
-    std::snprintf(timing, sizeof(timing), "Beat %llu  Presentation %.3fs  Pose %llu",
+    std::snprintf(timing, sizeof(timing), "Beat %llu  Presentation %.3fs  Pose revision %llu",
                   static_cast<unsigned long long>(frame.beat), frame.seconds,
                   static_cast<unsigned long long>(models_.pose_revision()));
     label(renderer, bounds.x + 4.f, bounds.y + bounds.h - theme::log_row_height, timing, {217, 255, 232});
@@ -753,6 +753,11 @@ class BattlefieldScene {
       };
       caption(state->base);
       for (const auto& layer : state->additive) caption(layer);
+      if (state->frozen) {
+        char frozen[64];
+        std::snprintf(frozen, sizeof(frozen), "Pose held at %.3fs", models_.pose_sample_time(actor.entity));
+        label(renderer, at.x, y, frozen, {217, 255, 232});
+      }
     }
   }
 
@@ -794,13 +799,13 @@ public:
     if(!gallery_index && !portrait) angle=static_cast<float>(roster.beat%7200ULL)/static_cast<float>(seerin::BEATS_PER_SEC);
     if (!roster_ || *roster_!=roster || gallery_index_!=gallery_index ||
         portrait_mode_ != portrait || (!gallery_index && angle!=gallery_angle_) ||
-        (!gallery_index && model_revision_ != models_.pose_revision())) {
+        (!gallery_index && pose_revision_ != models_.pose_revision())) {
       if (!upload_geometry(roster,gallery_index,angle,portrait)) return false;
       roster_=roster;
       gallery_index_=gallery_index;
       gallery_angle_=angle;
       portrait_mode_=portrait;
-      model_revision_ = models_.pose_revision();
+      pose_revision_ = models_.pose_revision();
     }
     float sx=1,sy=1;
     SDL_GetRenderScale(renderer,&sx,&sy);

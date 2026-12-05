@@ -5,8 +5,10 @@
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <cmath>
 #include <iterator>
+#include <span>
 #include <stdexcept>
 #include <string_view>
 #include <vector>
@@ -21,8 +23,20 @@ struct Scene {
   RigLibrary assets{battlefield_rigs};
   entt::registry registry;
   std::vector<MarkerReached> markers;
-  AnimationSystem animation{registry,
-                            [this](const MarkerReached& marker) { markers.push_back(marker); }};
+  std::vector<ClipCompleted> completions;
+  AnimationSystem animation{registry, [this](const PlaybackEvent& event) {
+                              if (const auto* marker = std::get_if<MarkerReached>(&event))
+                                markers.push_back(*marker);
+                              else
+                                completions.push_back(std::get<ClipCompleted>(event));
+                            }};
+
+  [[nodiscard]] std::vector<MarkerReached> markers_named(std::string_view name) const {
+    std::vector<MarkerReached> found;
+    std::copy_if(markers.begin(), markers.end(), std::back_inserter(found),
+                 [name](const MarkerReached& marker) { return marker.marker == name; });
+    return found;
+  }
 
   entt::entity actor(std::string_view model = "humanoid", bool alive = true) {
     const auto entity = registry.create();
@@ -134,13 +148,16 @@ TEST_CASE("transitions are continuous and skipped frames resolve clip completion
   CHECK(coarse.playback(a).role() == Role::Idle);
   CHECK(coarse.playback(a).base.start == Approx(0.62).margin(1e-5));
   near(coarse.mesh(a, "weapon"), detailed.mesh(b, "weapon"));
-  REQUIRE(coarse.markers.size() == 1);
-  REQUIRE(detailed.markers.size() == 1);
-  CHECK(coarse.markers.front().marker == "follow_through");
-  CHECK(coarse.markers.front().time == Approx(detailed.markers.front().time));
+  const auto coarse_swing = coarse.markers_named("follow_through");
+  const auto detailed_swing = detailed.markers_named("follow_through");
+  REQUIRE(coarse_swing.size() == 1);
+  REQUIRE(detailed_swing.size() == 1);
+  CHECK(coarse_swing.front().time == Approx(detailed_swing.front().time));
   coarse.animation.evaluate(10000);
   CHECK(coarse.playback(a).role() == Role::Idle);
-  CHECK(coarse.markers.size() == 1);
+  CHECK(coarse.markers_named("follow_through").size() == 1);
+  REQUIRE(coarse.completions.size() == 1);
+  CHECK(coarse.completions.front().time == Approx(0.62));
 }
 
 TEST_CASE("masked hit reactions coexist with attacks and death preempts every layer",
@@ -244,4 +261,157 @@ TEST_CASE("an incompatible embedded rig version produces a diagnostic", "[animat
   auto bytes = std::vector<unsigned char>(std::begin(battlefield_rigs), std::end(battlefield_rigs));
   bytes[5] ^= 1;
   REQUIRE_THROWS_WITH(RigLibrary(bytes), "incompatible Fairlanes rig archive version");
+}
+
+TEST_CASE("Synthetic frame cadences sample the same blended pose at the same time",
+          "[animation][clock]") {
+  const auto play = [](std::span<const Time> frames) {
+    Scene scene;
+    const auto hero = scene.actor();
+    scene.animation.request(hero, Attack{}, 0.10);
+    scene.animation.request(hero, Hit{}, 0.16);
+    scene.animation.speed(hero, 2., 0.20);
+    scene.animation.speed(hero, 0.5, 0.24);
+    for (const auto time : frames) scene.animation.evaluate(time);
+    scene.animation.evaluate(0.33);
+    return scene.mesh(hero, "weapon", {0, 0.33F, 0});
+  };
+  const auto coarse = play({});
+  for (const int fps : {12, 30, 60, 144}) {
+    std::vector<Time> frames;
+    for (int frame = 1; frame / static_cast<double>(fps) < 0.09; ++frame)
+      frames.push_back(0.24 + frame / static_cast<double>(fps));
+    near(play(frames), coarse);
+  }
+  const Time irregular[]{0.241, 0.258, 0.266, 0.307};
+  near(play(irregular), coarse);
+}
+
+TEST_CASE("Switching speed preserves phase and active blend progress", "[animation][clock]") {
+  Scene scene;
+  const auto hero = scene.actor();
+  scene.animation.request(hero, Attack{}, 0.10);
+  scene.animation.request(hero, Hit{}, 0.11);
+  scene.animation.evaluate(0.12);
+  const auto before = scene.mesh(hero, "weapon");
+  const auto base_phase = scene.playback(hero).base.phase(0.12);
+  const auto hit_phase = scene.playback(hero).additive.front().phase(0.12);
+  scene.animation.speed(hero, 3., 0.12);
+  CHECK(scene.playback(hero).base.phase(0.12) == Approx(base_phase));
+  CHECK(scene.playback(hero).additive.front().phase(0.12) == Approx(hit_phase));
+  CHECK(scene.playback(hero).blend_elapsed(0.12) == Approx(0.02));
+  scene.animation.evaluate(0.12);
+  near(scene.mesh(hero, "weapon"), before);
+  scene.animation.evaluate(0.13);
+  CHECK(scene.playback(hero).blend_elapsed(0.13) == Approx(0.05));
+
+  const auto fast = scene.mesh(hero, "weapon");
+  scene.animation.speed(hero, 0.5, 0.13);
+  scene.animation.evaluate(0.13);
+  near(scene.mesh(hero, "weapon"), fast);
+  CHECK(scene.playback(hero).blend_elapsed(0.14) == Approx(0.055));
+}
+
+TEST_CASE("One delayed frame emits crossed completions once in logical order",
+          "[animation][clock]") {
+  Scene scene;
+  const auto hero = scene.actor();
+  scene.animation.request(hero, Attack{}, 0.10);
+  scene.animation.request(hero, Hit{}, 0.14);
+  const auto& state = scene.playback(hero);
+  const auto attack_id = state.base.instance;
+  const auto attack_due = state.base.deadline();
+  const auto hit_id = state.additive.front().instance;
+  const auto hit_due = state.additive.front().deadline();
+  scene.animation.evaluate(0.83);
+  scene.animation.evaluate(0.83);
+  REQUIRE(scene.completions.size() == 2);
+  CHECK(scene.completions[0].instance == hit_id);
+  CHECK(scene.completions[0].time == Approx(hit_due));
+  CHECK(scene.completions[1].instance == attack_id);
+  CHECK(scene.completions[1].time == Approx(attack_due));
+  CHECK(state.role() == Role::Idle);
+  CHECK(state.base.start == Approx(attack_due));
+  CHECK_FALSE(state.additive.front().clip);
+  const auto flinch =
+      std::find_if(scene.markers.begin(), scene.markers.end(),
+                   [](const MarkerReached& marker) { return marker.marker == "flinch_peak"; });
+  const auto swing =
+      std::find_if(scene.markers.begin(), scene.markers.end(),
+                   [](const MarkerReached& marker) { return marker.marker == "follow_through"; });
+  REQUIRE(flinch != scene.markers.end());
+  REQUIRE(swing != scene.markers.end());
+  CHECK(flinch < swing);
+  CHECK(flinch->time == Approx(0.215));
+  CHECK(swing->time == Approx(0.365));
+}
+
+TEST_CASE("Interrupted and removed cursors cannot emit stale events", "[animation][clock]") {
+  Scene scene;
+  const auto hero = scene.actor();
+  scene.animation.request(hero, Attack{}, 0.10);
+  const auto swing = scene.playback(hero).base.instance;
+  scene.animation.request(hero, Cast{}, 0.17);
+  const auto cast = scene.playback(hero).base.instance;
+  scene.animation.request(hero, Die{}, 0.30);
+  const auto death = scene.playback(hero).base.instance;
+  REQUIRE(swing != cast);
+  REQUIRE(cast != death);
+  scene.animation.evaluate(2);
+  scene.animation.evaluate(3);
+  REQUIRE(scene.completions.size() == 1);
+  CHECK(scene.completions.front().instance == death);
+  CHECK(scene.markers_named("follow_through").empty());
+
+  scene.animation.request(hero, Revive{}, 3.);
+  scene.animation.request(hero, Attack{}, 3.1);
+  scene.registry.destroy(hero);
+  scene.animation.evaluate(30.);
+  CHECK(scene.completions.size() == 1);
+  CHECK(scene.markers_named("follow_through").empty());
+}
+
+TEST_CASE("Loop marker batches preserve skipped crossings at bounded cost", "[animation][clock]") {
+  Scene scene;
+  const auto hero = scene.actor();
+  const auto& cursor = scene.playback(hero).base;
+  const auto duration = static_cast<Time>(cursor.clip->motion.duration());
+  scene.animation.evaluate(0);
+  scene.animation.evaluate(duration);
+  scene.animation.evaluate(duration);
+  auto cycles = scene.markers_named("breath_cycle");
+  REQUIRE(cycles.size() == 2);
+  CHECK(cycles[0].time == Approx(0.));
+  CHECK(cycles[1].time == Approx(duration));
+
+  constexpr Time loops = 10'000;
+  scene.animation.evaluate(loops * duration + 0.01);
+  cycles = scene.markers_named("breath_cycle");
+  REQUIRE(cycles.size() == 3);
+  CHECK(cycles.back().time == Approx(2 * duration));
+  CHECK(cycles.back().last_time == Approx(loops * duration));
+  CHECK(cycles.back().period == Approx(duration));
+  CHECK(scene.markers_named("breath_peak").size() == 2);
+  CHECK(scene.completions.empty());
+}
+
+TEST_CASE("Marker and completion times survive retiming between frames", "[animation][clock]") {
+  Scene scene;
+  const auto hero = scene.actor();
+  scene.animation.request(hero, Attack{}, 0.10);
+  const auto instance = scene.playback(hero).base.instance;
+  const auto duration = scene.playback(hero).base.clip->motion.duration();
+  scene.animation.speed(hero, 2., 0.20);
+  scene.animation.evaluate(0.28);
+  CHECK(scene.markers_named("follow_through").empty());
+  scene.animation.evaluate(0.31);
+  const auto markers = scene.markers_named("follow_through");
+  REQUIRE(markers.size() == 1);
+  CHECK(markers.front().instance == instance);
+  CHECK(markers.front().time == Approx(0.2825));
+  scene.animation.evaluate(1.);
+  REQUIRE(scene.completions.size() == 1);
+  CHECK(scene.completions.front().instance == instance);
+  CHECK(scene.completions.front().time == Approx(0.20 + (duration - 0.10) / 2.));
+  CHECK(scene.playback(hero).base.start == Approx(scene.completions.front().time));
 }

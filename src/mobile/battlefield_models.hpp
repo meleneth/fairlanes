@@ -466,6 +466,10 @@ public:
     return registry_.try_get<skeletal::AnimationPlayback>(root(actor));
   }
 
+  [[nodiscard]] double pose_sample_time(entt::entity actor) const {
+    return registry_.get<skeletal::SkeletonPose>(root(actor)).sampled_at;
+  }
+
   template<class Joint, class Socket>
   void debug_rig(entt::entity actor, bool hostile, ModelVector anchor, Joint joint, Socket socket) const {
     const auto owner = root(actor);

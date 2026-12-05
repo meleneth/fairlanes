@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 animation :humanoid_idle, skeleton: :humanoid, role: :idle, duration: 2400, loop: true, transition: 140 do
+  marker :breath_cycle, 0
+  marker :breath_peak, 600
   track :pelvis do
     keyframe 600, translation: [-0.025, 0.025, 0]
     keyframe 1200, translation: [0, 0.012, 0]
@@ -72,6 +74,7 @@ end
 
 animation :humanoid_hit, skeleton: :humanoid, role: :hit, layer: :impact, additive: true,
           duration: 260, transition: 35, mask: { spine: 1, head: 0.8, left_shoulder: 0.45, right_shoulder: 0.45 } do
+  marker :flinch_peak, 75
   track :spine do
     keyframe 75, rotation: [-14, 0, 8], translation: [0, 0, -0.08]
     keyframe 260, rotation: [0, 0, 0], translation: [0, 0, 0]
