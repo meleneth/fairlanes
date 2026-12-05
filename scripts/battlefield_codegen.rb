@@ -10,6 +10,13 @@ class BattlefieldCompiler
   include BattlefieldAnimationCoverage
   MATERIALS = %i[ground cloth metal].freeze
   SHAPES = %i[box oval plane].freeze
+  def self.load_asset(path, rig_only: false)
+    path = File.expand_path(path)
+    compiler = new(File.join(File.dirname(path), 'meshes'), rig_only: rig_only)
+    compiler.instance_eval(File.read(path), path)
+    compiler
+  end
+
   def initialize(mesh_root = nil, rig_only: false)
     @mesh_reader = Manyfold::MeshCompiler.new(mesh_root) if mesh_root
     @rig_only = rig_only
@@ -188,7 +195,7 @@ class BattlefieldCompiler
   # Versioned, deterministic input for the native ozz compiler. Tracks follow
   # skeleton declaration order here and are remapped to ozz joint indices there.
   def generate_rigs
-    Manyfold::RigWriter.generate_rigs(@rigs, @clips, signature: 'fairlanes_rigs')
+    Manyfold::RigWriter.generate_rigs(@rigs, @clips)
   end
 
   def monster_model(kind, of:)
@@ -426,9 +433,8 @@ if $PROGRAM_NAME == __FILE__
   actions = !!ARGV.delete('--actions')
   rig_only = !!ARGV.delete('--rigs') || actions
   input, output = ARGV
-  abort 'usage: battlefield_codegen.rb [--rigs|--actions] INPUT OUTPUT' unless input && output
-  compiler = BattlefieldCompiler.new(File.expand_path("../meshes", File.dirname(input)), rig_only: rig_only)
-  compiler.instance_eval(File.read(input), input)
+  abort 'usage: battlefield_codegen.rb [--rigs|--actions] ASSET_RB OUTPUT' unless input && output
+  compiler = BattlefieldCompiler.load_asset(input, rig_only: rig_only)
   generated = if actions
                 $LOAD_PATH.unshift(File.expand_path("../ruby/fairlanes_content/lib", __dir__))
                 require "fairlanes_content"

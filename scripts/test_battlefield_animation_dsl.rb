@@ -105,16 +105,11 @@ class BattlefieldAnimationTest < Minitest::Test
   end
 
   def test_production_exports_shared_wolf_and_humanoid_assets
-    source = File.expand_path('../assets/mobile/scenes/woodland.rb', __dir__)
-    meshes = File.expand_path('../meshes', File.dirname(source))
-    load_definitions = lambda do
-      compiled = BattlefieldCompiler.new(meshes, rig_only: true)
-      compiled.instance_eval(File.read(source), source)
-      compiled.generate_rigs
-    end
+    source = File.expand_path('../assets/mobile/asset.rb', __dir__)
+    load_definitions = -> { BattlefieldCompiler.load_asset(source, rig_only: true).generate_rigs }
     definitions = load_definitions.call
     assert_equal definitions, load_definitions.call
-    assert_match(/^fairlanes_rigs 1 [0-9]+$/, definitions)
+    assert_match(/^manyfold_rigs 1 [0-9]+$/, definitions)
     assert_equal 1, definitions.scan(/^wolf [0-9]+ /).size
     assert_match(/^quadruped_lunge attack base /, definitions)
     assert_match(/^humanoid_hit hit impact /, definitions)
@@ -125,10 +120,7 @@ class BattlefieldAnimationTest < Minitest::Test
   end
 
   def production_compiler
-    path = File.expand_path('../assets/mobile/scenes/woodland.rb', __dir__)
-    compiled = BattlefieldCompiler.new(File.expand_path('../meshes', File.dirname(path)), rig_only: true)
-    compiled.instance_eval(File.read(path), path)
-    compiled
+    BattlefieldCompiler.load_asset(File.expand_path('../assets/mobile/asset.rb', __dir__), rig_only: true)
   end
 
   def test_all_declared_models_sockets_and_actions_are_bound

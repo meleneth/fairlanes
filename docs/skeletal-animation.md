@@ -7,6 +7,8 @@ bestiary continues to show static model previews. Battlefield decals, flashes,
 status particles, and Flame Wave use their existing art and effect timelines.
 Press **F8** in the SDL client to inspect joints, bindings, clip phase, and layers.
 
+See [Battlefield asset compilation](manyfold-assets.md) for the SDK and local verification.
+
 ## Author a skeleton and bind parts
 
 The humanoid and wolf families live in [rigs.rb](../assets/mobile/animation/rigs.rb).
@@ -14,7 +16,7 @@ Creature catalogs sit alongside it, grouped by the first biome that uses each ki
 Their `articulated` declarations name parent joints, absolute model-space pivots,
 and exactly one joint per mesh part. The compiler converts absolute pivots into
 parent-local bind transforms.
-The [woodland scene](../assets/mobile/scenes/woodland.rb) binds the existing
+The [battlefield asset declaration](../assets/mobile/asset.rb) binds the existing
 geometry and equipment to those families. A family has one root, named child
 joints, and optional sockets. Joint and socket names share one namespace.
 Declaration order need not match hierarchy order.

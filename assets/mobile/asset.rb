@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 # Prototype models in local coordinates, facing +Z. Parts are independently named.
-rigs = File.expand_path("../animation/rigs.rb", __dir__)
+rigs = File.expand_path("animation/rigs.rb", __dir__)
 instance_eval(File.read(rigs), rigs)
 
 model :chibi do
@@ -719,11 +719,11 @@ model :cactus do
   part :tip, shape: :oval, at: [0.7,1.2,0], size: [0.14,0.42,0.14], material: :ground, tint: [0.38,0.57,0.29]
 end
 %w[woodland plains murky_swamp caves desert later_cycles].each do |catalog|
-  creature_catalog(File.expand_path("../animation/#{catalog}.rb", __dir__))
+  creature_catalog(File.expand_path("animation/#{catalog}.rb", __dir__))
 end
 
-animation_catalog(File.expand_path("../animation/clips.rb", __dir__))
-animation_catalog(File.expand_path("../animation/actions.rb", __dir__))
+animation_catalog(File.expand_path("animation/clips.rb", __dir__))
+animation_catalog(File.expand_path("animation/actions.rb", __dir__))
 
 scene :woodland_clearing do
   formation

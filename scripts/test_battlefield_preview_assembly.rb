@@ -15,10 +15,7 @@ class BattlefieldPreviewAssemblyTest < Minitest::Test
     mesh_root = File.join(ASSETS, 'meshes')
     @mesh_reader = Manyfold::MeshCompiler.new(mesh_root)
     @uv_masks = {}
-    @compiler = BattlefieldCompiler.new(mesh_root)
-    Dir.glob(File.join(ASSETS, 'scenes', '*.rb')).sort.each do |path|
-      @compiler.instance_eval(File.read(path), path)
-    end
+    @compiler = BattlefieldCompiler.load_asset(File.join(ASSETS, 'asset.rb'))
     @models = @compiler.preview_models
   end
 

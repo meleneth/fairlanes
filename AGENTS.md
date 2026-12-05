@@ -680,6 +680,11 @@ or combat bonus. Definitions/effects and progression-gate rules remain open.
 
 ## Compile-time dependencies
 
+Manyfold owns battlefield mesh and atlas cooking, Ozz archive compilation and
+decoding, and binary embedding. Fairlanes composes the assets from
+`assets/mobile/asset.rb`. See `docs/manyfold-assets.md` for the ownership
+boundary, local SDK override, and Linux and Android verification commands.
+
 The first combat regression fixture is `woodland_mouse_duel`. The separate
 `fairlanes_regression` executable advances production world beats without wall
 time; `fairlanes --replay` re-simulates a versioned recording in the existing

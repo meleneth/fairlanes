@@ -1,14 +1,18 @@
 manyfold_require_animation_runtime()
 
 set(animation_generated_dir "${CMAKE_CURRENT_BINARY_DIR}/animation")
-set(animation_scene "${CMAKE_CURRENT_SOURCE_DIR}/assets/mobile/scenes/woodland.rb")
-file(GLOB battlefield_meshes CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/assets/mobile/meshes/*.obj")
-file(GLOB creature_animation_catalogs CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/assets/mobile/animation/*.rb")
+set(battlefield_dir "${CMAKE_CURRENT_SOURCE_DIR}/assets/mobile")
+set(battlefield_asset "${battlefield_dir}/asset.rb")
+file(GLOB battlefield_meshes CONFIGURE_DEPENDS "${battlefield_dir}/meshes/*.obj")
+file(GLOB creature_animation_catalogs CONFIGURE_DEPENDS "${battlefield_dir}/animation/*.rb")
 list(REMOVE_ITEM creature_animation_catalogs
-  "${CMAKE_CURRENT_SOURCE_DIR}/assets/mobile/animation/clips.rb"
-  "${CMAKE_CURRENT_SOURCE_DIR}/assets/mobile/animation/actions.rb")
+  "${battlefield_dir}/animation/clips.rb"
+  "${battlefield_dir}/animation/actions.rb")
+# A removed file changes the input inventory even when every remaining file is older.
+string(JOIN "\n" model_inventory ${battlefield_meshes} ${creature_animation_catalogs})
+file(CONFIGURE OUTPUT "${animation_generated_dir}/inputs.txt" CONTENT "${model_inventory}\n")
 set(model_dsl_sources
-  "${animation_scene}" ${creature_animation_catalogs}
+  "${battlefield_asset}" "${animation_generated_dir}/inputs.txt" ${creature_animation_catalogs}
   scripts/battlefield_codegen.rb
   scripts/battlefield_animation_coverage.rb scripts/manyfold_sdk.rb
   "${manyfold_SOURCE_DIR}/ruby/lib/manyfold/mesh.rb"
@@ -19,7 +23,7 @@ add_custom_command(
   OUTPUT "${animation_generated_dir}/battlefield_content.hpp"
   COMMAND "${CMAKE_COMMAND}" -E make_directory "${animation_generated_dir}"
   COMMAND ${FAIRLANES_ASSET_RUBY_COMMAND} "${CMAKE_CURRENT_SOURCE_DIR}/scripts/battlefield_codegen.rb"
-    "${animation_scene}" "${animation_generated_dir}/battlefield_content.hpp"
+    "${battlefield_asset}" "${animation_generated_dir}/battlefield_content.hpp"
   DEPENDS ${model_dsl_sources} ${battlefield_meshes}
   VERBATIM
 )
@@ -28,7 +32,7 @@ add_custom_command(
   OUTPUT "${animation_generated_dir}/battlefield_actions.hpp"
   COMMAND "${CMAKE_COMMAND}" -E make_directory "${animation_generated_dir}"
   COMMAND ${FAIRLANES_ASSET_RUBY_COMMAND} "${CMAKE_CURRENT_SOURCE_DIR}/scripts/battlefield_codegen.rb"
-    --actions "${animation_scene}" "${animation_generated_dir}/battlefield_actions.hpp"
+    --actions "${battlefield_asset}" "${animation_generated_dir}/battlefield_actions.hpp"
   DEPENDS ${model_dsl_sources} ${animation_content_dsl}
     assets/mobile/animation/clips.rb assets/mobile/animation/actions.rb
     scripts/fairlanes_content_declarations.rb
@@ -41,7 +45,7 @@ add_custom_command(
   OUTPUT "${animation_generated_dir}/rigs.txt"
   COMMAND "${CMAKE_COMMAND}" -E make_directory "${animation_generated_dir}"
   COMMAND ${FAIRLANES_ASSET_RUBY_COMMAND} "${CMAKE_CURRENT_SOURCE_DIR}/scripts/battlefield_codegen.rb"
-    --rigs "${animation_scene}" "${animation_generated_dir}/rigs.txt"
+    --rigs "${battlefield_asset}" "${animation_generated_dir}/rigs.txt"
   DEPENDS ${model_dsl_sources} assets/mobile/animation/clips.rb assets/mobile/animation/actions.rb
   VERBATIM
 )

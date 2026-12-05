@@ -1127,6 +1127,8 @@ if(FL_BUILD_TESTS)
   catch_discover_tests(fairlanes_animation_tests)
   add_test(NAME fairlanes_animation_dsl
     COMMAND ${FAIRLANES_ASSET_RUBY_COMMAND} "${CMAKE_SOURCE_DIR}/scripts/test_battlefield_animation_dsl.rb")
+  add_test(NAME fairlanes_battlefield_atlas
+    COMMAND ${FAIRLANES_ASSET_RUBY_COMMAND} "${CMAKE_SOURCE_DIR}/scripts/test_battlefield_atlas.rb")
 
   if(ENABLE_COVERAGE)
     add_dependencies(coverage fairlanes_tests)
