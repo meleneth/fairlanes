@@ -390,7 +390,9 @@ if(ANDROID OR FAIRLANES_BUILD_SDL OR FL_BUILD_TESTS)
   if(NOT RUBY_EXECUTABLE)
     message(FATAL_ERROR "Host Ruby is required to compile Manyfold battlefield assets")
   endif()
-  file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/cmake/manyfold-revision.txt" manyfold_revision LIMIT_COUNT 1)
+  set(manyfold_pin "${CMAKE_CURRENT_SOURCE_DIR}/cmake/manyfold-revision.txt")
+  set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${manyfold_pin}")
+  file(STRINGS "${manyfold_pin}" manyfold_revision LIMIT_COUNT 1)
   CPMAddPackage(
     NAME manyfold
     GITHUB_REPOSITORY meleneth/manyfold
