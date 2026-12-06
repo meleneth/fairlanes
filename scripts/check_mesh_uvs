@@ -1,19 +1,16 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
-require_relative 'manyfold_sdk'
-require 'manyfold/mesh'
+require_relative 'battlefield_asset_sources'
 require_relative 'battlefield_uv_audit'
-root = File.expand_path('../assets/mobile/meshes', __dir__)
-reader = Manyfold::MeshCompiler.new(root)
+assets = BattlefieldAssetSources.new
 failures = 0
-paths = Dir.glob(File.join(root,'*.obj')).sort
-paths.each do |path|
-  name = File.basename(path,'.obj')
-  issues = BattlefieldUvAudit.issues(reader.read(name))
+keys = assets.mesh_keys
+keys.each do |name|
+  issues = BattlefieldUvAudit.issues(assets.read_mesh(name))
   next if issues.empty?
   failures += 1
   puts "#{name}: #{issues.size} UV issues"
   issues.first(5).each { |issue| puts "  #{issue}" }
 end
-puts "#{paths.size} meshes audited; #{failures} failed"
+puts "#{keys.size} meshes audited; #{failures} failed"
 exit(failures.zero? ? 0 : 1)

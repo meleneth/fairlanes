@@ -1,24 +1,26 @@
 # frozen_string_literal: true
 # Host-only scene compiler. No SDL or Ruby runtime dependency in generated data.
 require_relative "manyfold_sdk"
-require "manyfold/mesh"
+require_relative "battlefield_asset_sources"
 require "manyfold/animation"
 require "manyfold/rig_writer"
 require_relative "battlefield_animation_coverage"
 
 class BattlefieldCompiler
   include BattlefieldAnimationCoverage
+  attr_reader :assets
+
   MATERIALS = %i[ground cloth metal].freeze
   SHAPES = %i[box oval plane].freeze
   def self.load_asset(path, rig_only: false)
     path = File.expand_path(path)
-    compiler = new(File.join(File.dirname(path), 'meshes'), rig_only: rig_only)
+    compiler = new(assets: BattlefieldAssetSources.new, rig_only: rig_only)
     compiler.instance_eval(File.read(path), path)
     compiler
   end
 
-  def initialize(mesh_root = nil, rig_only: false)
-    @mesh_reader = Manyfold::MeshCompiler.new(mesh_root) if mesh_root
+  def initialize(assets: nil, rig_only: false)
+    @assets = assets
     @rig_only = rig_only
     @skeletons, @rigs, @clips, @model_rigs = {}, {}, {}, {}
     @meshes = {}
@@ -55,6 +57,38 @@ class BattlefieldCompiler
       joints[joint] = [parent, Manyfold::Animation.transform(values, where, defaults: rest)]
     end
     register_rig(rig, name, joints, family.sockets)
+  end
+
+  def import_skeleton(reference, as:)
+    id = assets.find(reference, :rig)
+    @skeletons[as] = assets.graph.skeletons.fetch(id)
+  end
+
+  def import_clips(reference, as:, roles:)
+    return unless @rig_only
+    id = assets.find(reference, :rig)
+    assets.graph.clips_for(id).each do |name, (clip, _)|
+      raise ArgumentError, "unexpected rig for #{name}" unless clip.family == as
+      register_clip(name, clip, roles[name])
+    end
+  end
+
+  def import_model(reference, as:)
+    id = assets.find(reference, :model)
+    definition = assets.graph.models.fetch(id)
+    model(as) do
+      rig = definition[:rig]
+      skeleton(assets.graph.rigs.fetch(rig).first) if rig
+      definition.fetch(:parts).each do |name, fields|
+        resolved = fields.dup
+        %i[mesh texture].each do |kind|
+          next unless fields[kind]
+          key = fields.fetch(kind).split(":", 2).last.split("/", 2).last
+          resolved[kind] = kind == :mesh ? key.to_sym : key
+        end
+        part(name, **resolved)
+      end
+    end
   end
 
   # Creature kits are drawn in model space. Describe each joint's absolute
@@ -178,15 +212,20 @@ class BattlefieldCompiler
     where = "animation #{name}"
     Manyfold::Animation.id(name, where)
     family = @skeletons.fetch(skeleton) { raise ArgumentError, "#{where}: unknown skeleton #{skeleton}" }
+    clip = Manyfold::Animation::Clip.new(name, skeleton, family, **settings, &block)
+    register_clip(name, clip, role)
+  end
+
+  def register_clip(name, clip, role)
+    where = "animation #{name}"
     raise ArgumentError, "#{where}: duplicate clip" if @clips.key?(name)
     if role && !%i[idle attack cast death hit].include?(role)
       raise ArgumentError, "#{where}: unknown playback role #{role}"
     end
-    clip = Manyfold::Animation::Clip.new(name, skeleton, family, **settings, &block)
     if role && ((role == :hit) != clip.additive? || (role == :idle) != clip.loop)
       raise ArgumentError, "#{where}: role #{role} has incompatible looping or layer"
     end
-    if role && @clips.values.any? { |other, key| other.family == skeleton && key == role && other.layer == clip.layer }
+    if role && @clips.values.any? { |other, key| other.family == clip.family && key == role && other.layer == clip.layer }
       raise ArgumentError, "#{where}: duplicate #{role} role in #{clip.layer}"
     end
     @clips[name] = [clip, role]
@@ -235,8 +274,8 @@ class BattlefieldCompiler
     [at,size,tint].each { |v| raise ArgumentError, "expected finite vec3" unless v.size == 3 && v.all? { |n| n.is_a?(Numeric) && n.finite? } }
     raise ArgumentError, "invalid dimensions" unless size.all?(&:positive?) && repeat.is_a?(Numeric) && repeat.finite? && repeat.positive?
     if mesh
-      raise ArgumentError, "mesh root required" unless @mesh_reader
-      @meshes[mesh] ||= @mesh_reader.read(mesh) unless @rig_only
+      raise ArgumentError, "mesh sources required" unless assets
+      @meshes[mesh] ||= assets.read_mesh(mesh) unless @rig_only
     end
     if texture && !texture.to_s.match?(/\A[a-z0-9_]+(?:\/[a-z0-9_]+)*\z/)
       raise ArgumentError, "invalid texture key #{texture}"
@@ -430,6 +469,10 @@ class BattlefieldCompiler
 end
 
 if $PROGRAM_NAME == __FILE__
+  if ARGV == ["--texture-inputs"]
+    puts JSON.generate(BattlefieldAssetSources.new.texture_inputs)
+    exit
+  end
   actions = !!ARGV.delete('--actions')
   rig_only = !!ARGV.delete('--rigs') || actions
   input, output = ARGV

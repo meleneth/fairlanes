@@ -390,14 +390,19 @@ if(ANDROID OR FAIRLANES_BUILD_SDL OR FL_BUILD_TESTS)
   if(NOT RUBY_EXECUTABLE)
     message(FATAL_ERROR "Host Ruby is required to compile Manyfold battlefield assets")
   endif()
+  file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/cmake/manyfold-revision.txt" manyfold_revision LIMIT_COUNT 1)
   CPMAddPackage(
     NAME manyfold
     GITHUB_REPOSITORY meleneth/manyfold
-    GIT_TAG c1ead808f74c7180ff69e959b85bfe284a98d231
+    GIT_TAG "${manyfold_revision}"
     EXCLUDE_FROM_ALL YES
   )
+  set(asset_ruby_env "FAIRLANES_MANYFOLD_SOURCE_DIR=${manyfold_SOURCE_DIR}")
+  if(MANYFOLD_REPRODUCIBLE)
+    list(APPEND asset_ruby_env "MANYFOLD_REPRODUCIBLE=1")
+  endif()
   set(FAIRLANES_ASSET_RUBY_COMMAND
-    "${CMAKE_COMMAND}" -E env "FAIRLANES_MANYFOLD_SOURCE_DIR=${manyfold_SOURCE_DIR}" "${RUBY_EXECUTABLE}")
+    "${CMAKE_COMMAND}" -E env ${asset_ruby_env} "${RUBY_EXECUTABLE}")
   include(cmake/fairlanes_animation.cmake)
 endif()
 
@@ -971,7 +976,8 @@ if(ANDROID OR FAIRLANES_BUILD_SDL)
       VERBATIM)
     manyfold_embed(TARGET fairlanes_mobile INPUT "${spirv}" NAME battlefield_${stage})
   endforeach()
-  manyfold_add_atlas(TARGET fairlanes_battlefield_atlas SOURCE_DIR assets/mobile/textures
+  manyfold_add_atlas(TARGET fairlanes_battlefield_atlas INVENTORY "${battlefield_atlas_inventory}"
+    DEPENDS ${battlefield_atlas_textures}
     NAMESPACE fl::mobile::battlefield_atlas NO_DILATE_PREFIX effects/)
   get_target_property(atlas_png fairlanes_battlefield_atlas MANYFOLD_ATLAS_PNG)
   get_target_property(atlas_header fairlanes_battlefield_atlas MANYFOLD_ATLAS_HEADER)
@@ -983,7 +989,7 @@ if(ANDROID OR FAIRLANES_BUILD_SDL)
     if(texture STREQUAL "battlefield_atlas")
       set(png "${atlas_png}")
     else()
-      set(png "${CMAKE_CURRENT_SOURCE_DIR}/assets/mobile/materials/${texture}.png")
+      string(JSON png GET "${battlefield_texture_inputs}" materials "${texture}")
     endif()
     set(rgba8 "${texture_dir}/${texture}.rgba8")
     add_custom_command(
@@ -1139,6 +1145,8 @@ if(FL_BUILD_TESTS)
   catch_discover_tests(fairlanes_animation_tests)
   add_test(NAME fairlanes_animation_dsl
     COMMAND ${FAIRLANES_ASSET_RUBY_COMMAND} "${CMAKE_SOURCE_DIR}/scripts/test_battlefield_animation_dsl.rb")
+  add_test(NAME fairlanes_battlefield_asset_repositories
+    COMMAND ${FAIRLANES_ASSET_RUBY_COMMAND} "${CMAKE_SOURCE_DIR}/scripts/test_battlefield_asset_repositories.rb")
   add_test(NAME fairlanes_battlefield_atlas
     COMMAND ${FAIRLANES_ASSET_RUBY_COMMAND} "${CMAKE_SOURCE_DIR}/scripts/test_battlefield_atlas.rb")
 

@@ -1051,3 +1051,7 @@ dkms.conf
 *.uf2
 # Raspberry Pi Pico disassembler file
 *.dis
+
+# Manyfold developer overrides and resolver guard
+/Manyfoldfile.local.json
+/Manyfoldfile.lock.guard

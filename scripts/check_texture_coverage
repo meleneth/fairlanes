@@ -6,26 +6,29 @@ require 'manyfold/atlas'
 require_relative 'battlefield_uv_coverage'
 
 root = File.expand_path('../assets/mobile', __dir__)
-compiler = BattlefieldCompiler.load_asset(File.join(root, 'asset.rb'))
-reader = Manyfold::MeshCompiler.new(File.join(root, 'meshes'))
+compiler = BattlefieldCompiler.load_asset(File.join(root, 'battlefield.rb'))
+assets = compiler.assets
 mode = ARGV.fetch(0, '--check')
 abort 'Usage: scripts/check_texture_coverage [--check|--normalize]' unless %w[--check --normalize].include?(mode) && ARGV.size <= 1
 
 # Shared source maps must cover every mesh that explicitly uses them.
 changes = 0
 compiler.explicit_texture_pairs.group_by { |p| p.fetch(:texture) }.sort.each do |key,pairs|
-  path = File.join(root,'textures',"#{key}.png")
+  path = assets.path("texture", key)
   w,h,source = Manyfold::Atlas.decode(File.binread(path))
   coverage = Array.new(w*h,false)
   pairs.each do |pair|
-    mask = BattlefieldUvCoverage.mask(reader.read(pair.fetch(:mesh)),w,h)
+    mask = BattlefieldUvCoverage.mask(assets.read_mesh(pair.fetch(:mesh)),w,h)
     mask.each_with_index { |covered,i| coverage[i] ||= covered }
   end
   normalized = BattlefieldUvCoverage.apply(source,coverage)
   next if normalized == source
   changes += 1
   puts "#{key}: #{coverage.count(false)} unused texels; #{mode == '--normalize' ? 'normalizing' : 'requires normalization'}"
-  File.binwrite(path,Manyfold::Atlas.encode(w,h,normalized)) if mode == '--normalize'
+  if mode == '--normalize'
+    abort "#{key}: set a Manyfold local override before modifying imported artwork" unless assets.editable_texture?(key)
+    File.binwrite(path, Manyfold::Atlas.encode(w, h, normalized))
+  end
 end
 puts "#{changes} source textures #{mode == '--normalize' ? 'normalized' : 'require normalization'}"
 exit 1 if mode == '--check' && changes.positive?

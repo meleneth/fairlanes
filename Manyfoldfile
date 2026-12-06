@@ -1,0 +1,13 @@
+# frozen_string_literal: true
+
+source :chibi,
+  git: "https://github.com/meleneth/manyfold-chibi-fantasy.git",
+  ref: "main"
+
+source :environments,
+  git: "https://github.com/meleneth/manyfold-fantasy-environments.git",
+  ref: "main"
+
+source :local, path: "assets/mobile", package: :fairlanes
+
+select "local:battlefield"

@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "repositories": {
+    "[\"https://github.com/meleneth/manyfold-chibi-fantasy.git\",\"main\"]": {
+      "git": "https://github.com/meleneth/manyfold-chibi-fantasy.git",
+      "ref": "main",
+      "revision": "ef46a338e6077df10a410ad2d0dc66e596f60498",
+      "package": "chibi_fantasy"
+    },
+    "[\"https://github.com/meleneth/manyfold-fantasy-environments.git\",\"main\"]": {
+      "git": "https://github.com/meleneth/manyfold-fantasy-environments.git",
+      "ref": "main",
+      "revision": "3619f2193065674554cb9d0e5919915cf30005a2",
+      "package": "fantasy_environments"
+    }
+  }
+}

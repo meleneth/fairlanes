@@ -9,7 +9,10 @@ ruby scripts/battlefield_uv_templates.rb assets/mobile/meshes build/uv-templates
 The SVGs use the renderer's convention: U increases right, V increases down.
 Open the matching SVG as a guide layer, paint on another layer, and export an
 individual 8-bit non-interlaced PNG (without the guide). Keep the source PNG
-under assets/mobile/textures; the atlas is a build artifact.
+under the owning package's texture tree. The
+[chibi package](https://github.com/meleneth/manyfold-chibi-fantasy) owns the
+character PNGs. Install a local override to edit or normalize imported maps
+from the Fairlanes tools. The atlas is a build artifact.
 
 Ruby part declarations accept an explicit texture: "characters/parts/head"
 key (without the PNG extension). Geometry and texture can be reused

@@ -1,24 +1,45 @@
-manyfold_require_animation_runtime()
-
 set(animation_generated_dir "${CMAKE_CURRENT_BINARY_DIR}/animation")
-set(battlefield_dir "${CMAKE_CURRENT_SOURCE_DIR}/assets/mobile")
-set(battlefield_asset "${battlefield_dir}/asset.rb")
-file(GLOB battlefield_meshes CONFIGURE_DEPENDS "${battlefield_dir}/meshes/*.obj")
-file(GLOB creature_animation_catalogs CONFIGURE_DEPENDS "${battlefield_dir}/animation/*.rb")
-list(REMOVE_ITEM creature_animation_catalogs
-  "${battlefield_dir}/animation/clips.rb"
-  "${battlefield_dir}/animation/actions.rb")
-# A removed file changes the input inventory even when every remaining file is older.
-string(JOIN "\n" model_inventory ${battlefield_meshes} ${creature_animation_catalogs})
-file(CONFIGURE OUTPUT "${animation_generated_dir}/inputs.txt" CONTENT "${model_inventory}\n")
+set(battlefield_asset "${CMAKE_CURRENT_SOURCE_DIR}/assets/mobile/battlefield.rb")
+manyfold_repository_inputs("${CMAKE_CURRENT_SOURCE_DIR}/Manyfoldfile"
+  battlefield_inputs battlefield_inventory)
+
+set(battlefield_meshes ${battlefield_inputs})
+list(FILTER battlefield_meshes INCLUDE REGEX "[.]obj$")
+list(FILTER battlefield_inputs EXCLUDE REGEX "[.](obj|png|md)$")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${battlefield_inputs}
+  "${CMAKE_CURRENT_SOURCE_DIR}/scripts/battlefield_asset_sources.rb"
+  "${CMAKE_CURRENT_SOURCE_DIR}/scripts/battlefield_codegen.rb"
+  "${CMAKE_CURRENT_SOURCE_DIR}/scripts/manyfold_sdk.rb")
+string(JOIN "\n" inventory ${battlefield_inventory})
+file(CONFIGURE OUTPUT "${animation_generated_dir}/inputs.txt" CONTENT "${inventory}\n" @ONLY)
 set(model_dsl_sources
-  "${battlefield_asset}" "${animation_generated_dir}/inputs.txt" ${creature_animation_catalogs}
-  scripts/battlefield_codegen.rb
+  "${battlefield_asset}" "${animation_generated_dir}/inputs.txt" ${battlefield_inputs}
+  scripts/battlefield_asset_sources.rb scripts/battlefield_codegen.rb
   scripts/battlefield_animation_coverage.rb scripts/manyfold_sdk.rb
-  "${manyfold_SOURCE_DIR}/ruby/lib/manyfold/mesh.rb"
-  "${manyfold_SOURCE_DIR}/ruby/lib/manyfold/animation.rb"
-  "${manyfold_SOURCE_DIR}/ruby/lib/manyfold/rig_writer.rb"
 )
+
+if(ANDROID OR FAIRLANES_BUILD_SDL)
+  execute_process(COMMAND ${FAIRLANES_ASSET_RUBY_COMMAND}
+    "${CMAKE_CURRENT_SOURCE_DIR}/scripts/battlefield_codegen.rb" --texture-inputs
+    RESULT_VARIABLE texture_result OUTPUT_VARIABLE battlefield_texture_inputs ERROR_VARIABLE texture_error)
+  if(NOT texture_result STREQUAL "0")
+    message(FATAL_ERROR "Could not resolve battlefield textures\n${texture_error}")
+  endif()
+  string(JSON atlas GET "${battlefield_texture_inputs}" atlas)
+  set(battlefield_atlas_inventory "${animation_generated_dir}/atlas-inputs.json")
+  file(CONFIGURE OUTPUT "${battlefield_atlas_inventory}" CONTENT "${atlas}\n" @ONLY)
+  string(JSON atlas_count LENGTH "${atlas}")
+  set(battlefield_atlas_textures)
+  if(atlas_count GREATER 0)
+    math(EXPR atlas_last "${atlas_count} - 1")
+    foreach(index RANGE "${atlas_last}")
+      string(JSON key MEMBER "${atlas}" "${index}")
+      string(JSON source GET "${atlas}" "${key}")
+      list(APPEND battlefield_atlas_textures "${source}")
+    endforeach()
+  endif()
+endif()
+
 add_custom_command(
   OUTPUT "${animation_generated_dir}/battlefield_content.hpp"
   COMMAND "${CMAKE_COMMAND}" -E make_directory "${animation_generated_dir}"
@@ -34,7 +55,6 @@ add_custom_command(
   COMMAND ${FAIRLANES_ASSET_RUBY_COMMAND} "${CMAKE_CURRENT_SOURCE_DIR}/scripts/battlefield_codegen.rb"
     --actions "${battlefield_asset}" "${animation_generated_dir}/battlefield_actions.hpp"
   DEPENDS ${model_dsl_sources} ${animation_content_dsl}
-    assets/mobile/animation/clips.rb assets/mobile/animation/actions.rb
     scripts/fairlanes_content_declarations.rb
   VERBATIM
 )
@@ -46,9 +66,10 @@ add_custom_command(
   COMMAND "${CMAKE_COMMAND}" -E make_directory "${animation_generated_dir}"
   COMMAND ${FAIRLANES_ASSET_RUBY_COMMAND} "${CMAKE_CURRENT_SOURCE_DIR}/scripts/battlefield_codegen.rb"
     --rigs "${battlefield_asset}" "${animation_generated_dir}/rigs.txt"
-  DEPENDS ${model_dsl_sources} assets/mobile/animation/clips.rb assets/mobile/animation/actions.rb
+  DEPENDS ${model_dsl_sources}
   VERBATIM
 )
+manyfold_require_animation_runtime()
 manyfold_add_animation_archive(TARGET fairlanes_battlefield_rigs
   DEFINITIONS "${animation_generated_dir}/rigs.txt")
 if(CMAKE_CROSSCOMPILING)

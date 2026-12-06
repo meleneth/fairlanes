@@ -7,17 +7,16 @@ require 'io/console'
 
 root = File.expand_path('..', __dir__)
 asset_root = File.join(root, 'assets/mobile')
-mesh_root = File.join(asset_root, 'meshes')
-texture_root = File.join(asset_root, 'textures')
-compiler = BattlefieldCompiler.load_asset(File.join(asset_root, 'asset.rb'))
+compiler = BattlefieldCompiler.load_asset(File.join(asset_root, 'battlefield.rb'))
+assets = compiler.assets
 
 models = compiler.preview_models
 pairs = compiler.explicit_texture_pairs
 abort 'No explicit mesh/texture pairs declared in the battlefield DSL.' if pairs.empty?
 
 pairs.each do |pair|
-  pair[:obj] = File.join(mesh_root, "#{pair[:mesh]}.obj")
-  pair[:png] = File.join(texture_root, "#{pair[:texture]}.png")
+  pair[:obj] = assets.path("mesh", pair.fetch(:mesh))
+  pair[:png] = assets.path("texture", pair.fetch(:texture))
   [pair[:obj], pair[:png]].each { |path| abort "Missing declared asset: #{path}" unless File.file?(path) }
 end
 
@@ -33,7 +32,7 @@ if ARGV.first == '--model' && ARGV.size.between?(2, 3)
   name = ARGV.fetch(1)
   abort "Unknown model #{name}; use --list-models" unless models.key?(name)
   abort 'Expected --raw as third argument' if ARGV.size == 3 && ARGV[2] != '--raw'
-  exit BattlefieldPreviewAssembly.launch(name, models.fetch(name), asset_root, __dir__, tint: !ARGV.include?('--raw'))
+  exit BattlefieldPreviewAssembly.launch(name, models.fetch(name), assets, __dir__, tint: !ARGV.include?('--raw'))
 end
 abort 'Usage: scripts/preview_texture [--list|--list-models|--model NAME [--raw]]' unless ARGV.empty?
 abort 'Interactive selection requires a terminal; use --list to inspect pairs.' unless $stdin.tty?
@@ -69,7 +68,7 @@ loop do
     else
       last = ['@model', choice]
       TexturePreviewSelection.save(state, last)
-      warn 'Blender failed' unless BattlefieldPreviewAssembly.launch(choice, models.fetch(choice), asset_root, __dir__, tint: tinted)
+      warn 'Blender failed' unless BattlefieldPreviewAssembly.launch(choice, models.fetch(choice), assets, __dir__, tint: tinted)
     end
     next
   end

@@ -3,56 +3,6 @@
   "hash_algorithm": "git-blob-sha1",
   "note": "Immutable original hashes of AI-assisted source artwork, including placeholders and UV-painted components. A changed hash is not proof of human authorship; record explicit human review separately. Never overwrite original hashes.",
   "assets": {
-    "assets/mobile/textures/characters/skin.png": {
-      "original_blob": "33600a93578d03ae840bc8944f7e828a6b9151de",
-      "origin": "ai-assisted procedural",
-      "human_reviewed": false
-    },
-    "assets/mobile/textures/characters/eyes.png": {
-      "original_blob": "234fea2b8109fde8a4910e5b45bf2c123267f3cd",
-      "origin": "ai-assisted procedural",
-      "human_reviewed": false
-    },
-    "assets/mobile/textures/characters/hair.png": {
-      "original_blob": "13571c476fe33f320e5ff0441d832e8bc956a645",
-      "origin": "ai-assisted procedural",
-      "human_reviewed": false
-    },
-    "assets/mobile/textures/characters/cloth.png": {
-      "original_blob": "e6931c612ff975329c3b2c4f1d9ef884084c23d1",
-      "origin": "ai-assisted procedural",
-      "human_reviewed": false
-    },
-    "assets/mobile/textures/characters/leather.png": {
-      "original_blob": "0f40c718f203c5b4c67878c4aee5068424b759fa",
-      "origin": "ai-assisted procedural",
-      "human_reviewed": false
-    },
-    "assets/mobile/textures/characters/plate.png": {
-      "original_blob": "df08e2d1b73911767c261770cbd950a4cc7c218a",
-      "origin": "ai-assisted procedural",
-      "human_reviewed": false
-    },
-    "assets/mobile/textures/characters/wood.png": {
-      "original_blob": "408779503c8f930cd02024a154fc47ae145c2a87",
-      "origin": "ai-assisted procedural",
-      "human_reviewed": false
-    },
-    "assets/mobile/textures/characters/weapon.png": {
-      "original_blob": "55e39ad4981a37fede4a6f5e379ca60e30a8bedc",
-      "origin": "ai-assisted procedural",
-      "human_reviewed": false
-    },
-    "assets/mobile/textures/characters/cape.png": {
-      "original_blob": "d57580b9bd2727942b26053ba7d0d98eeb5f1421",
-      "origin": "ai-assisted procedural",
-      "human_reviewed": false
-    },
-    "assets/mobile/textures/characters/accent.png": {
-      "original_blob": "fb7f0a5934607b254797af1b02124961e97ec7e5",
-      "origin": "ai-assisted procedural",
-      "human_reviewed": false
-    },
     "assets/mobile/textures/monsters/field_mouse.png": {
       "original_blob": "33c3d120bd4faf1a6be91f6f5e541362a9515774",
       "origin": "ai-assisted procedural",
@@ -535,46 +485,6 @@
       "origin": "ai-assisted procedural",
       "human_reviewed": false
     },
-    "assets/mobile/textures/characters/parts/head.png": {
-      "original_blob": "e143536296bdc057d67660a1d8e4a2a91cbb3b17",
-      "origin": "ai-assisted procedural UV-aligned paint-over",
-      "human_reviewed": false
-    },
-    "assets/mobile/textures/characters/parts/torso.png": {
-      "original_blob": "639518e7a231185d62e46ca7b63cd3e4551a1802",
-      "origin": "ai-assisted procedural UV-aligned paint-over",
-      "human_reviewed": false
-    },
-    "assets/mobile/textures/characters/parts/arm.png": {
-      "original_blob": "ea91bb75cf584210ee951f80b1cf6538c955c0c4",
-      "origin": "ai-assisted procedural UV-aligned paint-over",
-      "human_reviewed": false
-    },
-    "assets/mobile/textures/characters/parts/eye.png": {
-      "original_blob": "e020f8afd672aed7d135d3044c6ba69f7bb4f9ee",
-      "origin": "ai-assisted procedural UV-aligned paint-over",
-      "human_reviewed": false
-    },
-    "assets/mobile/textures/characters/parts/boot.png": {
-      "original_blob": "4fea02d71491dd9321d8206d47e67a540db2fb67",
-      "origin": "ai-assisted procedural UV-aligned paint-over",
-      "human_reviewed": false
-    },
-    "assets/mobile/textures/characters/parts/helmet.png": {
-      "original_blob": "a7525a5a95514090cd6e60eb610a47c91a0cb9ca",
-      "origin": "ai-assisted procedural UV-aligned paint-over",
-      "human_reviewed": false
-    },
-    "assets/mobile/textures/characters/parts/wizard_hat.png": {
-      "original_blob": "75f66c82d743c8e5af117b820746820871ae0338",
-      "origin": "ai-assisted procedural UV-aligned paint-over",
-      "human_reviewed": false
-    },
-    "assets/mobile/textures/characters/parts/shoulder.png": {
-      "original_blob": "3fdbcc47615cb290776e91a35ea123244ef67b78",
-      "origin": "ai-assisted procedural UV-aligned paint-over",
-      "human_reviewed": false
-    },
     "assets/mobile/textures/monsters/wolf/body.png": {
       "original_blob": "ab45ba9bc2908eceeafe396bea9e56628e34637e",
       "origin": "ai-assisted procedural UV-aligned paint-over",
@@ -612,61 +522,6 @@
     },
     "assets/mobile/textures/monsters/wolf/tail.png": {
       "original_blob": "9b65914b85196e992cbc4da4b73a62b0f7193ad3",
-      "origin": "ai-assisted procedural UV-aligned paint-over",
-      "human_reviewed": false
-    },
-    "assets/mobile/textures/characters/parts/shield.png": {
-      "original_blob": "5f63be8b104fe3e53d69bb8a0f8514a3e60a4309",
-      "origin": "ai-assisted procedural UV-aligned paint-over",
-      "human_reviewed": false
-    },
-    "assets/mobile/textures/characters/parts/sword.png": {
-      "original_blob": "cc26a193b3c02d5cff3ec9b0c1c2aa599c893c26",
-      "origin": "ai-assisted procedural UV-aligned paint-over",
-      "human_reviewed": false
-    },
-    "assets/mobile/textures/characters/parts/sword_guard.png": {
-      "original_blob": "60846e0a211394654a0daf8d5f921ecc78639239",
-      "origin": "ai-assisted procedural UV-aligned paint-over",
-      "human_reviewed": false
-    },
-    "assets/mobile/textures/characters/parts/plate_chest.png": {
-      "original_blob": "6cecc67244b9de3b13f320403bf23e50d5a9e8f4",
-      "origin": "ai-assisted procedural UV-aligned paint-over",
-      "human_reviewed": false
-    },
-    "assets/mobile/textures/characters/parts/leather_cap.png": {
-      "original_blob": "8df2da289631bea0cea0a1264c443d3ec524e575",
-      "origin": "ai-assisted procedural UV-aligned paint-over",
-      "human_reviewed": false
-    },
-    "assets/mobile/textures/characters/parts/leather_chest.png": {
-      "original_blob": "52391b25b6860a055ec3caeaf139481d8a36e2b8",
-      "origin": "ai-assisted procedural UV-aligned paint-over",
-      "human_reviewed": false
-    },
-    "assets/mobile/textures/characters/parts/axe_head.png": {
-      "original_blob": "7ff2b8ff3247509f0f2214bcad346c725368290d",
-      "origin": "ai-assisted procedural UV-aligned paint-over",
-      "human_reviewed": false
-    },
-    "assets/mobile/textures/characters/parts/bow.png": {
-      "original_blob": "dced48e58cb633ac6e80bec2b5d37056c5e0b525",
-      "origin": "ai-assisted procedural UV-aligned paint-over",
-      "human_reviewed": false
-    },
-    "assets/mobile/textures/characters/parts/staff.png": {
-      "original_blob": "3da86db82b70dd000195af8ae850d390eb62f41b",
-      "origin": "ai-assisted procedural UV-aligned paint-over",
-      "human_reviewed": false
-    },
-    "assets/mobile/textures/characters/parts/focus.png": {
-      "original_blob": "dc922a9f5f979b1a9aaaab47715bf88d15c7dfd3",
-      "origin": "ai-assisted procedural UV-aligned paint-over",
-      "human_reviewed": false
-    },
-    "assets/mobile/textures/characters/parts/cape.png": {
-      "original_blob": "d3b0425eb9476bfeed30a8f620aec1d169fa42a8",
       "origin": "ai-assisted procedural UV-aligned paint-over",
       "human_reviewed": false
     },

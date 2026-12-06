@@ -11,12 +11,13 @@ See [Battlefield asset compilation](manyfold-assets.md) for the SDK and local ve
 
 ## Author a skeleton and bind parts
 
-The humanoid and wolf families live in [rigs.rb](../assets/mobile/animation/rigs.rb).
+The humanoid family lives in the [chibi package](https://github.com/meleneth/manyfold-chibi-fantasy).
+The Fairlanes wolf family lives in [rigs.rb](../assets/mobile/animation/rigs.rb).
 Creature catalogs sit alongside it, grouped by the first biome that uses each kit.
 Their `articulated` declarations name parent joints, absolute model-space pivots,
 and exactly one joint per mesh part. The compiler converts absolute pivots into
 parent-local bind transforms.
-The [battlefield asset declaration](../assets/mobile/asset.rb) binds the existing
+The [battlefield asset declaration](../assets/mobile/battlefield.rb) binds the existing
 geometry and equipment to those families. A family has one root, named child
 joints, and optional sockets. Joint and socket names share one namespace.
 Declaration order need not match hierarchy order.
@@ -80,8 +81,9 @@ inspect the pivots.
 
 ## Author a clip
 
-The [clip catalog](../assets/mobile/animation/clips.rb) and the biome catalogs
-author clips. Creature pose sheets can use `phrase` to write sparse delta poses
+The chibi package authors the five base humanoid clips. The Fairlanes
+[clip catalog](../assets/mobile/animation/clips.rb) and the biome catalogs
+author creature and gameplay-specific clips. Creature pose sheets can use `phrase` to write sparse delta poses
 by time while keeping all ordinary track validation. Use
 `animation_catalog` to read a separate clip file during rig generation. A
 clip targets one skeleton family and is compiled for each used variant of that

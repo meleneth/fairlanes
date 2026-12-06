@@ -20,6 +20,14 @@ variables:
     - apt-get install -y --no-install-recommends build-essential cmake ninja-build pkg-config git ca-certificates ruby
     - git config --global advice.detachedHead false
 
+.install_manyfold_assets: &install_manyfold_assets |
+  export FAIRLANES_MANYFOLD_SOURCE_DIR="$CI_PROJECT_DIR/build/manyfold-sdk"
+  export MANYFOLD_REPRODUCIBLE=1
+  git init "$FAIRLANES_MANYFOLD_SOURCE_DIR"
+  git -C "$FAIRLANES_MANYFOLD_SOURCE_DIR" fetch --depth 1 https://github.com/meleneth/manyfold.git "$(cat cmake/manyfold-revision.txt)"
+  git -C "$FAIRLANES_MANYFOLD_SOURCE_DIR" checkout --detach FETCH_HEAD
+  ruby "$FAIRLANES_MANYFOLD_SOURCE_DIR/ruby/bin/manyfold" install
+
 # ------------------------------------------------------------
 # BUILD JOB
 # ------------------------------------------------------------
@@ -28,7 +36,8 @@ build:
   image: debian:trixie
   <<: *before_debian_trixie
   script:
-    - cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+    - *install_manyfold_assets
+    - cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCPM_manyfold_SOURCE="$FAIRLANES_MANYFOLD_SOURCE_DIR"
     - cmake --build build --target all
   artifacts:
     paths:
@@ -89,6 +98,7 @@ android:apk:
     paths:
       - .gradle-cache/
   script:
+    - *install_manyfold_assets
     - bash android/build-apk.sh
   artifacts:
     name: "fairlanes-android-$CI_COMMIT_SHORT_SHA"

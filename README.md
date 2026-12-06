@@ -66,7 +66,9 @@ Fresh source builds generate game content with the repository's self-contained
 Ruby DSL. They require local Ruby or Docker/Podman; no Ruby gems or sibling
 repositories are needed. A prepared generated tree can instead be supplied
 with `FAIRLANES_CONTENT_PREGENERATED_DIR`. The SDL client and animation tests
-still run the model DSL on the build host. The external FTXer and CMaker sibling
+run the model DSL on the build host and require the
+[locked Manyfold asset packages](docs/manyfold-assets.md#install-the-locked-sources).
+The external FTXer and CMaker sibling
 repositories are needed only by maintainers regenerating the checked-in UI
 composition files. See
 [Development Environment Setup](docs/tour/development.md#generator-prerequisites-and-ownership).

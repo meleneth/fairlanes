@@ -105,7 +105,7 @@ class BattlefieldAnimationTest < Minitest::Test
   end
 
   def test_production_exports_shared_wolf_and_humanoid_assets
-    source = File.expand_path('../assets/mobile/asset.rb', __dir__)
+    source = File.expand_path('../assets/mobile/battlefield.rb', __dir__)
     load_definitions = -> { BattlefieldCompiler.load_asset(source, rig_only: true).generate_rigs }
     definitions = load_definitions.call
     assert_equal definitions, load_definitions.call
@@ -120,7 +120,7 @@ class BattlefieldAnimationTest < Minitest::Test
   end
 
   def production_compiler
-    BattlefieldCompiler.load_asset(File.expand_path('../assets/mobile/asset.rb', __dir__), rig_only: true)
+    BattlefieldCompiler.load_asset(File.expand_path('../assets/mobile/battlefield.rb', __dir__), rig_only: true)
   end
 
   def test_all_declared_models_sockets_and_actions_are_bound
