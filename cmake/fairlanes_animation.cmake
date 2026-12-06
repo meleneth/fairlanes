@@ -51,6 +51,18 @@ add_custom_command(
 )
 manyfold_add_animation_archive(TARGET fairlanes_battlefield_rigs
   DEFINITIONS "${animation_generated_dir}/rigs.txt")
+if(CMAKE_CROSSCOMPILING)
+  # CPM changes the source directory on SDK upgrades, while Manyfold reuses
+  # the host compiler build directory. CMake refuses to reuse that cache.
+  ExternalProject_Get_Property(manyfold_animation_host SOURCE_DIR BINARY_DIR)
+  if(EXISTS "${BINARY_DIR}/CMakeCache.txt")
+    load_cache("${BINARY_DIR}" READ_WITH_PREFIX manyfold_host_ CMAKE_HOME_DIRECTORY)
+    if(NOT manyfold_host_CMAKE_HOME_DIRECTORY STREQUAL SOURCE_DIR)
+      file(REMOVE "${BINARY_DIR}/CMakeCache.txt")
+      file(REMOVE_RECURSE "${BINARY_DIR}/CMakeFiles")
+    endif()
+  endif()
+endif()
 get_target_property(battlefield_rig_archive fairlanes_battlefield_rigs MANYFOLD_ANIMATION_ARCHIVE)
 
 add_library(fl_animation STATIC
