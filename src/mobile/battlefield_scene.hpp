@@ -840,7 +840,6 @@ public:
     if(!gallery_index && !portrait) {
       float y=bounds.y+8.0F;
       for(auto it=roster.loot.rbegin();it!=roster.loot.rend();++it) {
-        using T=fl::loot::Tier;
         constexpr std::array<Color,7> colors{{{160,166,176},{220,226,237},{92,255,122},
           {82,179,255},{199,97,255},{255,189,51},{255,77,122}}};
         const Color tint=it->unique ? Color{255,212,77} : colors[static_cast<std::size_t>(it->tier)];

@@ -41,7 +41,7 @@ void evaluate_base(const Rig& rig, const AnimationPlayback& state, SkeletonPose&
   sample_clip(state.base, now, pose.base);
   const float mix = state.transition_duration > 0
                         ? static_cast<float>(std::clamp(
-                              state.blend_elapsed(now) / state.transition_duration, 0., 1.))
+                              state.blend_elapsed(now) / static_cast<Time>(state.transition_duration), 0., 1.))
                         : 1.f;
   const ozz::animation::BlendingJob::Layer layers[] = {{1.f - mix, locals(pose.outgoing), {}},
                                                        {mix, locals(pose.base.locals), {}}};
@@ -55,7 +55,7 @@ Time ClipCursor::elapsed(Time now) const {
 
 Time ClipCursor::deadline() const {
   if (!clip || clip->loop || completed) return std::numeric_limits<Time>::infinity();
-  return time_at(clip->motion.duration());
+  return time_at(static_cast<Time>(clip->motion.duration()));
 }
 
 Time ClipCursor::time_at(Time clip_elapsed) const {
@@ -71,13 +71,13 @@ float ClipCursor::phase(Time now) const {
 }
 
 void ClipCursor::start_clip(const Clip* next, Time now, Time speed, std::uint64_t identity) {
-  *this = ClipCursor{next, now, 0, next ? speed * next->rate : speed, -1, identity};
+  *this = ClipCursor{next, now, 0, next ? speed * static_cast<Time>(next->rate) : speed, -1, identity};
 }
 
 void ClipCursor::change_speed(Time now, Time speed) {
   elapsed_at_start = elapsed(now);
   start = now;
-  rate = clip ? speed * clip->rate : speed;
+  rate = clip ? speed * static_cast<Time>(clip->rate) : speed;
 }
 
 Role AnimationPlayback::role() const {
@@ -128,7 +128,7 @@ void AnimationSystem::assign(entt::entity actor, const Rig& rig, Time now, bool 
   if (!alive) state.machine.process_event(Die{});
   begin_base(actor, rig.base(state.role()), now, true);
   if (!alive && state.base.clip) {
-    state.base.elapsed_at_start = state.base.clip->motion.duration();
+    state.base.elapsed_at_start = static_cast<Time>(state.base.clip->motion.duration());
     state.base.reported = state.base.elapsed_at_start;
     state.base.completed = true;
   }
@@ -152,7 +152,7 @@ void AnimationSystem::begin_base(entt::entity actor, const Clip* next, Time now,
   if (idle && state.idle_variation.alternate) next = state.idle_variation.alternate;
   state.base.start_clip(next, now, state.speed, ++next_clip_instance_);
   if (idle && state.idle_variation.phase > 0.) {
-    state.base.elapsed_at_start = next->motion.duration() * state.idle_variation.phase;
+    state.base.elapsed_at_start = static_cast<Time>(next->motion.duration()) * state.idle_variation.phase;
     state.base.reported = state.base.elapsed_at_start;
   }
   if (!immediate) {
@@ -177,8 +177,10 @@ void AnimationSystem::collect_markers(entt::entity actor, ClipCursor& cursor, Ti
                         markers_.size()});
   };
   if (!clip.loop) {
-    for (const auto& marker : clip.markers)
-      if (since < marker.time && marker.time <= until) emit(marker, marker.time, marker.time);
+    for (const auto& marker : clip.markers) {
+      const auto time = static_cast<Time>(marker.time);
+      if (since < time && time <= until) emit(marker, time, time);
+    }
     return;
   }
 
@@ -188,12 +190,13 @@ void AnimationSystem::collect_markers(entt::entity actor, ClipCursor& cursor, Ti
   const auto phase = since - cycle * duration;
   const auto next =
       std::upper_bound(clip.markers.begin(), clip.markers.end(), phase,
-                       [](Time value, const Marker& marker) { return value < marker.time; });
+                       [](Time value, const Marker& marker) { return value < static_cast<Time>(marker.time); });
   const auto report = [&](auto first, auto end, Time first_cycle) {
     for (; first != end; ++first) {
-      const auto last_cycle = std::floor((until - first->time) / duration);
+      const auto time = static_cast<Time>(first->time);
+      const auto last_cycle = std::floor((until - time) / duration);
       if (last_cycle >= first_cycle)
-        emit(*first, first_cycle * duration + first->time, last_cycle * duration + first->time);
+        emit(*first, first_cycle * duration + time, last_cycle * duration + time);
     }
   };
   report(next, clip.markers.end(), cycle);
@@ -331,7 +334,7 @@ void AnimationSystem::start_additive(entt::entity actor, const Clip& clip, Time 
   if (cursor.clip) return;
   cursor.start_clip(&clip, now, state.speed, ++next_clip_instance_);
   if (clip.loop && state.idle_variation.phase > 0.) {
-    cursor.elapsed_at_start = clip.motion.duration() * state.idle_variation.phase;
+    cursor.elapsed_at_start = static_cast<Time>(clip.motion.duration()) * state.idle_variation.phase;
     cursor.reported = cursor.elapsed_at_start;
   }
   collect_markers(actor, cursor, now);
@@ -407,7 +410,7 @@ void AnimationSystem::sample(entt::entity actor, Time now) {
       const auto fade = static_cast<Time>(layer.clip->transition);
       const auto elapsed = layer.elapsed(now);
       const auto edge =
-          layer.clip->loop ? elapsed : std::min(elapsed, layer.clip->motion.duration() - elapsed);
+          layer.clip->loop ? elapsed : std::min(elapsed, static_cast<Time>(layer.clip->motion.duration()) - elapsed);
       weight = static_cast<float>(std::clamp(edge / fade, 0., 1.));
     }
     pose.additive_inputs[count++] = {weight, locals(layer_pose.locals),
