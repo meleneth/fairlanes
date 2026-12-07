@@ -24,6 +24,8 @@ else
   printf 'Unexpected SDL inset implementation; review the safe-area patch.\n' >&2
   exit 1
 fi
+# Provision locked assets before Gradle can configure CMake.
+bash ../scripts/install-manyfold-assets.sh
 # Use the upstream pinned SDL Gradle wrapper.
 bash vendor/SDL/android-project/gradlew -p "$PWD" --no-daemon :app:assembleDebug
 printf '\nAPK: %s/app/build/outputs/apk/debug/app-debug.apk\n' "$PWD"
