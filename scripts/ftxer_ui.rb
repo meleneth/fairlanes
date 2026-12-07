@@ -1,5 +1,3 @@
-$LOAD_PATH.unshift File.expand_path("../../FTXer/lib", __dir__)
-$LOAD_PATH.unshift File.expand_path("../../CMaker/lib", __dir__)
 require "ftxer"
 require "tmpdir"
 

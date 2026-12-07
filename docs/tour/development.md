@@ -147,20 +147,21 @@ documents under `docs/tour/generated` are checked in separately.
 
 FTXer UI composition uses the opposite model. The generated
 `src/fl/generated/ftxer_composition_root.{hpp,cpp}` files are checked in and
-are compiled directly by ordinary builds. FTXer and CMaker are maintainer-only
-code-generation dependencies, expected in sibling repositories at `../FTXer`
-and `../CMaker`; players and ordinary source builders do not need them. Change
+are compiled directly by ordinary builds. Maintainers use an FTXer checkout
+at `../FTXer` by default. Set `FAIRLANES_FTXER_ROOT` to use another checkout.
+Change
 `scripts/ftxer_ui.rb` for shell-level screens, navigation, or global bindings,
 then regenerate instead of editing generated C++:
 
 ```sh
-ruby scripts/ftxer_ui.rb src/fl/generated
+ruby -I ../FTXer/lib scripts/ftxer_ui.rb src/fl/generated
 cmake --build build-linux-debug --target fairlanes_ftxer_ui_check
 ```
 
-The check target is created only when native Ruby and both sibling generator
-repositories are available. Handwritten screen rendering and behavior remain
-under `src/fl/widgets` and do not require FTXer regeneration.
+The check target requires native Ruby and FTXer. It reruns when a declared
+generator input or checked-in output changes. The embedded generator only emits
+C++, so it loads FTXer without Cast. Handwritten screens under `src/fl/widgets`
+do not require regeneration.
 
 The generated `CompositionRoot` is the only UI router. It owns the current
 screen component, navigation history, global key dispatch, the modal/console

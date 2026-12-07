@@ -422,23 +422,33 @@ endif()
 if(FAIRLANES_BUILD_TUI)
   set(FAIRLANES_FTXER_ROOT "${CMAKE_SOURCE_DIR}/../FTXer" CACHE PATH
       "Path to the FTXer generator used for UI composition")
-  if(RUBY_EXECUTABLE AND
-     EXISTS "${FAIRLANES_FTXER_ROOT}/lib/ftxer.rb" AND
-     EXISTS "${CMAKE_SOURCE_DIR}/../CMaker/lib/cmaker.rb")
-    file(GLOB_RECURSE FAIRLANES_FTXER_RUBY_SOURCES CONFIGURE_DEPENDS
-      "${FAIRLANES_FTXER_ROOT}/lib/*.rb")
-    add_custom_target(fairlanes_ftxer_ui_check
-      COMMAND "${RUBY_EXECUTABLE}"
+  if(RUBY_EXECUTABLE AND EXISTS "${FAIRLANES_FTXER_ROOT}/lib/ftxer.rb")
+    set(fairlanes_ftxer_sources
+      ftxer.rb
+      ftxer/errors.rb
+      ftxer/integration.rb
+      ftxer/integration_generator.rb
+      ftxer/model.rb
+      ftxer/specification.rb
+      ftxer/version.rb)
+    list(TRANSFORM fairlanes_ftxer_sources PREPEND "${FAIRLANES_FTXER_ROOT}/lib/")
+    set(fairlanes_ftxer_check_stamp "${CMAKE_CURRENT_BINARY_DIR}/ftxer_ui_check.stamp")
+    add_custom_command(
+      OUTPUT "${fairlanes_ftxer_check_stamp}"
+      COMMAND "${RUBY_EXECUTABLE}" -I "${FAIRLANES_FTXER_ROOT}/lib"
               "${CMAKE_SOURCE_DIR}/scripts/ftxer_ui.rb"
               "${CMAKE_SOURCE_DIR}/src/fl/generated"
               --check
+      COMMAND "${CMAKE_COMMAND}" -E touch "${fairlanes_ftxer_check_stamp}"
       DEPENDS
+        "${RUBY_EXECUTABLE}"
         "${CMAKE_SOURCE_DIR}/scripts/ftxer_ui.rb"
-        ${FAIRLANES_FTXER_RUBY_SOURCES}
+        ${fairlanes_ftxer_sources}
         "${CMAKE_SOURCE_DIR}/src/fl/generated/ftxer_composition_root.hpp"
         "${CMAKE_SOURCE_DIR}/src/fl/generated/ftxer_composition_root.cpp"
       COMMENT "Checking generated FTXer UI composition"
       VERBATIM)
+    add_custom_target(fairlanes_ftxer_ui_check DEPENDS "${fairlanes_ftxer_check_stamp}")
   endif()
 endif()
 
