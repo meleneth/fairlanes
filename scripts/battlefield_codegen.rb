@@ -86,6 +86,9 @@ class BattlefieldCompiler
           key = fields.fetch(kind).split(":", 2).last.split("/", 2).last
           resolved[kind] = kind == :mesh ? key.to_sym : key
         end
+        if resolved[:shape] != :plane && !resolved[:mesh]
+          raise ArgumentError, "imported model #{reference}/#{name}: missing cooked mesh source"
+        end
         part(name, **resolved)
       end
     end

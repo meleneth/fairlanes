@@ -10,7 +10,7 @@
     "[\"https://github.com/meleneth/manyfold-fantasy-environments.git\",\"main\"]": {
       "git": "https://github.com/meleneth/manyfold-fantasy-environments.git",
       "ref": "main",
-      "revision": "3619f2193065674554cb9d0e5919915cf30005a2",
+      "revision": "423b55707d99f42979b75df3fa9d314f60b8e6bd",
       "package": "fantasy_environments"
     }
   }

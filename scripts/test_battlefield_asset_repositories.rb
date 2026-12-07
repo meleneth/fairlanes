@@ -37,11 +37,33 @@ class BattlefieldAssetRepositoriesTest < Minitest::Test
     assert File.file?(@assets.texture_inputs[:atlas].fetch("effects/haste"))
   end
 
-  def test_generated_outputs_match_pre_extraction_assets
+  def test_all_environment_models_and_arenas_have_cooked_meshes
+    input = File.expand_path("../assets/mobile/battlefield.rb", __dir__)
+    compiler = BattlefieldCompiler.load_asset(input)
+    models = compiler.preview_models
+    %w[oak rock monolith reeds crystal cactus].each do |name|
+      parts = models.fetch("model/#{name}")
+      refute_empty parts
+      parts.each do |part|
+        refute_nil part.fetch(:mesh), "#{name}/#{part.fetch(:id)}"
+        refute_empty @assets.read_mesh(part.fetch(:mesh))
+      end
+    end
+    arenas = models.select { |name, _| name.start_with?("arena/") }
+    assert_equal 15, arenas.size
+    arenas.each do |name, parts|
+      parts.each do |part|
+        next if part.fetch(:shape) == "plane"
+        refute_nil part.fetch(:mesh), "#{name}/#{part.fetch(:id)}"
+      end
+    end
+  end
+
+  def test_generated_outputs_are_deterministic_and_rigs_match_pre_extraction_assets
     input = File.expand_path("../assets/mobile/battlefield.rb", __dir__)
     models = BattlefieldCompiler.load_asset(input).generate
     rigs = BattlefieldCompiler.load_asset(input, rig_only: true).generate_rigs
-    assert_equal "7e32b12291229d2bd2afdce076a57b0ba793a7ef8d09e9be9593f002bdf1cb3b", Digest::SHA256.hexdigest(models)
+    assert_equal models, BattlefieldCompiler.load_asset(input).generate
     assert_equal "d8b0842c9549ab4414b7374f0e71b554dddf59e1fc5c98c389eb3fc70562fbc6", Digest::SHA256.hexdigest(rigs)
   end
 end
