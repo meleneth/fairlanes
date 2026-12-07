@@ -683,7 +683,7 @@ or combat bonus. Definitions/effects and progression-gate rules remain open.
 Manyfold owns locked repository resolution, battlefield mesh and atlas cooking,
 Ozz archive compilation and decoding, and binary embedding. Fairlanes
 declares the asset closure in `assets/mobile/asset.rb` and composes gameplay
-visuals in `assets/mobile/battlefield.rb`. Install the two pinned artwork
+visuals in `assets/mobile/battlefield.rb`. Install the pinned artwork
 repositories before configuring SDL or animation-test builds. See
 `docs/manyfold-assets.md` for package ownership, overrides, and verification.
 

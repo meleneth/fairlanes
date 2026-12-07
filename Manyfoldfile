@@ -1,5 +1,9 @@
 # frozen_string_literal: true
 
+source :creatures,
+  git: "https://github.com/meleneth/manyfold-fantasy-creatures.git",
+  ref: "main"
+
 source :chibi,
   git: "https://github.com/meleneth/manyfold-chibi-fantasy.git",
   ref: "main"

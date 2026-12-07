@@ -24,6 +24,8 @@ class BattlefieldCompiler
     @rig_only = rig_only
     @skeletons, @rigs, @clips, @model_rigs = {}, {}, {}, {}
     @meshes = {}
+    @imported_rigs = {}
+    @imported_models = {}
     @models = {}
     @scenes = {}
     @monster_models = {}
@@ -59,26 +61,13 @@ class BattlefieldCompiler
     register_rig(rig, name, joints, family.sockets)
   end
 
-  def import_skeleton(reference, as:)
-    id = assets.find(reference, :rig)
-    @skeletons[as] = assets.graph.skeletons.fetch(id)
-  end
-
-  def import_clips(reference, as:, roles:)
-    return unless @rig_only
-    id = assets.find(reference, :rig)
-    assets.graph.clips_for(id).each do |name, (clip, _)|
-      raise ArgumentError, "unexpected rig for #{name}" unless clip.family == as
-      register_clip(name, clip, roles[name])
-    end
-  end
-
-  def import_model(reference, as:)
+  def import_model(reference, as: reference.split(":").last.to_sym, require_mesh: false, roles: {})
     id = assets.find(reference, :model)
+    return if @imported_models[as] == id
+
     definition = assets.graph.models.fetch(id)
     model(as) do
-      rig = definition[:rig]
-      skeleton(assets.graph.rigs.fetch(rig).first) if rig
+      import_model_rig(definition[:rig], roles) if definition[:rig]
       definition.fetch(:parts).each do |name, fields|
         resolved = fields.dup
         %i[mesh texture].each do |kind|
@@ -86,43 +75,13 @@ class BattlefieldCompiler
           key = fields.fetch(kind).split(":", 2).last.split("/", 2).last
           resolved[kind] = kind == :mesh ? key.to_sym : key
         end
-        if resolved[:shape] != :plane && !resolved[:mesh]
+        if require_mesh && resolved[:shape] != :plane && !resolved[:mesh]
           raise ArgumentError, "imported model #{reference}/#{name}: missing cooked mesh source"
         end
         part(name, **resolved)
       end
     end
-  end
-
-  # Creature kits are drawn in model space. Describe each joint's absolute
-  # pivot and owned parts, then convert pivots to parent-local bind transforms.
-  def articulated(family, models, joints)
-    pivots = { root: [0, 0, 0] }
-    skeleton(family) do
-      bone :root
-      joints.each do |name, parent, pivot, _|
-        relative = pivot.zip(pivots.fetch(parent)).map { |a, b| a - b }
-        bone name, parent: parent, translation: relative
-        pivots[name] = pivot
-      end
-    end
-    definition = @skeletons.fetch(family)
-    models.each do |model|
-      raise ArgumentError, "model #{model}: rig already assigned" if @model_rigs.key?(model)
-      @model_name = model
-      register_rig(family, family, definition.joints, definition.sockets)
-      @models.fetch(model).each do |id, part|
-        name = id.to_s.delete_prefix("skin_")
-        owners = joints.select { |_, _, _, parts| parts === name }
-        unless owners.size == 1
-          raise ArgumentError, "model #{model}/#{id}: expected one articulated joint, found #{owners.size}"
-        end
-        part[8] = owners.first.first
-        part[9] = Manyfold::Animation::IDENTITY
-      end
-    end
-  ensure
-    @model_name = nil
+    @imported_models[as] = id
   end
 
   # Author sparse delta poses by joint. The clip DSL still validates and
@@ -151,58 +110,6 @@ class BattlefieldCompiler
       pose.each { |joint, values| (tracks[joint] ||= {})[time] = neutral.merge(values) }
     end
     motion(family, action, duration, tracks, **settings)
-  end
-
-  def creature_motion(family, pace:, idle:, alert:, windup:, contact:, settle:,
-                      charge:, release:, recoil:, fallen:, ranged: false, support: false, guard: false)
-    wind, impact, recover, finish = pace
-    phrase family, :idle, 2400, { 750 => idle, 2400 => idle.transform_values { neutral } },
-           loop: true, role: :idle, transition: 110
-    phrase family, :alert, 2900, { 820 => idle, 1420 => alert, 2900 => alert.transform_values { neutral }
-                                                    .merge(idle.transform_values { neutral }) },
-           loop: true, transition: 110
-    phrase family, :attack, finish, {
-      wind => windup, impact => contact, recover => settle,
-      finish => [windup, contact, settle].reduce(&:merge).transform_values { neutral }
-    }, role: :attack, transition: 55
-    phrase family, :cast, finish + 210, {
-      wind + 85 => charge, impact + 110 => release, recover + 110 => settle,
-      finish + 210 => charge.merge(release).merge(settle).transform_values { neutral }
-    }, role: :cast, transition: 65
-    phrase family, :hit, 255, { 60 => recoil, 255 => recoil.transform_values { neutral } },
-           additive: true, role: :hit, layer: :impact, mask: recoil.transform_values { 1 }, transition: 25
-    phrase family, :death, finish + 290, { wind => recoil, finish + 150 => fallen, finish + 290 => fallen },
-           role: :death, transition: 55
-    phrase family, :evade, 380, {
-      70 => recoil.merge(root: move(0.15, -0.045, -0.05)),
-      185 => { root: move(0.085, -0.018, 0.025) },
-      380 => recoil.merge(root: neutral).transform_values { neutral }
-    }, additive: true, layer: :evasion, mask: recoil.transform_values { 0.55 }.merge(root: 1), transition: 30
-    if ranged
-      phrase family, :ranged, finish, {
-        wind => charge, impact => release.merge(root: move(0, 0.025, -0.10)),
-        recover => { root: move(0, 0, -0.04) },
-        finish => charge.merge(release).merge(root: neutral).transform_values { neutral }
-      }, transition: 50
-    end
-    if support
-      lifted = charge.merge(root: move(0, 0.075, 0))
-      phrase family, :support, finish + 245, {
-        wind + 115 => charge, impact + 185 => lifted, recover + 185 => lifted,
-        finish + 245 => lifted.transform_values { neutral }
-      }, transition: 65
-    end
-    if guard
-      brace = windup.merge(root: move(0, -0.04, -0.06))
-      phrase family, :guard, finish, {
-        wind => brace, recover => brace, finish => brace.transform_values { neutral }
-      }, transition: 50
-    end
-
-  end
-
-  def creature_catalog(path)
-    instance_eval(File.read(path), path)
   end
 
   # Mesh generation needs the rig and bindings, while separately authored
@@ -298,7 +205,7 @@ class BattlefieldCompiler
     @parts[name] = [shape, at, size, material, tint, repeat, mesh, texture, attach_to, local, space]
   end
 
-  def instance(name, of:, at: [0,0,0], facing: 1, overrides: {}, omit: [], palette: nil, texture_prefix: nil)
+  def instance(name, of:, at: [0,0,0], facing: 1, overrides: {}, omit: [])
     raise ArgumentError, "instance outside definition" unless @parts
     raise ArgumentError, "invalid transform" unless [-1,1].include?(facing) && at.size == 3 && at.all? { |n| n.is_a?(Numeric) && n.finite? }
     model = @models.fetch(of)
@@ -312,13 +219,9 @@ class BattlefieldCompiler
     end
     model.each do |id, (shape, pos, size, material, tint, repeat, mesh, texture, joint, local, space)|
       next if omit.include?(id)
-      if texture_prefix
-        raise ArgumentError, "texture prefix requires an explicit component map for #{id}" unless texture&.include?('/')
-        texture = "#{texture_prefix}/#{File.basename(texture)}"
-      end
       part(:"#{name}_#{id}", shape: shape,
            at: [at[0]+pos[0]*facing, at[1]+pos[1], at[2]+pos[2]*facing],
-           size: size, material: material, tint: overrides.fetch(id) { palette && !id.to_s.match?(/eye|nose|fang|tusk/) ? tint.zip(palette).map { |a,b| 0.25*a+0.75*b } : tint }, repeat: repeat, mesh: mesh, texture: texture,
+           size: size, material: material, tint: overrides.fetch(id, tint), repeat: repeat, mesh: mesh, texture: texture,
            attach_to: @model_rigs[@model_name] ? joint : nil,
            offset: @model_rigs[@model_name] ? local : {}, space: @model_rigs[@model_name] ? space : :model)
     end
@@ -435,7 +338,7 @@ class BattlefieldCompiler
         cpp_id = kind.to_s.split('_').map(&:capitalize).join
         lines << "  case fl::monster::MonsterKind::#{cpp_id}: return #{model};"
       end
-      lines << '  default: return scarecrow;'
+      lines << '  default: return {};'
       lines << '  }'
       lines << '}'
     end
@@ -443,6 +346,19 @@ class BattlefieldCompiler
   end
 
   private
+
+  def import_model_rig(id, roles)
+    rig = id.split("/", 2).last.to_sym
+    family, joints, sockets = assets.graph.rigs.fetch(id)
+    register_rig(rig, family, joints, sockets)
+    @skeletons[family] ||= assets.graph.skeletons.fetch(id)
+    return unless @rig_only && !@imported_rigs.key?(id)
+
+    assets.graph.clips_for(id).each do |name, (clip, role)|
+      register_clip(name, clip, roles.fetch(name, role))
+    end
+    @imported_rigs[id] = true
+  end
 
   def register_rig(rig, family, joints, sockets)
     definition = [family, joints, sockets]

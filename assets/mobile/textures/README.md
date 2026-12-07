@@ -3,7 +3,7 @@
 Run from the repository root:
 
 ```sh
-ruby scripts/battlefield_uv_templates.rb assets/mobile/meshes build/uv-templates
+ruby scripts/battlefield_uv_templates.rb ../manyfold-fantasy-creatures/assets/meshes build/uv-templates
 ```
 
 The SVGs use the renderer's convention: U increases right, V increases down.
@@ -11,15 +11,17 @@ Open the matching SVG as a guide layer, paint on another layer, and export an
 individual 8-bit non-interlaced PNG (without the guide). Keep the source PNG
 under the owning package's texture tree. The
 [chibi package](https://github.com/meleneth/manyfold-chibi-fantasy) owns the
-character PNGs. Install a local override to edit or normalize imported maps
+character PNGs. Creature textures and their original provenance records live in
+the [creature package](https://github.com/meleneth/manyfold-fantasy-creatures).
+Install a local override to edit or normalize imported maps
 from the Fairlanes tools. The atlas is a build artifact.
 
 Ruby part declarations accept an explicit texture: "characters/parts/head"
 key (without the PNG extension). Geometry and texture can be reused
 independently. Each registered monster part uses a source OBJ and an explicit
 64×64 RGBA PNG under its creature's component directory. A palette variant
-can set `texture_prefix:` on its `instance` to keep the base part layout and
-select its own maps by component filename. Use separate maps for left and
+can compose its base with `include_model` and override textures and tints by
+component. Use separate maps for left and
 right meshes with different UVs. Never add a Flame Wave texture.
 
 ## Interactive Blender preview

@@ -11,16 +11,13 @@ See [Battlefield asset compilation](manyfold-assets.md) for the SDK and local ve
 
 ## Author a skeleton and bind parts
 
-The humanoid family lives in the [chibi package](https://github.com/meleneth/manyfold-chibi-fantasy).
-The Fairlanes wolf family lives in [rigs.rb](../assets/mobile/animation/rigs.rb).
-Creature catalogs sit alongside it, grouped by the first biome that uses each kit.
-Their `articulated` declarations name parent joints, absolute model-space pivots,
-and exactly one joint per mesh part. The compiler converts absolute pivots into
-parent-local bind transforms.
-The [battlefield asset declaration](../assets/mobile/battlefield.rb) binds the existing
-geometry and equipment to those families. A family has one root, named child
-joints, and optional sockets. Joint and socket names share one namespace.
-Declaration order need not match hierarchy order.
+The chibi package owns the humanoid family. The creature package owns the wolf
+rig and other creature rigs. Its `articulated` recipes convert absolute
+model-space pivots into parent-local bind transforms and assign one joint per
+part. A rig has one root, named child joints, and optional sockets. Joint and
+socket names share one namespace. Declaration order need not match hierarchy
+order. [Chibi package](https://github.com/meleneth/manyfold-chibi-fantasy),
+[Creature animation sources](https://github.com/meleneth/manyfold-fantasy-creatures/tree/main/assets/animation)
 
 ```ruby
 skeleton :example do
@@ -36,7 +33,7 @@ skeleton :example do
 end
 
 model :example_hero do
-  skeleton :example, proportions: { spine: { translation: [0, 0.85, 0] } }
+  skeleton :example
   part :blade, shape: :box, mesh: :sword, texture: "characters/parts/sword",
        at: [0.65, 0.96, 0], size: [0.14, 0.71, 0.13], material: :metal,
        attach_to: :main_hand, offset: { translation: [0, 0, 0.03] }
@@ -71,26 +68,21 @@ Hostile facing is a half-turn about Y. Character proportions and facing are
 applied once in the model's world matrix.
 
 To rig another creature, declare its family or reuse one whose joints fit the
-existing model. Associate every part with a socket or joint. Multiple model
-variants can reuse one rig. A `proportions:` map changes named rest transforms
-while preserving topology and producing a separately named rig asset. Model
-instances can inherit mesh bindings across variants of the same family. Give
-each variant the existing materials and textures. Bind the creature's model
+existing model. Associate every part with a socket or joint. Multiple models
+can reuse one rig and share part bindings through `include_model`. Bind the creature's model
 through the existing `monster_model` mapping and use the debug overlay to
 inspect the pivots.
 
 ## Author a clip
 
-The chibi package authors the five base humanoid clips. The Fairlanes
-[clip catalog](../assets/mobile/animation/clips.rb) and the biome catalogs
-author creature and gameplay-specific clips. Creature pose sheets can use `phrase` to write sparse delta poses
-by time while keeping all ordinary track validation. Use
-`animation_catalog` to read a separate clip file during rig generation. A
-clip targets one skeleton family and is compiled for each used variant of that
-family.
+Chibi provides the five base humanoid clips. Fairlanes adds humanoid motions
+and binds gameplay actions to visual motion cues. The creature package supplies
+creature clips and uses `phrase` for sparse delta poses with ordinary Manyfold
+track validation. Each package clip targets a rig. [Fairlanes hero clips](../assets/mobile/animation/hero_clips.rb),
+[Fairlanes action bindings](../assets/mobile/animation/actions.rb)
 
 ```ruby
-animation :example_swing, skeleton: :example, role: :attack,
+animation :example_swing, rig: :example, role: :attack,
           duration: 420, transition: 60, rate: 1 do
   track :right_shoulder do
     keyframe 100, rotation: [-25, 0, 18]
@@ -100,7 +92,7 @@ animation :example_swing, skeleton: :example, role: :attack,
   marker :follow_through, 220
 end
 
-animation :example_hit, skeleton: :example, role: :hit, layer: :impact,
+animation :example_hit, rig: :example, role: :hit, layer: :impact,
           additive: true, duration: 200, transition: 35, mask: { spine: 0.8 } do
   track :spine do
     keyframe 70, rotation: [-12, 0, 0]

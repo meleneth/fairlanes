@@ -1,19 +1,23 @@
 # Battlefield asset compilation
 
-Fairlanes selects a battlefield asset closure in [Manyfoldfile](../Manyfoldfile).
-The two Git sources are pinned in [Manyfoldfile.lock](../Manyfoldfile.lock).
-The [chibi package](https://github.com/meleneth/manyfold-chibi-fantasy) owns
-the modular humanoid meshes, character PNGs, humanoid rig, equipment sockets,
-and reusable clips. The
-[environment package](https://github.com/meleneth/manyfold-fantasy-environments)
-owns six authored props and the moss/soil material.
+Fairlanes selects a battlefield closure from three Git repositories pinned
+in [Manyfoldfile.lock](../Manyfoldfile.lock).
 
-[assets/mobile/asset.rb](../assets/mobile/asset.rb) declares the local graph
-and its explicit imported dependencies.
-[assets/mobile/battlefield.rb](../assets/mobile/battlefield.rb) combines those
-assets with Fairlanes' creature models, action and equipment mappings,
-formation, scene placement, and material choices. The animation and preview
-tools resolve the same closure and use the existing mesh, texture, and rig keys.
+- Chibi carries modular humanoid meshes, character PNGs, the humanoid rig,
+  equipment sockets, and base clips. [Chibi package](https://github.com/meleneth/manyfold-chibi-fantasy)
+- Creatures carries composite models, creature-specific meshes and PNGs, rig
+  definitions, attachments, and visual clips. It declares chibi as a
+  dependency for shared anatomy and equipment. The lock resolves chibi once
+  for both paths. [Creature package](https://github.com/meleneth/manyfold-fantasy-creatures)
+- Environments carries six authored props and the moss/soil material.
+  [Environment package](https://github.com/meleneth/manyfold-fantasy-environments)
+
+The local asset set combines those packages with Fairlanes' effects and
+materials. The battlefield declaration maps monster kinds to imported visuals
+and owns combat action routing, hero-only clip additions, arena placement, and
+formations. The animation and preview tools retain the existing mesh, texture,
+and rig keys. [Local asset set](../assets/mobile/asset.rb),
+[Battlefield declaration](../assets/mobile/battlefield.rb)
 
 ## Install the locked sources
 
@@ -22,7 +26,7 @@ From the Fairlanes root with a checkout of the pinned SDK:
 ```sh
 ruby ../manyfold/ruby/bin/manyfold install
 ruby ../manyfold/ruby/bin/manyfold list
-ruby ../manyfold/ruby/bin/manyfold inspect chibi:humanoid
+ruby ../manyfold/ruby/bin/manyfold inspect model:creatures:wolf
 ```
 
 Install is explicit. CMake and the authoring tools use the installed revisions
@@ -33,7 +37,7 @@ select an SDK checkout in CMake. Android Gradle forwards
 tools use the same environment variable and default to a sibling SDK checkout.
 
 Install a live asset checkout for local editing with
-`ruby ../manyfold/ruby/bin/manyfold override chibi ../manyfold-chibi-fantasy`.
+`ruby ../manyfold/ruby/bin/manyfold override creatures ../manyfold-fantasy-creatures`.
 Clear it by running the same command with the alias alone. Use
 `-DMANYFOLD_REPRODUCIBLE=ON` for reproducible CMake configuration. The asset
 DSL executes trusted Ruby code on the build host. Use the package READMEs,
@@ -51,7 +55,8 @@ redistribute.
 | Native Ozz compiler and byte decoding | `manyfold_add_animation_archive` and `manyfold::decode_rig_archive` |
 | Conversion of atlas and material PNGs to RGBA8 | `scripts/cook_texture_rgba8.rb` |
 | Embedding RGBA8 textures, the rig archive, and SPIR-V as ELF objects | `manyfold_embed` |
-| Model composition, combat actions, role and layer indexes, and playback | Fairlanes |
+| Reusable model composition and visual animation | Manyfold artwork packages |
+| Monster model and combat action mapping, layer indexes, and playback | Fairlanes |
 
 The atlas preserves the existing keys, padding, and `effects/` exclusion
 from RGB dilation. The client embeds each texture as two little-endian
@@ -74,10 +79,11 @@ ruby scripts/test_battlefield_atlas.rb
 scripts/check_texture_coverage
 ```
 
-The migration test compares the generated model and rig definitions against
-the pre-extraction digests. Update them alongside any intentional changes
-to those definitions. The existing action coverage and texture-preview tests
-check individual mappings and UV-masked components.
+The migration test compares evaluated models, attachment transforms, geometry,
+texture bytes, formations, generated rigs, and combat action routing with the
+pre-extraction baseline. Update the digests when making intentional asset or
+mapping changes. The action coverage and texture-preview tests check
+individual mappings and UV-masked components.
 
 ## Minimal independent consumer
 

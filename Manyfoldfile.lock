@@ -7,11 +7,25 @@
       "revision": "ef46a338e6077df10a410ad2d0dc66e596f60498",
       "package": "chibi_fantasy"
     },
+    "[\"https://github.com/meleneth/manyfold-fantasy-creatures.git\",\"main\"]": {
+      "git": "https://github.com/meleneth/manyfold-fantasy-creatures.git",
+      "ref": "main",
+      "revision": "b86d36835a085dbe5519647d6e1eba0a189ff6ea",
+      "package": "fantasy_creatures"
+    },
     "[\"https://github.com/meleneth/manyfold-fantasy-environments.git\",\"main\"]": {
       "git": "https://github.com/meleneth/manyfold-fantasy-environments.git",
       "ref": "main",
       "revision": "423b55707d99f42979b75df3fa9d314f60b8e6bd",
       "package": "fantasy_environments"
     }
+  },
+  "graph": {
+    "chibi_fantasy": {},
+    "fairlanes": {},
+    "fantasy_creatures": {
+      "chibi": "chibi_fantasy"
+    },
+    "fantasy_environments": {}
   }
 }
